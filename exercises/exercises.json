@@ -1,0 +1,240 @@
+{
+  "registry_exercises": [
+    {
+      "id": "g_same_source_dual",
+      "title": "G 线独立见证为同源回执：双见证挂起，长约改发备机 H",
+      "overlay": {
+        "points": [
+          {"point": "G", "owner": "一厂", "capacity": 1},
+          {"point": "H", "owner": "二厂", "capacity": 1}
+        ],
+        "profiles": [
+          {"unit": "O", "validity": [3, 5], "department": "A",
+           "accepted_kinds": ["本地实体凭证"], "lines": ["G", "H"]}
+        ],
+        "receipts": [
+          {"receipt_id": "gx1", "point": "G", "profile": "O", "covers": [3, 5],
+           "department": "A", "original": "gx1", "batch": "ex-g"},
+          {"receipt_id": "gx2", "point": "G", "profile": "O", "covers": [3, 5],
+           "department": "B", "original": "gx1", "batch": "ex-g"}
+        ]
+      },
+      "orders": [
+        {"order_id": "DW-G", "point": "G", "window": [3, 5],
+         "route": "dual_witness", "batch": "ex-g",
+         "expect": "suspended", "expect_reason": "SAME_SOURCE"},
+        {"order_id": "DW-G-REISSUE", "point": "H", "window": [3, 5],
+         "route": "dual_witness", "batch": "base",
+         "reissue_from": "G", "supersedes_order": "DW-G",
+         "expect": "reissued"}
+      ]
+    },
+    {
+      "id": "t_route_distinction",
+      "title": "T 线备案全而无成对见证：检查员路线受理乙方后半班，双见证挂起专属单",
+      "overlay": {
+        "points": [
+          {"point": "T", "owner": "四厂", "capacity": 1}
+        ],
+        "profiles": [
+          {"unit": "P", "validity": [6, 7], "department": "A",
+           "accepted_kinds": ["电子工作牌"], "lines": ["S", "T"]}
+        ],
+        "receipts": [
+          {"receipt_id": "t1", "point": "T", "profile": "P", "covers": [6, 7],
+           "department": "A", "original": "t1", "batch": "ex-t"}
+        ],
+        "logs": [
+          {"point": "T", "audit_id": "登记T", "released": true,
+           "periods": [
+             {"profile": "未启用", "covers": [3, 6]},
+             {"profile": "P", "covers": [6, 7]}
+           ]}
+        ]
+      },
+      "orders": [
+        {"order_id": "DW-T-B", "point": "T", "window": [6, 7],
+         "route": "dual_witness", "batch": "ex-t",
+         "expect": "suspended", "expect_reason": "BOUNDARY_HAZY"},
+        {"order_id": "IL-T-B", "point": "T", "window": [3, 7],
+         "route": "inspector_log", "batch": "ex-t",
+         "expect": "partial_issued",
+         "expect_segments": [
+           {"segment": [3, 6], "status": "suspended"},
+           {"segment": [6, 7], "status": "issued", "profile": "P"}
+         ]}
+      ]
+    },
+    {
+      "id": "midrun_change",
+      "title": "试运行中途换设置：长证只涵盖配置真实生效的时段",
+      "overlay": {
+        "points": [
+          {"point": "X", "owner": "试验车间", "capacity": 1}
+        ],
+        "profiles": [
+          {"unit": "X1", "validity": [1, 3], "department": "D1",
+           "accepted_kinds": ["本地实体凭证"], "lines": ["X"]},
+          {"unit": "X2", "validity": [3, 5], "department": "D2",
+           "accepted_kinds": ["电子工作牌"], "lines": ["X"]}
+        ],
+        "receipts": [
+          {"receipt_id": "x1a", "point": "X", "profile": "X1", "covers": [1, 3],
+           "department": "D1", "original": "x1a", "batch": "ex-x"},
+          {"receipt_id": "x1b", "point": "X", "profile": "X1", "covers": [1, 3],
+           "department": "D2", "original": "x1b", "batch": "ex-x"},
+          {"receipt_id": "x2a", "point": "X", "profile": "X2", "covers": [3, 5],
+           "department": "D1", "original": "x2a", "batch": "ex-x"},
+          {"receipt_id": "x2b", "point": "X", "profile": "X2", "covers": [3, 5],
+           "department": "D2", "original": "x2b", "batch": "ex-x"}
+        ],
+        "logs": [
+          {"point": "X", "audit_id": "登记X", "released": true,
+           "periods": [
+             {"profile": "X1", "covers": [1, 3]},
+             {"profile": "X2", "covers": [3, 5]}
+           ]}
+        ]
+      },
+      "orders": [
+        {"order_id": "DW-X", "point": "X", "window": [1, 5],
+         "route": "dual_witness", "batch": "ex-x",
+         "expect": "partial_issued",
+         "expect_segments": [
+           {"segment": [1, 3], "status": "issued", "profile": "X1"},
+           {"segment": [3, 5], "status": "issued", "profile": "X2"}
+         ]},
+        {"order_id": "IL-X", "point": "X", "window": [1, 5],
+         "route": "inspector_log", "batch": "ex-x",
+         "expect": "partial_issued",
+         "expect_segments": [
+           {"segment": [1, 3], "status": "issued", "profile": "X1"},
+           {"segment": [3, 5], "status": "issued", "profile": "X2"}
+         ]}
+      ]
+    },
+    {
+      "id": "midrun_change_hazy",
+      "title": "试运行后半段仅一个部门见证：双见证只签真实覆盖段，模糊段挂起",
+      "overlay": {
+        "points": [
+          {"point": "X2L", "owner": "试验车间", "capacity": 1}
+        ],
+        "profiles": [
+          {"unit": "Y1", "validity": [1, 3], "department": "D1",
+           "accepted_kinds": ["本地实体凭证"], "lines": ["X2L"]},
+          {"unit": "Y2", "validity": [3, 5], "department": "D2",
+           "accepted_kinds": ["电子工作牌"], "lines": ["X2L"]}
+        ],
+        "receipts": [
+          {"receipt_id": "y1a", "point": "X2L", "profile": "Y1", "covers": [1, 3],
+           "department": "D1", "original": "y1a", "batch": "ex-y"},
+          {"receipt_id": "y1b", "point": "X2L", "profile": "Y1", "covers": [1, 3],
+           "department": "D2", "original": "y1b", "batch": "ex-y"},
+          {"receipt_id": "y2a", "point": "X2L", "profile": "Y2", "covers": [3, 5],
+           "department": "D1", "original": "y2a", "batch": "ex-y"}
+        ]
+      },
+      "orders": [
+        {"order_id": "DW-X2L", "point": "X2L", "window": [1, 5],
+         "route": "dual_witness", "batch": "ex-y",
+         "expect": "partial_issued",
+         "expect_segments": [
+           {"segment": [1, 3], "status": "issued", "profile": "Y1"},
+           {"segment": [3, 5], "status": "suspended"}
+         ]}
+      ]
+    },
+    {
+      "id": "stitched_proof",
+      "title": "两个配置的字段不得拼成一份假想证明",
+      "overlay": {
+        "points": [
+          {"point": "Z", "owner": "五厂", "capacity": 1}
+        ],
+        "profiles": [
+          {"unit": "ZA", "validity": [1, 3], "department": "D1",
+           "accepted_kinds": ["本地实体凭证"], "lines": ["Z"]},
+          {"unit": "ZB", "validity": [3, 5], "department": "D2",
+           "accepted_kinds": ["电子工作牌"], "lines": ["Z"]}
+        ],
+        "receipts": [
+          {"receipt_id": "za1", "point": "Z", "profile": "ZA", "covers": [1, 3],
+           "department": "D1", "original": "za1", "batch": "ex-z"}
+        ]
+      },
+      "orders": [
+        {"order_id": "DW-Z", "point": "Z", "window": [1, 5],
+         "route": "dual_witness", "batch": "ex-z",
+         "stitch_profiles": ["ZA", "ZB"],
+         "expect": "denied", "expect_reason": "STITCHED"}
+      ]
+    },
+    {
+      "id": "missing_window_forwarded",
+      "title": "缺报窗口：同一份证据转送到两处不算独立见证",
+      "overlay": {
+        "points": [
+          {"point": "M", "owner": "六厂", "capacity": 1}
+        ],
+        "profiles": [
+          {"unit": "M1", "validity": [1, 5], "department": "D1",
+           "accepted_kinds": ["本地实体凭证"], "lines": ["M"]}
+        ],
+        "receipts": [
+          {"receipt_id": "m1", "point": "M", "profile": "M1", "covers": [1, 3],
+           "department": "D1", "original": "m1", "batch": "ex-m"},
+          {"receipt_id": "m1-copy", "point": "M", "profile": "M1", "covers": [1, 3],
+           "department": "D2", "original": "m1", "batch": "ex-m"}
+        ]
+      },
+      "orders": [
+        {"order_id": "DW-M", "point": "M", "window": [1, 5],
+         "route": "dual_witness", "batch": "ex-m",
+         "expect": "all_suspended"}
+      ]
+    },
+    {
+      "id": "no_perpetual_renewal",
+      "title": "设备无变化也不能凭唯一没变过的配置永久续发",
+      "overlay": {},
+      "orders": [
+        {"order_id": "DW-H-FIRST", "point": "H", "window": [3, 5],
+         "route": "dual_witness", "batch": "base",
+         "expect": "issued"},
+        {"order_id": "DW-H-RENEW", "point": "H", "window": [3, 5],
+         "route": "dual_witness", "batch": "base",
+         "renew_order": "DW-H-FIRST",
+         "expect": "denied", "expect_reason": "STALE_EVIDENCE"}
+      ]
+    },
+    {
+      "id": "practice_token_never_grants",
+      "title": "临时证仅用于登记处练习检查点，入场端不予分配",
+      "overlay": {},
+      "practice_tokens": [
+        {"point": "S", "window": [6, 7]}
+      ],
+      "orders": []
+    }
+  ],
+  "dispatch_exercises": [
+    {
+      "id": "period_switch_s",
+      "title": "甲方任务从 4-5 改到 6-7：须改用 S 期并由 S 证覆盖",
+      "moves": [
+        {"task": "calibration", "from_point": "G", "to_point": "S",
+         "old_window": [4, 5], "new_window": [6, 7], "expect": "accepted"}
+      ]
+    },
+    {
+      "id": "substitution_guard",
+      "title": "验收换不同设备、部门及开工时段：任一不变即拒绝",
+      "moves": [
+        {"task": "calibration", "from_point": "G", "to_point": "H",
+         "old_window": [4, 5], "new_window": [4, 5], "expect": "rejected",
+         "reject_field": "start_slot"}
+      ]
+    }
+  ]
+}
