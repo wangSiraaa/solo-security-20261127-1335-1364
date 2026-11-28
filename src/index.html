@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>离线无障碍报名台 · 双辅助席</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#station">跳到报名台主区</a>
+
+  <header class="page-header">
+    <h1>离线无障碍报名台</h1>
+    <p class="page-intro">
+      两位办事人共用一台离线报名机：甲用键盘与读屏的标题导航，乙用单开关按分组扫描。
+      公开窗口可由导办员示范；个人字段只允许送到当前本人使用的辅助席。
+    </p>
+  </header>
+
+  <main id="station" class="station" aria-label="离线报名台主区">
+    <section class="seat-column" aria-label="席 A（甲）区域">
+      <div data-seat-panel="A"></div>
+    </section>
+    <section class="seat-column" aria-label="席 B（乙）区域">
+      <div data-seat-panel="B"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./ui/main.js"></script>
+</body>
+</html>

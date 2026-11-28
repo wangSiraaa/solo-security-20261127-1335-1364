@@ -1,0 +1,11 @@
+{
+  "name": "accessible-offline-registration-station",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline registration station with two isolated assistive seats (screen-reader heading nav + single-switch scanning) and a public/private handoff.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "serve": "python3 -m http.server 8080 --directory src"
+  }
+}
