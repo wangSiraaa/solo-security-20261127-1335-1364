@@ -7,10 +7,340 @@ import tempfile
 from typing import Any
 
 from .errors import StaleAdmissionError
+from .inspection import InspectionOffice, ReadHead
 from .studio import FontStudio
 
 
 PACKAGE_DIR = Path(__file__).resolve().parent.parent / "packages"
+
+
+def run_inspection_acceptance(verbose: bool = True) -> dict[str, Any]:
+    """Narrative for the touring-hall remote inspection layer.
+
+    It builds on the normal import/lock/readback entry points and proves that
+    a correct picture alone cannot sign a round: only material *plus* local,
+    round-bound evidence can, and only for whoever currently may sign the hall.
+    """
+
+    checks: list[dict[str, Any]] = []
+
+    def say(message: str) -> None:
+        if verbose:
+            print(message)
+
+    with tempfile.TemporaryDirectory(prefix="subtitle-inspection-") as tmp:
+        studio = FontStudio(store_dir=tmp)
+        studio.import_path(PACKAGE_DIR / "fangyuan.json")
+
+        office = InspectionOffice(studio)
+        # Two halls with different device grant lists and permissions.
+        office.register_hall(
+            "甲", approved_margin_columns=[15], allow_visible_marker=True, allow_hidden=True
+        )
+        office.register_hall(
+            "乙", approved_margin_columns=[15], allow_visible_marker=False, allow_hidden=True
+        )
+        office.register_device("head-jia", "secret-jia", halls=["甲"])
+        office.register_device("head-yi", "secret-yi", halls=["乙"])
+        office.grant_signer("甲", "alice")
+        office.grant_signer("乙", "bob")
+        office.grant_checker("甲", "audit-jia")
+        office.grant_checker("乙", "audit-yi")
+        head_jia = ReadHead("head-jia", "secret-jia")
+        head_yi = ReadHead("head-yi", "secret-yi")
+
+        lock = studio.lock_layout("启明学校", package_id="fangyuan", line_width=16)
+        protected = ["启", "明", "学", "校"]
+
+        # --- First: a normal slip; both options must be submittable. ---------
+        office.set_custody(
+            "head-jia", [{"hall_id": "甲", "start_beat": 0, "end_beat": 10, "witnessed": True}]
+        )
+        rnd = office.open_round("甲", lock["lock_id"], protected_chars=protected, start_beat=0)
+        pv = office.plan_for(rnd["round_id"], "visible")
+        ph = office.plan_for(rnd["round_id"], "hidden")
+        assert pv["marker_cells"] and all(
+            x in pv["margin_columns"] for x, _ in pv["marker_cells"]
+        )
+        assert not (set(pv["margin_columns"]) & set(pv["protected_columns"]))
+
+        vis = office.submit_inspection(
+            pv["plan_id"],
+            head_jia.capture(
+                office.build_display(pv["plan_id"]),
+                hall_id="甲",
+                round_nonce=pv["round_nonce"],
+                beat=1,
+            ),
+            "alice",
+            observed_marker=pv["marker_cells"],
+        )
+        hid = office.submit_inspection(
+            ph["plan_id"],
+            head_jia.capture(
+                office.build_display(ph["plan_id"]),
+                hall_id="甲",
+                round_nonce=ph["round_nonce"],
+                beat=1,
+            ),
+            "alice",
+        )
+        assert vis["status"] == hid["status"] == "passed"
+        _step(
+            checks,
+            "normal_slip_both_options_submittable",
+            {"visible": vis["status"], "hidden": hid["status"]},
+        )
+        say("[ok] normal slip: visible and hidden options both signed on a complete device witness")
+
+        # --- 甲: handoff segment cannot prove; person present; margin allowed.
+        office.set_custody(
+            "head-jia",
+            [
+                {"hall_id": "乙", "start_beat": 0, "end_beat": 2, "witnessed": True},
+                {"hall_id": "甲", "start_beat": 2, "end_beat": 6, "witnessed": False},
+            ],
+        )
+        rj = office.open_round("甲", lock["lock_id"], protected_chars=protected, start_beat=2)
+        pj_v = office.plan_for(rj["round_id"], "visible")
+        pj_h = office.plan_for(rj["round_id"], "hidden")
+        jia_v = office.submit_inspection(
+            pj_v["plan_id"],
+            head_jia.capture(
+                office.build_display(pj_v["plan_id"]),
+                hall_id="甲",
+                round_nonce=pj_v["round_nonce"],
+                beat=3,
+            ),
+            "alice",
+            observed_marker=pj_v["marker_cells"],
+        )
+        jia_h = office.submit_inspection(
+            pj_h["plan_id"],
+            head_jia.capture(
+                office.build_display(pj_h["plan_id"]),
+                hall_id="甲",
+                round_nonce=pj_h["round_nonce"],
+                beat=3,
+            ),
+            "alice",
+        )
+        assert jia_v["status"] == "passed"
+        assert jia_h["status"] == "under_inspection"
+        assert "current_custody_not_witnessed" in jia_h["deficiencies"]
+        _step(
+            checks,
+            "hall_jia_visible_bypasses_broken_custody_hidden_goes_under",
+            {"visible": jia_v["status"], "hidden": jia_h["deficiencies"]},
+        )
+        say("[ok] 甲: broken handoff -> visible pass (person present), hidden -> 欠查")
+
+        # --- 乙: custody provable, audience must not notice -> hidden only. --
+        office.set_custody(
+            "head-yi", [{"hall_id": "乙", "start_beat": 0, "end_beat": 20, "witnessed": True}]
+        )
+        ry = office.open_round("乙", lock["lock_id"], protected_chars=protected, start_beat=4)
+        py_v = office.plan_for(ry["round_id"], "visible")
+        py_h = office.plan_for(ry["round_id"], "hidden")
+        yi_v = office.submit_inspection(
+            py_v["plan_id"],
+            head_yi.capture(
+                office.build_display(py_v["plan_id"]),
+                hall_id="乙",
+                round_nonce=py_v["round_nonce"],
+                beat=5,
+            ),
+            "bob",
+            observed_marker=py_v["marker_cells"],
+        )
+        yi_h = office.submit_inspection(
+            py_h["plan_id"],
+            head_yi.capture(
+                office.build_display(py_h["plan_id"]),
+                hall_id="乙",
+                round_nonce=py_h["round_nonce"],
+                beat=5,
+            ),
+            "bob",
+        )
+        assert yi_v["status"] == "under_inspection"
+        assert "visible_marker_not_allowed_by_hall" in yi_v["deficiencies"]
+        assert yi_h["status"] == "passed"
+        _step(
+            checks,
+            "hall_yi_forbids_noticeable_marker_hidden_passes",
+            {"visible": yi_v["deficiencies"], "hidden": yi_h["status"]},
+        )
+        say("[ok] 乙: must hide from audience -> visible refused, hidden pass; independent slip")
+
+        # --- After the round, a same-picture old proof cannot carry a new slip.
+        office.close_round(ry["round_id"])
+        rnew = office.open_round("甲", lock["lock_id"], protected_chars=protected, start_beat=20)
+        pn_h = office.plan_for(rnew["round_id"], "hidden")
+        # The base picture is cell-for-cell identical; only the round nonce / beat
+        # / hall differ.  Reuse the closed round's signed read verbatim.
+        old_read = head_yi.capture(
+            office.build_display(py_h["plan_id"]),
+            hall_id="乙",
+            round_nonce=py_h["round_nonce"],
+            beat=5,
+        )
+        assert old_read["picture"] == pn_h["picture"]  # identical pixels, still refused
+        rejected = office.submit_inspection(pn_h["plan_id"], old_read, "alice")
+        assert rejected["status"] == "under_inspection"
+        assert "stale_round_nonce" in rejected["deficiencies"]
+        assert "outside_validity_window" in rejected["deficiencies"]
+        _step(
+            checks,
+            "same_picture_old_proof_cannot_sign_new_round",
+            {"deficiencies": rejected["deficiencies"], "identical_pixels": True},
+        )
+        say("[ok] identical old picture rejected for the new round (nonce/window/hall)")
+
+        # --- Changing the template: protected glyph substituted -> plan dies.
+        raw = json.loads((PACKAGE_DIR / "fangyuan.json").read_text(encoding="utf-8"))
+        padded = copy.deepcopy(raw)
+        padded["primitives"]["xue"] = padded["primitives"]["xue"] + [
+            {"op": "square", "x": 1, "y": 1} for _ in range(12)
+        ]
+        studio.import_dict(padded)
+        bad_lock = studio.lock_layout("启明学校", package_id="fangyuan", line_width=16)
+        assert any(g["outcome"] != "committed" for g in bad_lock["glyph_results"])
+        bad = office.submit_inspection(
+            pn_h["plan_id"], None, "alice", current_lock_id=bad_lock["lock_id"]
+        )
+        assert bad["status"] == "under_inspection" and "plan_invalidated" in bad["deficiencies"]
+        _step(
+            checks,
+            "protected_substitution_invalidates_plan",
+            {"deficiencies": bad["deficiencies"]},
+        )
+        say("[ok] a substituted protected glyph invalidates the accepted plan")
+
+        # --- Real ink filling the margin also invalidates a visible plan.
+        studio.import_dict(raw)  # restore qualified glyphs
+        qualified = studio.lock_layout("启明学校", package_id="fangyuan", line_width=16)
+        fill_raw = copy.deepcopy(raw)
+        fill_raw["primitives"]["xiao"].append({"op": "square", "x": 3, "y": 0})  # into col 15
+        studio.import_dict(fill_raw)
+        fill_lock = studio.lock_layout("启明学校", package_id="fangyuan", line_width=16)
+        studio.import_dict(raw)  # keep plan picture on the qualified revision
+        rfill = office.open_round("甲", qualified["lock_id"], protected_chars=protected, start_beat=40)
+        pf = office.plan_for(rfill["round_id"], "visible")
+        filled = office.submit_inspection(
+            pf["plan_id"], None, "alice", current_lock_id=fill_lock["lock_id"]
+        )
+        assert filled["status"] == "under_inspection"
+        assert "margin_not_free" in filled["deficiencies"]
+        _step(checks, "margin_fill_invalidates_visible_plan", {"deficiencies": filled["deficiencies"]})
+        say("[ok] real ink reaching the approved margin invalidates the visible plan")
+
+        # --- Material without local evidence is only 欠查.
+        no_evidence = office.submit_inspection(ph["plan_id"], None, "alice")
+        assert no_evidence["status"] == "under_inspection"
+        assert "missing_local_evidence" in no_evidence["deficiencies"]
+        # A raw canvas readback from the studio is not on-site evidence either.
+        fake = {
+            "kind": "studio_canvas",
+            "device_id": "head-jia",
+            "hall_id": "甲",
+            "round_nonce": ph["round_nonce"],
+            "beat": 1,
+            "picture": studio.read_canvas(lock["lock_id"]).matrix,
+            "picture_hash": "",
+            "credential": "forged",
+        }
+        forged = office.submit_inspection(ph["plan_id"], fake, "alice")
+        assert forged["status"] == "under_inspection"
+        _step(
+            checks,
+            "material_without_local_evidence_is_under_inspection",
+            {"no_evidence": no_evidence["deficiencies"], "forged": forged["deficiencies"]},
+        )
+        say("[ok] material alone, or a studio canvas readback, is 欠查 — never a pass")
+
+        # --- Revoking the signing post (or stale/other-hall device) blocks new.
+        office.set_custody(
+            "head-jia", [{"hall_id": "甲", "start_beat": 20, "end_beat": 30, "witnessed": True}]
+        )
+        office.revoke_signer("甲", "alice")
+        revoked = office.submit_inspection(
+            pn_h["plan_id"],
+            head_jia.capture(
+                office.build_display(pn_h["plan_id"]),
+                hall_id="甲",
+                round_nonce=pn_h["round_nonce"],
+                beat=20,
+            ),
+            "alice",
+        )
+        assert revoked["status"] == "under_inspection"
+        assert "signer_not_authorized" in revoked["deficiencies"]
+        office.grant_signer("甲", "alice")
+        cross = office.submit_inspection(
+            pn_h["plan_id"],
+            head_yi.capture(
+                office.build_display(pn_h["plan_id"]),
+                hall_id="甲",
+                round_nonce=pn_h["round_nonce"],
+                beat=20,
+            ),
+            "alice",
+        )
+        assert "device_not_registered_for_hall" in cross["deficiencies"]
+        _step(
+            checks,
+            "revoked_signer_and_foreign_device_blocked",
+            {"revoked": revoked["deficiencies"], "cross": cross["deficiencies"]},
+        )
+        say("[ok] revoked signing post and a device from another hall both block a new slip")
+
+        # --- Reopening a signed slip returns the real read and the pass reason,
+        #     but only to someone permitted to inspect that hall.
+        reopened = office.reopen_receipt(vis["receipt_id"], "audit-jia")
+        assert reopened["actual_read_picture"] == vis["actual_read_picture"]
+        assert reopened["pass_reason"]
+        denied = False
+        try:
+            office.reopen_receipt(vis["receipt_id"], "audit-yi")
+        except Exception:
+            denied = True
+        assert denied
+        _step(
+            checks,
+            "receipt_reopen_returns_read_and_reason_with_permission",
+            {"receipt": vis["receipt_id"], "foreign_checker_denied": True},
+        )
+        say("[ok] reopening a slip returns the actual read + pass reason; foreign checker denied")
+
+        # --- The acceptor can get a fresh result for another small image through
+        #     the normal entry (its own round, window and witness).
+        small = studio.lock_layout("永", package_id="fangyuan", line_width=16)
+        office.set_custody(
+            "head-jia", [{"hall_id": "甲", "start_beat": 60, "end_beat": 70, "witnessed": True}]
+        )
+        rsmall = office.open_round("甲", small["lock_id"], protected_chars=["永"], start_beat=60)
+        ps = office.plan_for(rsmall["round_id"], "hidden")
+        small_res = office.submit_inspection(
+            ps["plan_id"],
+            head_jia.capture(
+                office.build_display(ps["plan_id"]),
+                hall_id="甲",
+                round_nonce=ps["round_nonce"],
+                beat=60,
+            ),
+            "alice",
+        )
+        assert small_res["status"] == "passed"
+        assert small_res["actual_read_picture"] == small["canvas"]["matrix"]
+        _step(
+            checks,
+            "fresh_result_for_another_small_image",
+            {"lock_id": small["lock_id"], "receipt": small_res["receipt_id"]},
+        )
+        say("[ok] normal entry yields a fresh result for another small image (永)")
+
+    return {"ok": True, "checks": checks}
 
 
 def _step(results: list[dict[str, Any]], name: str, detail: dict[str, Any]) -> None:
@@ -197,4 +527,5 @@ def run_acceptance(verbose: bool = True) -> dict[str, Any]:
 
 if __name__ == "__main__":
     result = run_acceptance()
-    print(f"PASS: {len(result['checks'])} acceptance checks")
+    inspection = run_inspection_acceptance()
+    print(f"PASS: {len(result['checks'])} acceptance checks + {len(inspection['checks'])} inspection checks")

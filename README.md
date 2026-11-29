@@ -52,6 +52,78 @@ python3 -m subtitle_studio --store "$STORE" canvas "$LOCK_ID"
 `lock --format json` 会保存完整锁定结果；`canvas <lock_id> --format json`
 可读回整数矩阵。锁定后的画布是快照，之后改包不会改写旧 lock。
 
+## 巡展现场巡检：回单与见证
+
+巡展机构把屏幕送回一张内容完全正确的格图，并不能证明“这一轮此刻正常”。
+本仓库在正常的**导入 → 锁版 → 读回**之上加了 `inspection` 子模块，把现场
+观测与本轮绑定；单有材料、没有本地证据时只给**欠查**。
+
+```python
+from subtitle_studio import FontStudio, InspectionOffice, ReadHead
+
+studio = FontStudio(store_dir="/tmp/my-studio")
+studio.import_path("packages/fangyuan.json")
+lock = studio.lock_layout("启明学校", package_id="fangyuan", line_width=16)
+
+office = InspectionOffice(studio)
+office.register_hall("甲", approved_margin_columns=[15],
+                     allow_visible_marker=True, allow_hidden=True)
+office.register_hall("乙", approved_margin_columns=[15],
+                     allow_visible_marker=False, allow_hidden=True)  # 馆方不许被观众察觉
+office.register_device("head-jia", "sj", halls=["甲"])
+office.grant_signer("甲", "alice")
+office.grant_checker("甲", "audit-jia")
+head = ReadHead("head-jia", "sj")
+
+# 打开本轮袖珍验收单：从真正排出的画面绑定受保护整字区域，有效窗为两个本地采样拍
+office.set_custody("head-jia",
+    [{"hall_id": "甲", "start_beat": 0, "end_beat": 10, "witnessed": True}])
+rnd = office.open_round("甲", lock["lock_id"],
+                        protected_chars=["启", "明", "学", "校"], start_beat=0)
+plan = office.plan_for(rnd["round_id"], "hidden")
+
+# 现场读头独立采样并签凭据（不能用 studio.read_canvas 冒充）
+read = head.capture(office.build_display(plan["plan_id"]),
+                    hall_id="甲", round_nonce=plan["round_nonce"], beat=0)
+receipt = office.submit_inspection(plan["plan_id"], read, "alice")
+print(receipt["status"], receipt["result"])          # passed 通过
+
+# 已办件重开：取回实读画面与当班理由，仅限该厅有查阅权的人
+office.reopen_receipt(receipt["receipt_id"], "audit-jia")
+```
+
+两条可交路径，分别应对馆方不同要求：
+
+- **可见标记（visible）**：把本轮身份做进只占**获准边列**的短时可见标记；
+  标记永不遮挡受保护整字。验收人凭在场实际看到的图与标记核对，**不要求**
+  设备保管链连续，因此换岗/换厅后仍可实证本轮看到了什么（现场观众会察觉）。
+- **隐检（hidden）**：画面保持不变，靠设备**当前**可证明且被见证的保管段
+  + 独立采样凭据办隐检。仅凭上一段交接不能延续到本轮。
+
+关键不变量（见 `tests/test_studio.py::InspectionTests`）：
+
+- 有效窗恰好两个本地采样拍；超时（beat ∉ [start, start+1]）→ 欠查。
+- 同一份逐格相同的图，若来自已结束的上一轮（nonce / 拍号 / 厅不符）→ 欠查，
+  绝不作为新回单。
+- 受保护字被替代（`protected_glyph_substituted`），或真实墨迹占满获准留边
+  （`margin_not_free`），都会使原计划失效。
+- 撤销签字岗（`signer_not_authorized`）或使用别厅设备
+  （`device_not_registered_for_hall`）均挡住新单。
+- 只有材料、或拿 `studio.read_canvas` 冒充现场观测 → 欠查。
+
+命令行入口：
+
+```bash
+python3 -m subtitle_studio inspect-hall 甲 --margin 15
+python3 -m subtitle_studio inspect-device head-jia sj --halls 甲
+python3 -m subtitle_studio inspect-signer 甲 alice
+python3 -m subtitle_studio inspect-round 甲 "$LOCK_ID" --protect 启 明 学 校 --start-beat 0
+python3 -m subtitle_studio inspect-submit "$PLAN_ID" --read read.json --signer alice
+python3 -m subtitle_studio inspect-selftest      # 巡检验收叙事
+```
+
+`serve` 也暴露 `/api/inspection/*` 路由，供独立的读头/巡检岗进程调用。
+
 ## 验收人自己的两套包：Python API
 
 ```python

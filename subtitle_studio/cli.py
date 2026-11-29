@@ -165,13 +165,94 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_selftest(args: argparse.Namespace) -> int:
-    from .acceptance import run_acceptance
+def _office(args: argparse.Namespace):
+    from .inspection import InspectionOffice
 
-    result = run_acceptance(verbose=not args.quiet)
+    return InspectionOffice(_studio(args))
+
+
+def cmd_inspect_hall(args: argparse.Namespace) -> int:
+    office = _office(args)
+    record = office.register_hall(
+        args.hall_id,
+        approved_margin_columns=args.margin or [],
+        allow_visible_marker=not args.forbid_visible,
+        allow_hidden=not args.forbid_hidden,
+    )
+    _print_json(record)
+    return 0
+
+
+def cmd_inspect_device(args: argparse.Namespace) -> int:
+    office = _office(args)
+    _print_json(office.register_device(args.device_id, args.secret, halls=args.halls or []))
+    return 0
+
+
+def cmd_inspect_signer(args: argparse.Namespace) -> int:
+    office = _office(args)
+    if args.revoke:
+        office.revoke_signer(args.hall_id, args.who)
+    else:
+        office.grant_signer(args.hall_id, args.who)
+    _print_json({"hall_id": args.hall_id, "signers": office.authority(args.hall_id)})
+    return 0
+
+
+def cmd_inspect_round(args: argparse.Namespace) -> int:
+    office = _office(args)
+    record = office.open_round(
+        args.hall_id,
+        args.lock_id,
+        protected_chars=args.protect or [],
+        modes=tuple(args.mode),
+        start_beat=args.start_beat,
+    )
+    _print_json(record)
+    return 0
+
+
+def cmd_inspect_submit(args: argparse.Namespace) -> int:
+    office = _office(args)
+    read = None
+    if args.read:
+        read = json.loads(Path(args.read).read_text(encoding="utf-8"))
+    observed = None
+    if args.observed_marker:
+        observed = json.loads(Path(args.observed_marker).read_text(encoding="utf-8"))
+    result = office.submit_inspection(
+        args.plan_id,
+        read,
+        args.signer,
+        current_lock_id=args.current_lock,
+        observed_marker=observed,
+    )
+    _print_json(result)
+    return 0 if result.get("status") == "passed" else 3
+
+
+def cmd_inspect_selftest(args: argparse.Namespace) -> int:
+    from .acceptance import run_inspection_acceptance
+
+    result = run_inspection_acceptance(verbose=not args.quiet)
     if args.format == "json":
         _print_json(result)
     return 0 if result["ok"] else 1
+
+
+def cmd_selftest(args: argparse.Namespace) -> int:
+    from .acceptance import run_acceptance, run_inspection_acceptance
+
+    result = run_acceptance(verbose=not args.quiet)
+    inspection = run_inspection_acceptance(verbose=not args.quiet)
+    combined = {
+        "ok": result["ok"] and inspection["ok"],
+        "checks": result["checks"],
+        "inspection_checks": inspection["checks"],
+    }
+    if args.format == "json":
+        _print_json(combined)
+    return 0 if combined["ok"] else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -250,6 +331,46 @@ def build_parser() -> argparse.ArgumentParser:
     p_test.add_argument("--quiet", action="store_true")
     p_test.add_argument("--format", choices=["text", "json"], default="text")
     p_test.set_defaults(func=cmd_selftest)
+
+    p_ih = add_parser("inspect-hall", help="register an exhibition hall's inspection policy")
+    p_ih.add_argument("hall_id")
+    p_ih.add_argument("--margin", type=int, nargs="*", help="approved narrow side columns")
+    p_ih.add_argument("--forbid-visible", action="store_true")
+    p_ih.add_argument("--forbid-hidden", action="store_true")
+    p_ih.set_defaults(func=cmd_inspect_hall)
+
+    p_id = add_parser("inspect-device", help="register a touring read head")
+    p_id.add_argument("device_id")
+    p_id.add_argument("secret")
+    p_id.add_argument("--halls", nargs="*")
+    p_id.set_defaults(func=cmd_inspect_device)
+
+    p_is = add_parser("inspect-signer", help="grant or revoke a hall's signing post")
+    p_is.add_argument("hall_id")
+    p_is.add_argument("who")
+    p_is.add_argument("--revoke", action="store_true")
+    p_is.set_defaults(func=cmd_inspect_signer)
+
+    p_ir = add_parser("inspect-round", help="open this round's pocket acceptance sheet")
+    p_ir.add_argument("hall_id")
+    p_ir.add_argument("lock_id")
+    p_ir.add_argument("--protect", nargs="*", help="chars that must remain whole")
+    p_ir.add_argument("--mode", nargs="+", choices=["visible", "hidden"], default=["visible", "hidden"])
+    p_ir.add_argument("--start-beat", type=int, default=0)
+    p_ir.set_defaults(func=cmd_inspect_round)
+
+    p_isub = add_parser("inspect-submit", help="adjudicate a slip from material + local evidence")
+    p_isub.add_argument("plan_id")
+    p_isub.add_argument("--read", help="path to a signed on-site read JSON")
+    p_isub.add_argument("--observed-marker", help="path to inspector-reported marker cells JSON")
+    p_isub.add_argument("--current-lock", help="lock id currently emitted (defaults to the plan's)")
+    p_isub.add_argument("--signer", required=True)
+    p_isub.set_defaults(func=cmd_inspect_submit)
+
+    p_ist = add_parser("inspect-selftest", help="run the inspection acceptance narrative")
+    p_ist.add_argument("--quiet", action="store_true")
+    p_ist.add_argument("--format", choices=["text", "json"], default="text")
+    p_ist.set_defaults(func=cmd_inspect_selftest)
 
     return parser
 

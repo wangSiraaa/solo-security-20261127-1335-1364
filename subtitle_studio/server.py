@@ -6,6 +6,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .errors import StaleAdmissionError, StudioError
+from .inspection import InspectionError, InspectionOffice
 from .studio import FontStudio
 
 
@@ -16,6 +17,8 @@ def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
 
 
 def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
+    office = InspectionOffice(studio)
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "SubtitleStudio/1.0"
 
@@ -56,6 +59,17 @@ def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
                             "POST /api/layouts/lock",
                             "GET /api/locks/<id>",
                             "GET /api/locks/<id>/canvas",
+                            "POST /api/inspection/halls",
+                            "POST /api/inspection/devices",
+                            "POST /api/inspection/custody",
+                            "POST /api/inspection/signers",
+                            "POST /api/inspection/checkers",
+                            "POST /api/inspection/rounds",
+                            "POST /api/inspection/close",
+                            "POST /api/inspection/submit",
+                            "GET /api/inspection/plan/<id>",
+                            "GET /api/inspection/display/<id>",
+                            "GET /api/inspection/receipts/<id>?who=<checker>",
                         ],
                     })
                     return
@@ -86,10 +100,21 @@ def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
                     self._json(200, studio.get_lock(parts[2]))
                     return
 
+                if len(parts) == 4 and parts[:2] == ["api", "inspection"] and parts[2] == "plan":
+                    self._json(200, office.get_plan(parts[3]))
+                    return
+                if len(parts) == 4 and parts[:2] == ["api", "inspection"] and parts[2] == "display":
+                    self._json(200, {"display": office.build_display(parts[3])})
+                    return
+                if len(parts) == 4 and parts[:2] == ["api", "inspection"] and parts[2] == "receipts":
+                    who = query.get("who", [""])[0]
+                    self._json(200, {"receipt": office.reopen_receipt(parts[3], who)})
+                    return
+
                 self._json(404, {"error": "not_found", "path": self.path})
             except StaleAdmissionError as exc:
                 self._json(409, {"valid": False, "error": "stale_admission", "message": str(exc)})
-            except (StudioError, KeyError, ValueError) as exc:
+            except (InspectionError, StudioError, KeyError, ValueError) as exc:
                 self._json(400, {"error": type(exc).__name__, "message": str(exc)})
 
         def do_POST(self) -> None:  # noqa: N802
@@ -119,10 +144,67 @@ def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
                     )
                     self._json(201, lock)
                     return
+                if path == "api/inspection/halls":
+                    body = self._read_json(64_000)
+                    self._json(201, office.register_hall(
+                        body["hall_id"],
+                        approved_margin_columns=body.get("approved_margin_columns", []),
+                        allow_visible_marker=body.get("allow_visible_marker", True),
+                        allow_hidden=body.get("allow_hidden", True),
+                    ))
+                    return
+                if path == "api/inspection/devices":
+                    body = self._read_json(64_000)
+                    self._json(201, office.register_device(
+                        body["device_id"], body["secret"], halls=body.get("halls", [])
+                    ))
+                    return
+                if path == "api/inspection/custody":
+                    body = self._read_json(64_000)
+                    office.set_custody(body["device_id"], body.get("segments", []))
+                    self._json(200, {"ok": True})
+                    return
+                if path == "api/inspection/signers":
+                    body = self._read_json(64_000)
+                    if body.get("revoke"):
+                        office.revoke_signer(body["hall_id"], body["who"])
+                    else:
+                        office.grant_signer(body["hall_id"], body["who"])
+                    self._json(200, {"signers": office.authority(body["hall_id"])})
+                    return
+                if path == "api/inspection/checkers":
+                    body = self._read_json(64_000)
+                    office.grant_checker(body["hall_id"], body["who"])
+                    self._json(200, {"ok": True})
+                    return
+                if path == "api/inspection/rounds":
+                    body = self._read_json(64_000)
+                    self._json(201, office.open_round(
+                        body["hall_id"],
+                        body["lock_id"],
+                        protected_chars=body.get("protected_chars", []),
+                        modes=tuple(body.get("modes", ("visible", "hidden"))),
+                        start_beat=int(body.get("start_beat", 0)),
+                    ))
+                    return
+                if path == "api/inspection/close":
+                    body = self._read_json(64_000)
+                    self._json(200, office.close_round(body["round_id"]))
+                    return
+                if path == "api/inspection/submit":
+                    body = self._read_json(64_000)
+                    self._json(200, office.submit_inspection(
+                        body["plan_id"],
+                        body.get("read"),
+                        body["signer"],
+                        current_lock_id=body.get("current_lock_id"),
+                        observed_marker=body.get("observed_marker"),
+                    ))
+                    return
                 self._json(404, {"error": "not_found", "path": self.path})
             except StaleAdmissionError as exc:
                 self._json(409, {"valid": False, "error": "stale_admission", "message": str(exc)})
-            except (StudioError, KeyError, ValueError, json.JSONDecodeError) as exc:
+            except (InspectionError, StudioError, KeyError, ValueError, json.JSONDecodeError) as exc:
                 self._json(400, {"error": type(exc).__name__, "message": str(exc)})
 
     return Handler

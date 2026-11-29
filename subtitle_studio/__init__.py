@@ -10,6 +10,13 @@ from .errors import (
     StudioError,
 )
 from .studio import FontStudio
+from .inspection import (
+    InspectionError,
+    InspectionOffice,
+    ReadHead,
+    PASSED,
+    UNDER_INSPECTION,
+)
 
 # Descriptive aliases for integrators looking for an importer/compositor.
 FontImporter = FontStudio
@@ -20,6 +27,11 @@ __all__ = [
     "FontStudio",
     "FontImporter",
     "SubtitleCompositor",
+    "InspectionOffice",
+    "ReadHead",
+    "InspectionError",
+    "PASSED",
+    "UNDER_INSPECTION",
     "LayoutProfile",
     "MachinePolicy",
     "StudioError",
