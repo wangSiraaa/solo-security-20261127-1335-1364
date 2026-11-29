@@ -32,6 +32,11 @@
 - [`records/replay-healthy.md`](records/replay-healthy.md)：以后一直健康；
 - [`records/replay-flaky-wait.md`](records/replay-flaky-wait.md)：首次成功后失败，但暂不提前烧桥；
 - [`records/whatif-flaky-burn-early.md`](records/whatif-flaky-burn-early.md)：同样失败未来中首次成功后立即烧桥的反事实。
+- [`records/rental-happy.md`](records/rental-happy.md)：正常租用订单从写入、交机到客户可用并实收租金（含见证交机对照）；
+- [`records/rental-invariants.md`](records/rental-invariants.md)：停在首启前的同一台机器、两种营业互不越界；
+- [`records/rental-failure.md`](records/rental-failure.md)：真实试启失败时已验机库与首启定金都不按合格收入处理；
+- [`records/rental-signoff-reassign.md`](records/rental-signoff-reassign.md)：签收改挂后原单不得划款；
+- [`records/rental-swap.md`](records/rental-swap.md)：换机另开一笔并核验两处原始业务记录。
 
 ## 一键运行
 
@@ -45,7 +50,8 @@
 2. 运行 8 个单元测试；
 3. 实际执行验收脚本并改写 `records/acceptance-demo.md`；
 4. 用三台模拟机重放两种未来和一个提前烧桥反事实；
-5. 生成 `records/summary.md`。
+5. 实际执行租用台演示并改写 `records/rental-*.md`；
+6. 生成 `records/summary.md`。
 
 只跑测试：
 
@@ -188,6 +194,85 @@ python3 -m museum_update --state-dir /tmp/museum-lab operate M2 \
 ```
 
 机器已停用、最近开机失败/被阻止，或当前代次已被班点策略禁止时，操作会被拒绝。
+
+## 租用台：试启封签与两种交机营业
+
+这一层把机器的**首次试启权**和**已经验好的机器**分开，并提供两种互相冲突、
+只能选一种作为正式营业的交机方式。它不改变上面的双槽、失败回退和最低代次约束，
+只是把商业动作挂到真实的开机回执上。
+
+### 关键概念
+
+- **试启封签（trial-boot seal）**：安装席在机器**停在首次真实开机之前**签发，
+  设备/租用台签名绑定 **本机 + 本序列号 + 本次安装 `install_id` + 本套
+  `package_set_digest` + 代次**。它可移交（安装席 → 出租方 → 租客），
+  换机或另一轮安装都不能顶替本机本轮的实测。
+- **首次试启机会只花一次**：一次真实首启回执之后，机会立即被标记花掉；
+  换客户、换机、回退槽都不会把它重置成“未开封”。
+- **一次通过的回执不能补签成另一人亲历的首启**：回执里 `experiencer`
+  由签名锁定，签收声明的经历者必须与之一致。
+
+### 两种营业（产品选定一种）
+
+| 模式 | 谁花掉首次试启 | 交机回单写什么 | 定金/租金 |
+| --- | --- | --- | --- |
+| `witnessed` 见证交机 | 出租方在客户到场**前**实际试启 | **已验好的机器**（`verified_machine`） | 实测合格才得可用机器；失败扣住租金 |
+| `sealed` 完整首启交机 | 租客在自己的**接收端**开封 | **首次试启权**（`first_trial_boot_right`） | 取得本端首启回执后才把定金转为租金 |
+
+两者互斥，不能从同一次花掉的首次机会得到两个结果：
+
+- 验机营业可以取得本机合格回执、提前 `precommit` 已验机，但**不能再交付原封首启**；
+- 首启营业可以交原封机会，但**不能出具本机成功实测证明**。
+
+```bash
+# 产品宣布正式营业模式（默认起点已是 sealed）
+python3 -m museum_update rental mode witnessed --by product --reason "..."
+
+# 安装席：在首启前签发可移交封签
+python3 -m museum_update rental seal M2 --by install-desk
+
+# 建单（sealed 需指定租客；witnessed 由出租方经历首启）
+python3 -m museum_update rental order M2 --mode sealed --customer tenant-001 \
+  --deposit 100 --rent 300
+
+# 完整首启：先交原封回单，再由租客在自己接收端首启
+python3 -m museum_update rental handover RL-0001
+python3 -m museum_update rental boot RL-0001 --result pass --experiencer tenant-001
+python3 -m museum_update rental signoff RL-0001 --signed-by tenant-001
+python3 -m museum_update rental settle RL-0001     # 定金转租金并实收
+
+# 见证交机：出租方先试启取得本机合格回执，才能交已验机
+python3 -m museum_update rental boot RL-0002 --result pass --experiencer lessor-op
+python3 -m museum_update rental precommit RL-0002 --by lessor-op
+python3 -m museum_update rental handover RL-0002 --to guest-002
+python3 -m museum_update rental signoff RL-0002 --signed-by guest-002
+python3 -m museum_update rental settle RL-0002
+
+# 可查：全链路 / 收入与在库负债 / 封签与租用单
+python3 -m museum_update rental audit RL-0001
+python3 -m museum_update rental revenue
+python3 -m museum_update rental list
+
+# 换机另开一笔，并核验两处原始业务记录
+python3 -m museum_update rental swap RL-0001 M3
+python3 -m museum_update rental verify-swap RL-0001
+```
+
+### 结算口径（不会把两种钱混在一起）
+
+- `settle` 只在**本机合格首启回执 + 接收人独立签收**都齐备后才实收。
+- 完整首启的**定金是在库负债**，直到租客本端取得首启回执才转为租金；
+  它绝不会被读成“已交给客户一台合格机器”的收入。
+- 真实试启失败时：验机营业的**已验机库不当合格出库**，首启客户的**定金
+  不认列为收入**，租金被扣住，定金转退款待办；控制器仍按原条件回退第五代。
+- **一张客户签单不能对应两次实际收款**：签收一旦改挂到别的订单，
+  原单的 `settle` 会被拒绝（租用台不向原单划款）。
+- 换机时原单转 `swapped_out` 并指向新单，新单记录 `replaces`；两单使用
+  不同机器/封签/安装，定金只计一次。
+
+这些边界都有单元测试（`tests/test_rental.py`）和实际执行记录
+（`records/rental-*.md`），见下文“一键运行”。
+
 
 ## 掉电恢复
 

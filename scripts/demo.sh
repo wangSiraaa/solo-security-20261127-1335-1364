@@ -8,6 +8,7 @@ python3 scripts/build_package.py
 PYTHONPATH="$ROOT" python3 -m unittest discover -s tests
 python3 scripts/acceptance_demo.py
 python3 scripts/run_replays.py
+python3 scripts/rental_demo.py
 python3 scripts/summarize.py
 
 echo
@@ -17,3 +18,8 @@ echo "  records/acceptance-demo.md"
 echo "  records/replay-healthy.md"
 echo "  records/replay-flaky-wait.md"
 echo "  records/whatif-flaky-burn-early.md"
+echo "  records/rental-happy.md"
+echo "  records/rental-invariants.md"
+echo "  records/rental-failure.md"
+echo "  records/rental-signoff-reassign.md"
+echo "  records/rental-swap.md"

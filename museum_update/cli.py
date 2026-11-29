@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from . import controller
+from . import controller, rental
 from .errors import CtlError, PowerCut
 from .packages import verify_package
 from .report import (
@@ -206,6 +206,190 @@ def cmd_operate(args: argparse.Namespace) -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------
+# rental desk commands
+# ---------------------------------------------------------------------------
+def _rental_store(args: argparse.Namespace):
+    store = _store(args)
+    return store, _load_state(store)
+
+
+def cmd_rental_mode(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    product = rental.declare_product_mode(store, state, args.mode, by=args.by, reason=args.reason)
+    if args.json:
+        _print_json(product)
+    else:
+        print(f"🏷️ 正式营业模式: {product['official_mode']}（由 {product['decided_by']} 宣布）")
+        print(product.get("note", ""))
+    return 0
+
+
+def cmd_rental_seal(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    seal = rental.issue_seal(store, state, args.machine, by=args.by)
+    if args.json:
+        _print_json(seal)
+    else:
+        print(f"🔖 {args.machine} 已签发可移交试启封签 {seal['seal_id']}")
+        print(
+            f"   本机本次安装={seal['install_id']} 代次={seal['generation']} "
+            f"本套摘要={seal['package_set_digest']}"
+        )
+        print(f"   设备签名={seal['signature'][:16]}…（可移交，绑定本机本安装本套内容）")
+    return 0
+
+
+def cmd_rental_order(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    order = rental.create_order(
+        store,
+        state,
+        machine_id=args.machine,
+        mode=args.mode,
+        customer=args.customer,
+        deposit=args.deposit,
+        rent=args.rent,
+        currency=args.currency,
+        by=args.by,
+    )
+    if args.json:
+        _print_json(order)
+    else:
+        print(f"🧾 租用单 {order['rental_order_id']}（{order['mode']}）建立，封签 {order['seal_id']}")
+        print(f"   客户={order['customer'] or '-'} 定金={order['deposit']['amount']:.2f}（{order['deposit']['status']}）")
+    return 0
+
+
+def cmd_rental_boot(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    order = rental.boot_first(
+        store,
+        state,
+        args.order_id,
+        result=args.result,
+        experiencer=args.experiencer,
+        note=args.note,
+    )
+    if args.json:
+        _print_json(order)
+    else:
+        fb = order["first_boot"]
+        print(f"⏻ {order['rental_order_id']} 首次试启={fb['result']} 经历者={fb['experiencer']} 回执={fb['receipt_id']}")
+        print(f"   订单状态={order['status']} 租金={order['rent']['status']}")
+    return 0
+
+
+def cmd_rental_handover(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    order = rental.handover(store, state, args.order_id, to=args.to, by=args.by)
+    if args.json:
+        _print_json(order)
+    else:
+        h = order["handover"]
+        print(f"📤 {order['rental_order_id']} 交机给 {h['to']}；回单写明「{h['item']}」")
+    return 0
+
+
+def cmd_rental_signoff(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    signoff = rental.record_signoff(
+        store,
+        state,
+        args.order_id,
+        signed_by=args.signed_by,
+        claimed_experiencer=args.claimed_experiencer,
+        receipt_id=args.receipt,
+    )
+    if args.json:
+        _print_json(signoff)
+    else:
+        print(f"✍️ 独立签收 {signoff['signoff_id']}：{signoff['signed_by']} 对 {signoff['receipt_id']} 签收")
+    return 0
+
+
+def cmd_rental_settle(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    col = rental.settle(store, state, args.order_id, by=args.by)
+    if args.json:
+        _print_json(col)
+    else:
+        print(
+            f"💰 {col['rental_order_id']} 实收 {col['amount']:.2f} {col['currency']} "
+            f"（{col['revenue_lot']}，收款单 {col['collection_id']}）"
+        )
+    return 0
+
+
+def cmd_rental_change_customer(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    order = rental.change_customer(store, state, args.order_id, args.new_customer, by=args.by)
+    _print_json(order) if args.json else print(f"🔁 {order['rental_order_id']} 客户改为 {order['customer']}")
+    return 0
+
+
+def cmd_rental_swap(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    result = rental.swap_machine(store, state, args.order_id, args.to_machine, by=args.by)
+    rental.verify_swap_records(state, args.order_id)
+    if args.json:
+        _print_json(result)
+    else:
+        print(
+            f"🔄 {args.order_id} 换机另开 {result['new']['rental_order_id']}（{args.to_machine}）；"
+            "两笔原始记录均保留且已互验。"
+        )
+    return 0
+
+
+def cmd_rental_precommit(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    pre = rental.precommit_verified(store, state, args.order_id, by=args.by, reason=args.reason)
+    _print_json(pre) if args.json else print(f"📝 {args.order_id} 已提前承诺已验机（依据 {pre['basis_receipt_id']}）")
+    return 0
+
+
+def cmd_rental_reassign_signoff(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    signoff = rental.reassign_signoff(store, state, args.signoff_id, args.to_order, by=args.by)
+    _print_json(signoff) if args.json else print(f"📎 签收 {args.signoff_id} 改挂到 {args.to_order}")
+    return 0
+
+
+def cmd_rental_revenue(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    summary = rental.revenue_summary(state)
+    _print_json(summary)
+    return 0
+
+
+def cmd_rental_audit(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    audit = rental.audit_order(state, args.order_id)
+    if args.json:
+        _print_json(audit)
+    else:
+        print(rental.format_audit(audit))
+    return 0
+
+
+def cmd_rental_verify_swap(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    rental.verify_swap_records(state, args.order_id)
+    print(f"✅ {args.order_id} 与换机新单的两处原始业务记录一致且相互独立")
+    return 0
+
+
+def cmd_rental_list(args: argparse.Namespace) -> int:
+    store, state = _rental_store(args)
+    if args.json:
+        _print_json(state["rental"])
+    else:
+        print(rental.format_rental_overview(state))
+    return 0
+
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     state = _load_state(_store(args))
     if args.json:
@@ -318,6 +502,108 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--by", default="field-staff")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_operate)
+
+    # --- rental desk: product, seals, orders, settlement -------------------
+    rent = sub.add_parser("rental", help="租用台：试启封签、两种交机模式、结算与跨记录核验")
+    rsub = rent.add_subparsers(dest="rental_command", required=True)
+
+    rp = rsub.add_parser("mode", help="宣布正式营业模式（witnessed / sealed）")
+    rp.add_argument("mode", choices=list(rental.MODES))
+    rp.add_argument("--by", default="product")
+    rp.add_argument("--reason", default="")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_mode)
+
+    rp = rsub.add_parser("seal", help="安装席为停在首启前的本机本次安装签发可移交封签")
+    rp.add_argument("machine")
+    rp.add_argument("--by", default="install-desk")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_seal)
+
+    rp = rsub.add_parser("order", help="按封签建立租用单")
+    rp.add_argument("machine")
+    rp.add_argument("--mode", choices=list(rental.MODES), required=True)
+    rp.add_argument("--customer", default=None)
+    rp.add_argument("--deposit", type=float, default=0.0)
+    rp.add_argument("--rent", type=float, default=0.0)
+    rp.add_argument("--currency", default="CNY")
+    rp.add_argument("--by", default="rental-desk")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_order)
+
+    rp = rsub.add_parser("boot", help="在租用单上实际用掉首次试启（由实际经历者）")
+    rp.add_argument("order_id")
+    rp.add_argument("--result", choices=["pass", "fail"], required=True)
+    rp.add_argument("--experiencer", required=True)
+    rp.add_argument("--note", default="")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_boot)
+
+    rp = rsub.add_parser("handover", help="交机并写回单（内容随营业模式而定）")
+    rp.add_argument("order_id")
+    rp.add_argument("--to", default=None)
+    rp.add_argument("--by", default="rental-desk")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_handover)
+
+    rp = rsub.add_parser("signoff", help="登记接收人独立签收")
+    rp.add_argument("order_id")
+    rp.add_argument("--signed-by", required=True)
+    rp.add_argument("--claimed-experiencer", default=None)
+    rp.add_argument("--receipt", default=None)
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_signoff)
+
+    rp = rsub.add_parser("settle", help="核验后实际收款（定金转租金/验机租金）")
+    rp.add_argument("order_id")
+    rp.add_argument("--by", default="cashier")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_settle)
+
+    rp = rsub.add_parser("change-customer", help="更换客户；已花掉的首次机会不重置")
+    rp.add_argument("order_id")
+    rp.add_argument("new_customer")
+    rp.add_argument("--by", default="rental-desk")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_change_customer)
+
+    rp = rsub.add_parser("swap", help="换机另开一笔并互验两处原始记录")
+    rp.add_argument("order_id")
+    rp.add_argument("to_machine")
+    rp.add_argument("--by", default="rental-desk")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_swap)
+
+    rp = rsub.add_parser("verify-swap", help="核验原单与换机新单两处原始记录")
+    rp.add_argument("order_id")
+    rp.set_defaults(func=cmd_rental_verify_swap)
+
+    rp = rsub.add_parser("precommit", help="验机营业依据本机合格回执提前承诺已验机")
+    rp.add_argument("order_id")
+    rp.add_argument("--by", default="rental-desk")
+    rp.add_argument("--reason", default="")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_precommit)
+
+    rp = rsub.add_parser("reassign-signoff", help="把独立签收改挂到另一单（审计场景）")
+    rp.add_argument("signoff_id")
+    rp.add_argument("to_order")
+    rp.add_argument("--by", default="audit-correction")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_reassign_signoff)
+
+    rp = rsub.add_parser("revenue", help="已认列收入与在库定金负债")
+    rp.set_defaults(func=cmd_rental_revenue)
+
+    rp = rsub.add_parser("audit", help="安装→首启→签收→收款全链路")
+    rp.add_argument("order_id")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_audit)
+
+    rp = rsub.add_parser("list", help="列出租用台封签与租用单")
+    rp.add_argument("--json", action="store_true")
+    rp.set_defaults(func=cmd_rental_list)
+
 
     p = sub.add_parser("status", help="显示三机总览")
     p.add_argument("--json", action="store_true")

@@ -80,6 +80,7 @@ def _new_receipt(
     note: str = "",
     checks: Optional[List[Dict[str, str]]] = None,
     shift: Optional[int] = None,
+    extra: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     receipt_no = int(state.get("next_receipt_seq", 1))
     state["next_receipt_seq"] = receipt_no + 1
@@ -106,12 +107,15 @@ def _new_receipt(
         "slot": slot,
         "generation": int(slot_info["generation"]),
         "order_id": order_id or slot_info.get("order_id"),
+        "install_id": slot_info.get("install_id"),
         "package_set_digest": slot_info.get("set_digest"),
         "kind": kind,
         "result": result,
         "note": note,
         "checks": checks,
     }
+    if extra:
+        payload.update(extra)
     payload["signature"] = sign_payload(machine["device_secret"], payload)
     machine.setdefault("receipts", []).append(payload)
     return payload
@@ -166,9 +170,33 @@ def initialize_state(
         },
         "next_event_seq": 1,
         "next_receipt_seq": 1,
+        "next_install_seq": 1,
         "machines": {},
         "orders": {},
         "created_at_shift": 0,
+        "rental": {
+            "schema": "museum-rental/v1",
+            "product": {
+                "official_mode": "sealed",
+                "decided_by": "product",
+                "decided_shift": 0,
+                "note": (
+                    "产品选定「完整首启交机」为正式营业：交机回单写首次试启权（原封），"
+                    "定金在本端首启回执取得后才可转为租金。"
+                ),
+            },
+            "desk_secret": new_device_secret(),
+            "next_seal_seq": 1,
+            "next_order_seq": 1,
+            "next_signoff_seq": 1,
+            "next_collection_seq": 1,
+            "seals": {},
+            "orders": {},
+            "signoffs": {},
+            "collections": {},
+            "used_signoffs": [],
+            "used_receipts": [],
+        },
     }
 
     for machine_id, label, serial in MACHINES:
@@ -191,6 +219,13 @@ def initialize_state(
             "field_operations": [],
             "decision": None,
             "last_boot": None,
+            "installs": {},
+            "install_seq": 0,
+            "first_boot_consumed": False,
+            "first_boot_consumed_order": None,
+            "handover_mode": None,
+            "seal_id": None,
+            "rental_order_id": None,
             "rollback_conditions": {
                 "old_slot": "a",
                 "old_generation": 5,
@@ -358,11 +393,23 @@ def install_order(
         "machine": machine_id,
         "package": str(package_path),
         "generation": approved.generation,
+        "install_id": f"INST-{machine_id}-{int(state.get('next_install_seq', 1)):04d}",
         "package_set_digest": approved.set_digest,
         "file_digests": approved.file_digests,
         "phase": "verified",
         "status": "in_progress",
         "power_loss_after": when,
+    }
+    state["next_install_seq"] = int(state.get("next_install_seq", 1)) + 1
+    machine["install_seq"] = int(machine.get("install_seq", 0)) + 1
+    machine.setdefault("installs", {})[order_record["install_id"]] = {
+        "install_id": order_record["install_id"],
+        "order_id": order_id,
+        "machine": machine_id,
+        "generation": approved.generation,
+        "package_set_digest": approved.set_digest,
+        "install_seq": machine["install_seq"],
+        "phase": "verified",
     }
     state["orders"][order_id] = order_record
     add_event(
@@ -372,6 +419,7 @@ def install_order(
         f"安装单 {order_id} 的字节、代次、组件清单和批准摘要核对通过。",
         machine_id=machine_id,
         order_id=order_id,
+        install_id=order_record["install_id"],
         package_set_digest=approved.set_digest,
     )
     store.save(state)
@@ -387,6 +435,7 @@ def install_order(
         "status": "written",
         "approved": True,
         "order_id": order_id,
+        "install_id": order_record["install_id"],
         "file_digests": copied,
         "set_digest": approved.set_digest,
         "components": approved.components,
@@ -394,6 +443,7 @@ def install_order(
         "last_result": None,
     }
     order_record["phase"] = "written"
+    machine["installs"][order_record["install_id"]]["phase"] = "written"
     add_event(
         store,
         state,
@@ -409,6 +459,7 @@ def install_order(
     machine["trial_slot"] = target_slot
     machine["state"] = "trial_awaiting_boot"
     order_record["phase"] = "switched"
+    machine["installs"][order_record["install_id"]]["phase"] = "switched"
     add_event(
         store,
         state,
@@ -416,6 +467,7 @@ def install_order(
         f"启动选择器已设为 {target_slot} 槽一次性试启；尚需开机自检回执。",
         machine_id=machine_id,
         order_id=order_id,
+        install_id=order_record["install_id"],
         slot=target_slot,
     )
     store.save(state)
@@ -423,6 +475,7 @@ def install_order(
 
     order_record["phase"] = "awaiting_boot"
     order_record["status"] = "awaiting_boot"
+    machine["installs"][order_record["install_id"]]["phase"] = "awaiting_boot"
     store.save(state)
     return order_record
 
@@ -450,6 +503,7 @@ def resume_pending(
                 "status": "written",
                 "approved": True,
                 "order_id": order_id,
+                "install_id": order.get("install_id"),
                 "file_digests": copied,
                 "set_digest": approved.set_digest,
                 "components": approved.components,
@@ -512,6 +566,7 @@ def boot_machine(
     note: str = "",
     receipt_data: Optional[Dict[str, Any]] = None,
     slot: Optional[str] = None,
+    receipt_extra: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     if result not in ("pass", "fail"):
         raise StateError("开机结果只能是 pass 或 fail")
@@ -536,6 +591,7 @@ def boot_machine(
             kind="boot_self_check",
             note=note,
             shift=shift,
+            extra=receipt_extra,
         )
 
     boot_slot = receipt["slot"]
