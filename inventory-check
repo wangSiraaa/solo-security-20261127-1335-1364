@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+"""Convenience launcher: ./inventory-check --root <scenarios-root> [--out report.json]"""
+
+from duty_tape.inventory.verifier import main
+
+if __name__ == "__main__":
+    raise SystemExit(main())
