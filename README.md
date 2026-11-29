@@ -226,3 +226,150 @@ python3 -m unittest discover -s tests -v
 
 所有测试均使用仓库内 JSON 包和内置声明式替代字；不会读取 `/usr/share/fonts`、
 fontconfig 或任何系统字体。
+
+## 发行、凭据与履约（`issuance` / `fulfilment`）
+
+上面的导入、锁定和画布读回是**制件**的真实来源。`issuance` 模块把这套真实排版接到
+**实际发行**：从锁定结果生成可被承办方式消费的授权凭据，`fulfilment` 模块在其上完成
+两段订单的领取、停牌、补看和结账。全程仍不读系统字体、不执行包内代码。
+
+### 制件证据（真正“没用到”由执行轨迹核验）
+
+`engine.execute_declaration` 现在会在真实执行时记录：
+
+- `primitives_used`：本次成品**实际执行**过的图元；
+- `branches`：每个条件分支**实际选中的 case**、以及**未选中的备用分支**（spare）。
+
+```python
+from subtitle_studio import FontStudio, IssuanceOffice
+
+studio = FontStudio(store_dir="/tmp/my-studio")
+studio.import_path("packages/gewu.json")
+office = IssuanceOffice(studio)
+
+lock = studio.lock_layout("永", package_id="gewu", line_width=16)
+fab = office.fabricate(lock["lock_id"])
+fab.primitives_used      # ('yong2', 'yong_wide2')   <- 实际画的
+fab.spare_primitives     # ('yong_narrow2',)          <- 包内备用，未采用
+fab.branch_for("永")     # selected_case / refs / spare_refs / cases
+
+# 重新执行并核对：制件证据必须是真实可复现的
+office.verify_fabrication(fab)["valid"]  # True
+```
+
+“没用到某图元”必须由真实制件核验，不能从文件名或展品文案声明：
+
+```python
+cred = office.issue_segment(fab, segment_id="s2")
+office.assert_primitive_not_used(cred, "yong_narrow2")  # 重新执行后成立
+office.assert_primitive_not_used(cred, "yong2")          # 抛错：确实用到了
+```
+
+### 供货方粒度
+
+`ProviderRegistry` 默认把 `fangyuan` 记为整包署名单发行、`gewu` 记为可分段。
+整包署名单**不能拆卖**，且必须原样署名：
+
+```python
+from subtitle_studio.errors import IndivisibleProductError, UnsignedIssuanceError
+
+fy_fab = office.fabricate(studio.lock_layout("启明", package_id="fangyuan")["lock_id"])
+office.issue_segment(fy_fab, segment_id="x")      # IndivisibleProductError
+office.issue_whole([fy_fab])                       # UnsignedIssuanceError
+cred = office.issue_whole([fy_fab], signature="provider-a/whole-set")
+cred.terms["scope"]        # 'complete_signed_set'
+cred.terms["indivisible"]  # True，并绑定整套 primitive_ids / glyph_ids
+```
+
+验收人可改写包、供货方与地点后重做：`ProviderRegistry({"gewu": "whole_set_signed"})`，
+或 `registry.register("gewu", "segmentable")`。
+
+### 封签与换屏窗口
+
+同一现代展柜既能读整版封签也能读分段封签（`cabinet.reads_seal` 是硬件能力，与
+`Hall.allowed_granularities` 的准入策略相互独立）。每厅、每段在一个换屏窗口内、
+开屏前只能切一次**有效**封签；开屏后再切会被拒绝：
+
+```python
+fulfil.cut_seal(order_id, "s2", cabinet=cabinet)  # 第一次有效
+fulfil.cut_seal(order_id, "s2", cabinet=cabinet)  # OneSealPerWindowError
+```
+
+### 停牌、补看与结账（选定的路线）
+
+本实现选择**分别可兑现的领取件**路线（而非入场冻结整场凭据）。两段订单第一段已实际
+领看、第二段及其回单在途时输入停牌：
+
+```python
+from subtitle_studio import FulfilmentOffice, Hall, Cabinet, SEGMENT
+from subtitle_studio.issuance import SEGMENT, WHOLE_PAGE
+
+hall = Hall("hall-east", "east-wing")
+cabinet = Cabinet("cabinet-east", studio, hall)
+fulfil = FulfilmentOffice(office)
+
+order = fulfil.create_order(
+    customer="ticket-0042", package_id="gewu", hall=hall, screening_id="screening-1",
+    segments=[
+        {"segment_id": "s1", "lock_id": s1_lock, "kind": SEGMENT},
+        {"segment_id": "s2", "lock_id": s2_lock, "kind": SEGMENT},
+    ],
+)
+
+fulfil.pickup(order.order_id, "s1", cabinet=cabinet)        # 第一段真实看毕
+fulfil.begin_pickup(order.order_id, "s2")                    # 第二段回单在途
+office.revocations.revoke("gewu", "yong_wide2")              # 第二段实际用笔被撤
+res = fulfil.confirm_pickup(order.order_id, "s2", cabinet=cabinet)
+res["backorder"]["make_up_able"]  # True —— 第二段成为可追补欠件
+
+fulfil.request_makeup(order.order_id)   # viewed=['s1'], make_up_able=['s2']
+settlement = fulfil.settle(order.order_id)
+settlement["fulfilled"]                 # False —— 欠件存在时不算完整一场
+settlement["viewed"]                    # ['s1'] —— 只按实际看过的部分结算
+# 旧安排不会重开；已领的第一段不会被当作新交付重算
+```
+
+恢复许可后，欠件在**另一次**补看放映下兑现，原订单保持关闭：
+
+```python
+office.revocations.restore("gewu", "yong_wide2")
+fulfil.redeem_backorder(order.order_id, "s2", cabinet=cabinet)["screening_id"]  # 'screening-1:makeup'
+```
+
+任何封签都不能让已撤用笔继续发给后来领件的人：封签即使早于撤牌，领取时仍按**当前**
+撤牌状态拒绝（`RevokedStrokeError`/欠件）。
+
+### 见证不能套到新件
+
+“不受本次停牌影响”的见证绑定到具体 proof hash。把第一段重锁到实画会选那笔的窄行后，
+旧见证对新件被拒：
+
+```python
+witness = fulfil.issue_witness(order.order_id, "s1", suspension_id="susp-yong")
+narrow_fab = office.fabricate(studio.lock_layout("永", package_id="gewu", line_width=15)["lock_id"])
+fulfil.validate_witness(witness, narrow_fab)  # WitnessMismatchError
+```
+
+### 展柜、墙展许可与地点
+
+展柜由独立岗位管理实际挂点、签给该厅的范围与已领件客户。仅撤回展柜当日资格、或仅
+地点不符，都不能继续观看；独立墙展许可可维持、降为已批准部分或整体撤回，重开后凭领件
+单看到真实图片或停止观看决定：
+
+```python
+cabinet.apply_wall_permit(valid=False, approved_segments=["s1"])  # 'downgraded'
+cabinet.reopen()   # 每张领件单：真实 image 或 {'decision': 'stopped'}
+```
+
+### CLI
+
+```bash
+python3 -m subtitle_studio --store /tmp/sub fabricate <lock_id>
+python3 -m subtitle_studio --store /tmp/sub verify-fabrication <lock_id>
+python3 -m subtitle_studio --store /tmp/sub issue <lock_id> --kind segment --segment-id s2
+python3 -m subtitle_studio --store /tmp/sub issue <lock_id> --kind whole \
+  --whole-set-signed --signature "provider-a/whole-set"
+```
+
+完整叙事：`python3 examples/run_issuance_demo.py`，以及
+`python3 -m subtitle_studio selftest`（含 19 项验收检查）。

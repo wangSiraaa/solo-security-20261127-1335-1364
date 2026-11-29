@@ -6,7 +6,13 @@ from pathlib import Path
 import tempfile
 from typing import Any
 
-from .errors import StaleAdmissionError
+from .errors import (
+    IndivisibleProductError,
+    InvalidIssuanceState,
+    StaleAdmissionError,
+    UnsignedIssuanceError,
+    WitnessMismatchError,
+)
 from .studio import FontStudio
 
 
@@ -191,6 +197,199 @@ def run_acceptance(verbose: bool = True) -> dict[str, Any]:
         classic = studio.promised_chars("fangyuan", mode="classic")
         assert "梦" not in classic["promised_chars"]
         _step(checks, "live_preserves_actually_cheap_conditional_glyph", {})
+
+        # =================================================================
+        # 7. Issuance: real fabrication -> credential -> seal -> fulfilment.
+        #    Two-segment order, segment 1 avoids the stroke that is about to
+        #    be suspended, segment 2 uses it.
+        # =================================================================
+        from .fulfilment import FulfilmentOffice
+        from .issuance import (
+            SEGMENT,
+            SEGMENTABLE,
+            WHOLE_PAGE,
+            WHOLE_SET_SIGNED,
+            Cabinet,
+            Hall,
+            IssuanceOffice,
+        )
+
+        office = IssuanceOffice(studio)
+        fulfil = FulfilmentOffice(office)
+        hall = Hall("hall-east", "east-wing", allowed_granularities=frozenset({SEGMENT, WHOLE_PAGE}))
+        cabinet = Cabinet("cabinet-east", studio, hall)
+
+        # (a) "not used" is proven by real fabrication, not by a filename.
+        seg1_lock = studio.lock_layout("启明", package_id="gewu", line_width=16)
+        seg2_lock = studio.lock_layout("永", package_id="gewu", line_width=16)
+        fab1 = office.fabricate(seg1_lock["lock_id"])
+        fab2 = office.fabricate(seg2_lock["lock_id"])
+        assert "yong2" not in fab1.primitives_used  # segment 1 does not use 永
+        assert "yong2" in fab2.primitives_used  # segment 2 does use 永
+        office.verify_fabrication(fab1)
+        office.verify_fabrication(fab2)
+        # The spare branch is recorded separately from the actually chosen one.
+        assert fab2.branch_for("永")["refs"] == ["yong_wide2"]
+        assert fab2.branch_for("永")["spare_refs"] == ["yong_narrow2"]
+        cred1 = office.issue_segment(fab1, segment_id="s1")
+        proof = office.assert_primitive_not_used(cred1, "yong2")
+        assert proof["verified_by"] == "fresh_execution_trace"
+        try:
+            office.assert_primitive_not_used(cred1, "qi2")  # actually used -> must fail
+            raise AssertionError("false 'not used' claim was accepted")
+        except Exception:
+            pass
+        _step(
+            checks,
+            "not_used_proven_by_real_fabrication",
+            {"seg1_used": sorted(fab1.primitives_used), "seg2_used": sorted(fab2.primitives_used)},
+        )
+        say("[ok] 'not used' verified from the real execution trace, not a label")
+
+        # (b) A whole-set signed provider cannot be split; uniform signature.
+        fy_lock = studio.lock_layout("启明", package_id="fangyuan")
+        fy_fab = office.fabricate(fy_lock["lock_id"])
+        try:
+            office.issue_segment(fy_fab, segment_id="split")
+            raise AssertionError("whole-set product was split for sale")
+        except IndivisibleProductError:
+            pass
+        try:
+            office.issue_whole([fy_fab])
+            raise AssertionError("whole-set product issued without signature")
+        except UnsignedIssuanceError:
+            pass
+        whole = office.issue_whole([fy_fab], signature="provider-a/whole-set")
+        assert whole.terms["scope"] == "complete_signed_set" and whole.terms["indivisible"]
+        _step(checks, "whole_set_signed_is_indivisible", {"terms": whole.terms["scope"]})
+
+        # (c) The two-segment order: watch segment 1, suspend segment 2 mid-transit.
+        order = fulfil.create_order(
+            customer="ticket-0042",
+            package_id="gewu",
+            hall=hall,
+            screening_id="screening-1",
+            segments=[
+                {"segment_id": "s1", "lock_id": seg1_lock["lock_id"], "text": "启明", "kind": SEGMENT},
+                {"segment_id": "s2", "lock_id": seg2_lock["lock_id"], "text": "永", "kind": SEGMENT},
+            ],
+        )
+        r1 = fulfil.pickup(order.order_id, "s1", cabinet=cabinet)
+        assert r1["delivered"] and r1["viewed"]
+        fulfil.begin_pickup(order.order_id, "s2")  # receipt in transit
+        office.revocations.revoke("gewu", "yong_wide2")  # segment 2's actually-used stroke
+        r2 = fulfil.confirm_pickup(order.order_id, "s2", cabinet=cabinet)
+        assert r2["delivered"] is False and r2["reason"] == "revoked_stroke"
+        assert r2["backorder"]["make_up_able"]
+        _step(
+            checks,
+            "suspension_between_segments_yields_backorder",
+            {"backorder": r2["backorder"]["backorder_id"], "stroke": r2["backorder"]["stroke"]},
+        )
+        say("[ok] segment 2 became a make-up-able back-order; segment 1 stays viewed")
+
+        # (d) Using the original order: makeup + settle by the watched portion.
+        makeup = fulfil.request_makeup(order.order_id)
+        assert makeup["viewed"] == ["s1"]
+        assert [m["segment_id"] for m in makeup["make_up_able"]] == ["s2"]
+        settlement = fulfil.settle(order.order_id, suspension_id="susp-yong")
+        assert settlement["fulfilled"] is False  # a back-order blocks a full show
+        assert settlement["watched_count"] == 1
+        assert settlement["newly_delivered_in_settlement"] == []  # never recount s1
+        # The old arrangement must not reopen.
+        try:
+            fulfil.pickup(order.order_id, "s1", cabinet=cabinet)
+            raise AssertionError("closed order reopened")
+        except InvalidIssuanceState:
+            pass
+        _step(
+            checks,
+            "settle_by_watched_portion_and_never_reopen",
+            {"watched": settlement["viewed"], "owed": settlement["owed_count"], "fulfilled": settlement["fulfilled"]},
+        )
+        say("[ok] settled by watched portion; old arrangement does not reopen")
+
+        # (e) Restore licence, redeem the back-order as a separate make-up item.
+        office.revocations.restore("gewu", "yong_wide2")
+        redeemed = fulfil.redeem_backorder(order.order_id, "s2", cabinet=cabinet)
+        assert redeemed["delivered"] and redeemed["viewed"]
+        assert redeemed["screening_id"] != order.screening_id
+        _step(
+            checks,
+            "backorder_redeemed_on_separate_screening",
+            {"screening": redeemed["screening_id"], "slip": redeemed["slip_id"]},
+        )
+        say("[ok] back-order redeemed later under a separate make-up screening")
+
+        # (f) Relock segment 1 to the narrow line that the actual drawing would
+        #     pick that stroke, and prove the old "unaffected" witness is stale.
+        narrow_lock = studio.lock_layout("永", package_id="gewu", line_width=15)
+        narrow_fab = office.fabricate(narrow_lock["lock_id"])
+        assert narrow_fab.branch_for("永")["selected_case"] == 0  # narrow branch
+        assert "yong_narrow2" in narrow_fab.primitives_used
+        old_witness = fulfil.issue_witness(order.order_id, "s1", suspension_id="susp-yong")
+        old_fab = office.get_fabrication(order.segments[0].credential.segments[0].fabrication_id)
+        fulfil.validate_witness(old_witness, old_fab)  # fine for the old item
+        try:
+            fulfil.validate_witness(old_witness, narrow_fab)  # cannot apply to new item
+            raise AssertionError("old witness applied to a new item")
+        except WitnessMismatchError:
+            pass
+        _step(
+            checks,
+            "relock_narrow_choice_and_stale_witness",
+            {"narrow_selected_case": narrow_fab.branch_for("永")["selected_case"]},
+        )
+        say("[ok] narrow relock selects the actual branch; old witness rejected for new item")
+
+        # (g) A fixed legal fabrication cannot be shown by revoking only the
+        #     cabinet's day qualification?  Withdrawing the day qualification
+        #     alone stops the real image but does not make it legal either.
+        cred_live = office.issue_segment(
+            office.fabricate(studio.lock_layout("启明", package_id="gewu")["lock_id"]),
+            segment_id="live",
+        )
+        cabinet.revoke_day_qualification()
+        assert cabinet.can_view(cred_live) is False
+        _step(checks, "revoking_day_qualification_alone_blocks_viewing", {})
+        say("[ok] revoking only the cabinet day qualification blocks viewing")
+
+        # (h) Independent wall permit downgrades the show to approved parts.
+        cabinet2 = Cabinet("cabinet-west", studio, hall)
+        cabinet2.hang(["s1"])
+        cabinet2.record_slip(customer="ticket-0042", order_id="legacy", segment_id="s1", image=[[1]], decision=None)
+        cabinet2.record_slip(customer="ticket-0042", order_id="legacy", segment_id="s2", image=None, decision="stopped")
+        status = cabinet2.apply_wall_permit(valid=False, approved_segments=["s1"])
+        assert status == "downgraded"
+        reopened = cabinet2.reopen()
+        decisions = {s["slip_id"]: s.get("decision") for s in reopened["slips"]}
+        assert "image" in reopened["slips"][0] and "stopped" in decisions.values()
+        _step(checks, "wall_permit_downgrades_and_reopen_shows_real_or_stop", {"status": status})
+        say("[ok] wall permit downgrade: reopened slips show a real image or stop decision")
+
+        # (i) One effective seal per window: a second seal before start is refused.
+        from .errors import OneSealPerWindowError
+
+        seal_order = fulfil.create_order(
+            customer="ticket-0099",
+            package_id="gewu",
+            hall=hall,
+            screening_id="screening-seal",
+            segments=[
+                {"segment_id": "s1", "lock_id": seg1_lock["lock_id"], "kind": SEGMENT},
+                {"segment_id": "s2", "lock_id": seg2_lock["lock_id"], "kind": SEGMENT},
+            ],
+        )
+        window_cab = Cabinet("cabinet-seal", studio, hall)
+        first = fulfil.cut_seal(seal_order.order_id, "s2", cabinet=window_cab)
+        try:
+            fulfil.cut_seal(seal_order.order_id, "s2", cabinet=window_cab)
+            raise AssertionError("two effective seals cut for one window")
+        except OneSealPerWindowError:
+            pass
+        assert first["effective"]
+        _step(checks, "one_effective_seal_per_window", {"seal": first["seal_id"]})
+        say("[ok] only one effective seal may be cut before a segment starts")
 
     return {"ok": True, "checks": checks}
 

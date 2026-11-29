@@ -165,10 +165,73 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _isofficer(studio: FontStudio):
+    from .issuance import IssuanceOffice
+
+    return IssuanceOffice(studio)
+
+
+def cmd_fabricate(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    office = _isofficer(studio)
+    fab = office.fabricate(args.lock_id)
+    if args.format == "json":
+        _print_json(fab.to_dict())
+    else:
+        print(f"fabrication {fab.fabrication_id} from lock {fab.lock_id}")
+        print(f"  package {fab.package_id}@{fab.content_hash[:12]} revision")
+        print(f"  used : {', '.join(fab.primitives_used) or '(none)'}")
+        print(f"  spare: {', '.join(fab.spare_primitives) or '(none)'}")
+        for branch in fab.branches:
+            print(
+                f"  branch for {branch['requested_char']!r}: case {branch['selected_case']} "
+                f"refs={branch['refs']} spare={branch['spare_refs']}"
+            )
+    return 0
+
+
+def cmd_verify_fabrication(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    office = _isofficer(studio)
+    lock = studio.get_lock(args.lock_id)
+    fab = office.fabricate(lock["lock_id"])
+    result = office.verify_fabrication(fab)
+    if args.format == "json":
+        _print_json(result)
+    else:
+        print(f"fabrication {result['fabrication_id']} re-executed and matches")
+        print(f"  used: {', '.join(result['primitives_used']) or '(none)'}")
+        print(f"  spare: {', '.join(result['spare_primitives']) or '(none)'}")
+    return 0
+
+
+def cmd_issue(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    office = _isofficer(studio)
+    fab = office.fabricate(args.lock_id)
+    if args.kind == "segment":
+        cred = office.issue_segment(fab, segment_id=args.segment_id or args.lock_id)
+    else:
+        cred = office.issue_whole(
+            [fab],
+            provider_id=args.whole_set_signed and "whole_set_signed" or None,
+            signature=args.signature,
+            segment_names={fab.fabrication_id: args.segment_id or args.lock_id},
+        )
+    if args.format == "json":
+        _print_json(cred.to_dict())
+    else:
+        print(f"credential {cred.credential_id} ({cred.kind}) via {cred.provider_mode}")
+        print(f"  signed: {bool(cred.signature)}  terms: {cred.terms.get('scope')}")
+        print(f"  used: {', '.join(sorted(cred.primitives_used)) or '(none)'}")
+    return 0
+
+
 def cmd_selftest(args: argparse.Namespace) -> int:
     from .acceptance import run_acceptance
 
-    result = run_acceptance(verbose=not args.quiet)
+    verbose = not args.quiet and args.format != "json"
+    result = run_acceptance(verbose=verbose)
     if args.format == "json":
         _print_json(result)
     return 0 if result["ok"] else 1
@@ -245,6 +308,25 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8765)
     p_serve.set_defaults(func=cmd_serve)
+
+    p_fab = add_parser("fabricate", help="derive real fabrication evidence from a sealed lock")
+    p_fab.add_argument("lock_id")
+    p_fab.add_argument("--format", choices=["text", "json"], default="text")
+    p_fab.set_defaults(func=cmd_fabricate)
+
+    p_vfab = add_parser("verify-fabrication", help="re-execute a lock and confirm used/spare evidence")
+    p_vfab.add_argument("lock_id")
+    p_vfab.add_argument("--format", choices=["text", "json"], default="text")
+    p_vfab.set_defaults(func=cmd_verify_fabrication)
+
+    p_issue = add_parser("issue", help="issue a credential from real fabrication")
+    p_issue.add_argument("lock_id")
+    p_issue.add_argument("--kind", choices=["segment", "whole"], default="segment")
+    p_issue.add_argument("--segment-id", default=None)
+    p_issue.add_argument("--signature", default=None, help="required for a whole-set signed provider")
+    p_issue.add_argument("--whole-set-signed", action="store_true")
+    p_issue.add_argument("--format", choices=["text", "json"], default="text")
+    p_issue.set_defaults(func=cmd_issue)
 
     p_test = add_parser("selftest", aliases=["acceptance"], help="run the built-in acceptance narrative")
     p_test.add_argument("--quiet", action="store_true")

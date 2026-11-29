@@ -59,3 +59,46 @@ class CycleDetected(GlyphRenderError):
 
 class LayoutOverflow(StudioError):
     """The locked profile has no feasible canvas area for the text."""
+
+
+# ---- issuance / licensing / fulfilment --------------------------------
+
+
+class IssuanceError(StudioError):
+    """Base class for fabrication, sealing, and fulfilment refusals."""
+
+
+class IndivisibleProductError(IssuanceError):
+    """A whole-set/signed provider product must not be split for sale."""
+
+
+class UnsignedIssuanceError(IssuanceError):
+    """A whole-set product was offered without the provider's signature."""
+
+
+class GranularityError(IssuanceError):
+    """The hall does not accept this issuance granularity."""
+
+
+class OneSealPerWindowError(IssuanceError):
+    """Only one effective seal may be cut before a segment starts on screen."""
+
+
+class RevokedStrokeError(IssuanceError):
+    """A seal/credential would deliver a stroke whose authorisation was revoked."""
+
+
+class DeliveryBlockedError(IssuanceError):
+    """A segment cannot be delivered under the current licence/location state."""
+
+
+class WitnessMismatchError(IssuanceError):
+    """A witness statement does not belong to the item it is applied to."""
+
+
+class UnknownItemError(IssuanceError):
+    """A referenced order/segment/credential/seal/product is not known."""
+
+
+class InvalidIssuanceState(IssuanceError):
+    """The requested transition is not allowed in the current state."""

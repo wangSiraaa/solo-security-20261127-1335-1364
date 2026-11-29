@@ -70,6 +70,12 @@ class AttemptResult:
     failure_reason: str | None = None
     failure_message: str | None = None
     stage: dict[tuple[int, int], int] = field(default_factory=dict)
+    # Real production evidence: which primitives were actually executed and
+    # which branch alternative was actually selected.  This is derived while
+    # running the declaration, so a "this primitive was not used" claim can be
+    # checked against the fabrication run instead of a filename.
+    primitives_used: list[str] = field(default_factory=list)
+    branches: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         out = self.meter.to_dict()
@@ -80,6 +86,8 @@ class AttemptResult:
                 "failure_reason": self.failure_reason,
                 "failure_message": self.failure_message,
                 "staged_unique_cells": len(self.stage),
+                "primitives_used": list(self.primitives_used),
+                "branches": list(self.branches),
             }
         )
         return out
@@ -105,6 +113,8 @@ def execute_declaration(
 
     meter = Meter(work_budget=policy.work_budget, cell_budget=policy.cell_budget)
     stage: dict[tuple[int, int], int] = {}
+    primitives_used: list[str] = [root_id]
+    branches: list[dict[str, Any]] = []
 
     def run_ops(
         ops: list[dict[str, Any]],
@@ -145,6 +155,8 @@ def execute_declaration(
                     chain = tuple(active) + (ref,)
                     raise CycleDetected(ref, chain)
                 meter.refs_followed += 1
+                if ref not in primitives_used:
+                    primitives_used.append(ref)
                 ref_ops = resolver(ref)
                 next_active = active | {ref}
                 run_ops(
@@ -157,18 +169,69 @@ def execute_declaration(
 
             else:  # branch
                 meter.branches_evaluated += 1
+                selected_index: int | None = None
                 selected: dict[str, Any] | None = None
-                for case in op["cases"]:
+                for case_index, case in enumerate(op["cases"]):
                     if case["otherwise"] or context.matches(case["when"]):
+                        selected_index = case_index
                         selected = case
                         break
                 if selected is None:  # parser inserts implicit otherwise
                     continue
+                # Record the actual selection plus every alternative with its
+                # direct references.  This is real fabrication evidence for
+                # telling the chosen conditional path from the packed spare.
+                alternatives = []
+                for case_index, case in enumerate(op["cases"]):
+                    table: list[str] = []
+                    seen: set[str] = set()
+
+                    def collect_refs(items: list[dict[str, Any]]) -> None:
+                        for sub in items:
+                            if sub["op"] == "ref" and sub["ref"] not in seen:
+                                seen.add(sub["ref"])
+                                table.append(sub["ref"])
+                            elif sub["op"] == "branch":
+                                for inner in sub["cases"]:
+                                    collect_refs(inner["ops"])
+
+                    collect_refs(case["ops"])
+                    alternatives.append(
+                        {
+                            "case_index": case_index,
+                            "condition": case["when"],
+                            "otherwise": case["otherwise"],
+                            "selected": case_index == selected_index,
+                            "refs": table,
+                        }
+                    )
+                branches.append(
+                    {
+                        "selected_case": selected_index,
+                        "condition": selected["when"],
+                        "otherwise": selected["otherwise"],
+                        "refs": alternatives[selected_index]["refs"],
+                        "spare_refs": [
+                            ref
+                            for alt in alternatives
+                            if not alt["selected"]
+                            for ref in alt["refs"]
+                        ],
+                        "cases": alternatives,
+                    }
+                )
                 run_ops(selected["ops"], ox, oy, active, depth)
 
     try:
         run_ops(root_ops, origin_x, origin_y, frozenset({root_id}), 1)
-        return AttemptResult(True, root_id, meter, stage=stage)
+        return AttemptResult(
+            True,
+            root_id,
+            meter,
+            stage=stage,
+            primitives_used=primitives_used,
+            branches=branches,
+        )
     except GlyphRenderError as exc:
         reason = type(exc).__name__
         return AttemptResult(
@@ -178,6 +241,8 @@ def execute_declaration(
             failure_reason=reason,
             failure_message=str(exc),
             stage={},  # explicitly discard any partial stage
+            primitives_used=primitives_used,
+            branches=branches,
         )
 
 
