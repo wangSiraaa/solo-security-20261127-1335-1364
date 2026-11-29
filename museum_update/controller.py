@@ -68,6 +68,60 @@ def boot_block_reason(
     return None
 
 
+def _next_boot_epoch(machine: Dict[str, Any]) -> int:
+    epoch = int(machine.get("boot_epoch", 0)) + 1
+    machine["boot_epoch"] = epoch
+    return epoch
+
+
+def record_successful_boot(
+    machine: Dict[str, Any],
+    receipt: Dict[str, Any],
+    *,
+    window_shift: int,
+) -> Dict[str, Any]:
+    """Register the specific boot that really entered service.
+
+    The witness seal is rooted at this record, not at a local boot counter, so a
+    reused component after a rollback cannot be mistaken for the earlier boot.
+    The epoch is the one already stamped on the signed receipt, so the receipt
+    and the ledger agree even if a local counter restarts from zero.
+    """
+    epoch = receipt.get("boot_epoch")
+    if epoch is None:
+        epoch = int(machine.get("boot_epoch", 0)) + 1
+    epoch = int(epoch)
+    machine["boot_epoch"] = max(int(machine.get("boot_epoch", 0)), epoch)
+    entry = {
+        "epoch": epoch,
+        "receipt_id": receipt["receipt_id"],
+        "slot": receipt["slot"],
+        "generation": int(receipt["generation"]),
+        "window_shift": int(window_shift),
+        "package_set_digest": receipt.get("package_set_digest"),
+        "order_id": receipt.get("order_id"),
+        "signature": receipt.get("signature"),
+    }
+    machine.setdefault("successful_boots", []).append(entry)
+    return entry
+
+
+def mark_power_loss(store: Store, state: Dict[str, Any], machine_id: str, *, note: str = "") -> int:
+    """Count a simulated power loss so local counters are known to have reset."""
+    machine = _machine(state, machine_id)
+    machine["power_loss_count"] = int(machine.get("power_loss_count", 0)) + 1
+    add_event(
+        store,
+        state,
+        "power_loss",
+        note or f"{machine_id} 模拟掉电，本地计数可能重头开始；开机身份改由持久成功启动台账认定。",
+        machine_id=machine_id,
+        power_loss_count=machine["power_loss_count"],
+    )
+    store.save(state)
+    return machine["power_loss_count"]
+
+
 def _new_receipt(
     store: Store,
     state: Dict[str, Any],
@@ -80,6 +134,7 @@ def _new_receipt(
     note: str = "",
     checks: Optional[List[Dict[str, str]]] = None,
     shift: Optional[int] = None,
+    boot_epoch: Optional[int] = None,
 ) -> Dict[str, Any]:
     receipt_no = int(state.get("next_receipt_seq", 1))
     state["next_receipt_seq"] = receipt_no + 1
@@ -112,6 +167,11 @@ def _new_receipt(
         "note": note,
         "checks": checks,
     }
+    # A boot epoch makes "this specific successful boot" addressable even when
+    # the same component later runs again after a rollback/power loss, or when
+    # a machine's local counters restart from zero.
+    if boot_epoch is not None:
+        payload["boot_epoch"] = int(boot_epoch)
     payload["signature"] = sign_payload(machine["device_secret"], payload)
     machine.setdefault("receipts", []).append(payload)
     return payload
@@ -191,6 +251,9 @@ def initialize_state(
             "field_operations": [],
             "decision": None,
             "last_boot": None,
+            "boot_epoch": 0,
+            "successful_boots": [],
+            "power_loss_count": 0,
             "rollback_conditions": {
                 "old_slot": "a",
                 "old_generation": 5,
@@ -244,6 +307,7 @@ def initialize_state(
     m1["rollback_slot"] = "a"
     m1["state"] = "gen6_active_uncommitted"
     m1["consecutive_good"] = 1
+    m1["boot_epoch"] = 1
     receipt = _new_receipt(
         store,
         state,
@@ -254,7 +318,18 @@ def initialize_state(
         order_id=approved.order_id,
         note="起点前已见到的甲机第一次试启合格回执",
         shift=0,
+        boot_epoch=1,
     )
+    m1["successful_boots"] = [
+        {
+            "epoch": 1,
+            "receipt_id": receipt["receipt_id"],
+            "slot": "b",
+            "generation": 6,
+            "window_shift": 0,
+            "package_set_digest": approved.set_digest,
+        }
+    ]
     m1["last_boot"] = {
         "shift": 0,
         "slot": "b",
@@ -536,6 +611,7 @@ def boot_machine(
             kind="boot_self_check",
             note=note,
             shift=shift,
+            boot_epoch=_next_boot_epoch(machine),
         )
 
     boot_slot = receipt["slot"]
@@ -576,6 +652,7 @@ def boot_machine(
         slot_info["last_result"] = "pass"
         slot_info["last_self_check_shift"] = shift
         machine["consecutive_good"] = int(machine.get("consecutive_good", 0)) + 1
+        record_successful_boot(machine, receipt, window_shift=shift)
         add_event(
             store,
             state,
@@ -657,9 +734,11 @@ def boot_machine(
             order_id="RECOVERY",
             note="控制器切回旧槽后的恢复自检",
             shift=shift,
+            boot_epoch=_next_boot_epoch(machine),
         )
         machine["slots"][old_slot]["status"] = "good"
         machine["slots"][old_slot]["last_result"] = "pass"
+        record_successful_boot(machine, recovery_receipt, window_shift=shift)
         machine["last_boot"] = {
             "shift": shift,
             "slot": old_slot,

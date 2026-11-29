@@ -31,7 +31,8 @@
 - [`records/acceptance-demo.md`](records/acceptance-demo.md)：正确切换、篡改组件中止、试启失败不接班、掉电续跑；
 - [`records/replay-healthy.md`](records/replay-healthy.md)：以后一直健康；
 - [`records/replay-flaky-wait.md`](records/replay-flaky-wait.md)：首次成功后失败，但暂不提前烧桥；
-- [`records/whatif-flaky-burn-early.md`](records/whatif-flaky-burn-early.md)：同样失败未来中首次成功后立即烧桥的反事实。
+- [`records/whatif-flaky-burn-early.md`](records/whatif-flaky-burn-early.md)：同样失败未来中首次成功后立即烧桥的反事实；
+- [`records/witness-borrow-demo.md`](records/witness-borrow-demo.md)：两馆封存见证到唯一借用件的端到端记录（钟头与接力头两套服务）。
 
 ## 一键运行
 
@@ -42,10 +43,11 @@
 它会：
 
 1. 重新生成示例第六代包和批准摘要；
-2. 运行 8 个单元测试；
+2. 运行单元测试（双槽控制器 + 封存见证/借片窗口，共 23 个）；
 3. 实际执行验收脚本并改写 `records/acceptance-demo.md`；
 4. 用三台模拟机重放两种未来和一个提前烧桥反事实；
-5. 生成 `records/summary.md`。
+5. 用钟头与接力头两套服务跑通封存到借片，改写 `records/witness-borrow-demo.md`；
+6. 生成 `records/summary.md`。
 
 只跑测试：
 
@@ -189,6 +191,93 @@ python3 -m museum_update --state-dir /tmp/museum-lab operate M2 \
 
 机器已停用、最近开机失败/被阻止，或当前代次已被班点策略禁止时，操作会被拒绝。
 
+## 两馆封存见证与借片窗口
+
+除了双槽更新，本模拟还实现了“两馆各自封存数字底片、凭证据领走首展母版”的流程。
+核心在 [`museum_update/witness.py`](museum_update/witness.py)。完整实际输出见
+[`records/witness-borrow-demo.md`](records/witness-borrow-demo.md)。
+
+### 开机身份：封存单以真实成功开机为根
+
+每台机器持久维护 `successful_boots` 台账：每次**实际成功进入工作状态**的开机都会
+获得一个单调递增的 `boot_epoch`，并绑定当次签名回执、启动槽、代次、整套摘要和获准组件。
+掉电或回退后旧组件可能再次运行、本地计数也可能重头开始，但封存单只认台账里的**那一次**
+真实开机身份（`receipt_id` 或 `boot_epoch`），因此重放的组件不会被当成更早的开机。
+`power-loss` 命令记录一次掉电，`resume` 保留台账，恢复自检也会作为新身份登记。
+
+### 开馆前选定一种见证头（二选一，每机一个）
+
+```bash
+# 钟头：由上次可信校准 + 经过的本地刻度 + 漂移上限算出可能时间范围
+python3 -m museum_update --state-dir /tmp/museum-lab \
+  witness-install M1 --service clock --drift-bound 1
+python3 -m museum_update --state-dir /tmp/museum-lab \
+  witness-install M2 --service clock --drift-bound 1
+
+# 或接力头：必须读到前一张签收摘要才能封存，快递员交收条
+python3 -m museum_update --state-dir /tmp/museum-lab witness-install M1 --service relay
+python3 -m museum_update --state-dir /tmp/museum-lab witness-install M2 --service relay
+```
+
+约束：每台机器只有一个经校验的见证接口，服务一旦选定不能改选；钟头不会做接力见证，
+接力头也不会签当地墙钟。两馆开馆前应选用同一套服务。
+
+### 签发封存单
+
+```bash
+# 钟头：用本地刻度 11 得到可能时间范围 [10,12]
+python3 -m museum_update --state-dir /tmp/museum-lab seal M1 --film sha256:... --local-tick 11
+
+# 接力头：乙馆封存前先读到甲馆刚出的 seal id
+python3 -m museum_update --state-dir /tmp/museum-lab \
+  seal M2 --film sha256:... --previous-seal S-xxxx
+```
+
+封存单绑定真实开机身份、底片摘要和见证头当时取得的证据，并由设备密钥签名。
+
+### 借片窗口：唯一借用件
+
+```bash
+python3 -m museum_update --state-dir /tmp/museum-lab \
+  loan-register LOAN-A --film sha256:... --territory 甲馆 --territory 乙馆
+python3 -m museum_update --state-dir /tmp/museum-lab \
+  master-register MASTER-A --film sha256:...
+python3 -m museum_update --state-dir /tmp/museum-lab \
+  pair-submit PAIR-1 --seal-a S-a --seal-b S-b --loan LOAN-A --master MASTER-A --venue 甲馆
+```
+
+证据判定规则：
+
+- **钟头**：只有两段可能时间范围不交叠才能定序；交叠时两馆即使没有交换消息也都能受理，
+  但无法分出先后，单子未决。
+- **接力头**：只有可核对的前序关系（一张读到另一张）才能定序；两条从未汇合的链不能比较。
+- **馆内收件顺序**只记录、明确不作为先后证据（`arrival_order_is_evidence: false`）。
+
+契约裁决：
+
+- 证据能定序 + 借约涵盖该场馆 + 母版在库 → 签发唯一借用件，母版转为已借出；
+- 证据不能定序 → 保留双方申领，母版留库，单子 `pending`，直到有效证据出现（`pair-resolve`）；
+- 借约使用地域不涵盖该场馆 → 仍可查先后，但不得签出母版；
+- 母版已借出后另一张单迟到 → 保留申领并记录，但**绝不重复借出**同一份母版。
+
+契约反事实（不落盘，仅重算证据）：
+
+```bash
+# 仅放宽校准界限，使原本可发的两段交叠
+python3 -m museum_update --state-dir /tmp/museum-lab \
+  pair-whatif S-a S-b --clock-drift 6
+# 或仅撤去乙实际收到的前序收条
+python3 -m museum_update --state-dir /tmp/museum-lab \
+  pair-whatif S-a S-b --drop-predecessor
+```
+
+任一侧都可用单个单号查回处理结果（掉电重启后仍可查）：
+
+```bash
+python3 -m museum_update --state-dir /tmp/museum-lab lookup PAIR-B1
+python3 -m museum_update --state-dir /tmp/museum-lab pair-show PAIR-B1
+```
+
 ## 掉电恢复
 
 状态在每个关键阶段后原子写入：
@@ -262,3 +351,7 @@ python3 scripts/build_package.py
 这里的 HMAC、设备密钥和“自检”都是本地模拟，用来把状态机和审计记录做完整；
 它不是真实安全启动、TPM 或硬件 A/B 实现。真实系统还需要硬件信任根、
 签名链、防回滚计数器和经过认证的自检结果。
+
+封存见证与借片窗口同样是本地模拟：钟头用“可信校准 + 本地刻度 + 漂移上限”构造可能时间
+区间，接力头用设备签名的前序摘要模拟快递员交收条；两者都不构成真实可信时间戳或防篡改
+物理收条。真实系统还需要经认证的时钟源、交叉签名链和独立的链合流证明。
