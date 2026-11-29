@@ -28,9 +28,27 @@ def parse_csv(body: str) -> List[Dict[str, str]]:
 
 
 class QueryEndpoint:
-    def __init__(self, root: str | os.PathLike[str], terminal: RecoveryTerminal | None = None):
+    # 柜号段 -> 投递岗号的默认映射；邮务目录换代（D7/D8）在邮务侧另行控制，
+    # 这里只负责把真实挂载柜号解析成该卡的投递地址。
+    DEFAULT_POST_MAP = {"B": "D7", "A": "D8", "Z": "D7"}
+
+    def __init__(
+        self,
+        root: str | os.PathLike[str],
+        terminal: RecoveryTerminal | None = None,
+        post_map: Dict[str, str] | None = None,
+    ):
         self.terminal = terminal or RecoveryTerminal(root)
         self.root = self.terminal.root
+        self.post_map = post_map or dict(self.DEFAULT_POST_MAP)
+
+    def post_for_locker(self, locker_number: str | None) -> str:
+        if not locker_number:
+            raise QueryError("locker number is empty, cannot resolve a delivery post")
+        prefix = locker_number[0].upper()
+        if prefix not in self.post_map:
+            raise QueryError(f"no delivery post mapped for locker prefix {prefix!r}")
+        return self.post_map[prefix]
 
     def _table(self, kind: str, *, required: bool = True) -> Dict[str, Any] | None:
         manifest = self.terminal.current_manifest()
@@ -100,6 +118,7 @@ class QueryEndpoint:
                 return {
                     "locker_id": locker_id,
                     "locker_number": number,
+                    "post": self.post_for_locker(number),
                     "source_artifact_id": table["entry"]["artifact_id"],
                     "generation": table["entry"]["generation"],
                 }
@@ -157,6 +176,9 @@ class QueryEndpoint:
                     "locker_id": locker_id,
                     "locker_number": locker_row.get("locker_number")
                     or locker_row.get("number"),
+                    "post": self.post_for_locker(
+                        locker_row.get("locker_number") or locker_row.get("number")
+                    ),
                     "duty_artifact_id": duty["entry"]["artifact_id"],
                     "locker_artifact_id": lockers["entry"]["artifact_id"],
                 }

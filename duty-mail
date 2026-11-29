@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+"""纸质班签投送启动器：./duty-mail --mail-root ... --tape-root ... <command>"""
+
+from duty_tape.mailroom.cli import main
+
+if __name__ == "__main__":
+    raise SystemExit(main())
