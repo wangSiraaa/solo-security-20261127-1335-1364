@@ -59,3 +59,23 @@ class CycleDetected(GlyphRenderError):
 
 class LayoutOverflow(StudioError):
     """The locked profile has no feasible canvas area for the text."""
+
+
+class GalleryError(StudioError):
+    """Base class for physical-screen gallery/cabinet protocol failures."""
+
+
+class HardwareModeError(GalleryError):
+    """An operation belongs to the other installed apparatus."""
+
+
+class WriteFailedError(GalleryError):
+    """The new-round partition write did not land; the old ink must remain."""
+
+
+class GateSealedError(GalleryError):
+    """The cabinet door refuses because the evidence would expose unverified ink."""
+
+
+class StaleReceiptError(GalleryError):
+    """A late receipt no longer matches the screen round it is presented against."""

@@ -218,6 +218,61 @@ curl http://127.0.0.1:8765/api/locks/<lock_id>/canvas
 curl http://127.0.0.1:8765/api/admissions/<admission_id>/verify
 ```
 
+## 实体墨水屏与开馆柜（`subtitle_studio.gallery`）
+
+`lock_layout`/`read_canvas` 产出的只是内存快照。`gallery` 模块把锁定快照接到一块
+**分区刷新的实体双稳态墨水屏**和一个**开馆柜**：
+
+- 刷新按分区进行，区外格保留上一轮的墨；`power_cycle()` 模拟停电，前后两面的墨都不丢；
+- 每次分区刷新给出内容寻址的 `RefreshReceipt`，验收时门重新读屏而不是只信回执，因此
+  新一轮写入失败（`WriteFailedError`）、上一轮回执迟到（`StaleReceiptError`）都会被拦下；
+- 换展申请 `RegionPlan` 逐区列出私稿位置 `private_lock_id`、允许残留的重合 `residue_cells`
+  和最终公稿 `final_lock_id`；非允许格上任何与公稿不符的墨（例如未清干净的私字 `c`）都会
+  触发 `GateSealedError`；
+- 门接受的证物 `public_evidence` 只覆盖观众在当前已开放时段真正可见的格，遮住的区读回为空白。
+
+一个馆安装时只能配一种硬件（`mode="flip"` 或 `mode="cover"`）：
+
+- **翻面板 `flip`**：正反双面，背面私下预刷，正面旧公示全程连续可读；两面都验齐后整块牌
+  在约定拍原子翻面。未验齐时 `open_for` 拒绝翻面，因为翻过去就没有罩子能藏住背面未验区。
+- **独立罩 `cover`**：两个可独立上锁的窗，先 `cover_all()` 再在罩下分区验；`mandate=
+  "left-window-first"` 允许左窗先揭、右窗继续遮住，而 `mandate="standard"`（普通换展）要求
+  两区均核齐才开门，并允许中间 `close_hall` 闭馆。刷新期间不保证全屏旧公示连续可读。
+
+```python
+from subtitle_studio import FontStudio, GalleryHall, RegionPlan, FLIP, COVER, LEFT, RIGHT
+
+studio = FontStudio(store_dir="/tmp/gallery")
+studio.import_dict(package)
+old = studio.lock_layout(...); final = studio.lock_layout(...)
+
+hall = GalleryHall(studio, mode=FLIP, width=16, height=6, store_dir="/tmp/gallery")
+hall.mount_initial_public(old["lock_id"])
+panel = hall.panel
+panel.begin_round()
+left = panel.refresh_region(LEFT, hall.lock_matrix(final["lock_id"], LEFT),
+                            lock_id=final["lock_id"], frame="back")
+right = panel.refresh_region(RIGHT, hall.lock_matrix(final["lock_id"], RIGHT),
+                             lock_id=final["lock_id"], frame="back")
+hall.file_application("app", {
+    LEFT: RegionPlan(LEFT, private_lock_id, final["lock_id"], residue_cells=[(1, 0)]),
+    RIGHT: RegionPlan(RIGHT, private_lock_id, final["lock_id"]),
+})
+hall.verify_region("app", LEFT, left)
+hall.verify_region("app", RIGHT, right)
+hall.open_for("app")                 # 两区齐验后才原子翻面
+
+# 下一班按正常接班入口重开，读出当时哪一面、哪扇窗确实对外。
+next_shift = GalleryHall.reopen(FontStudio(store_dir="/tmp/gallery"), "/tmp/gallery")
+print(next_shift.outward_state())
+```
+
+完整叙事演示（停电留墨、迟到回执、未净的 `c`、上一场确认、重开读回）：
+
+```bash
+python3 -m subtitle_studio.gallery_demo
+```
+
 ## 测试
 
 ```bash

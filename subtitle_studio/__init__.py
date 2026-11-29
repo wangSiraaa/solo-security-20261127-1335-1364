@@ -10,6 +10,18 @@ from .errors import (
     StudioError,
 )
 from .studio import FontStudio
+from .gallery import (
+    COVER,
+    FLIP,
+    LEFT,
+    RIGHT,
+    EInkPanel,
+    ExhibitionApplication,
+    GalleryHall,
+    RefreshReceipt,
+    Region,
+    RegionPlan,
+)
 
 # Descriptive aliases for integrators looking for an importer/compositor.
 FontImporter = FontStudio
@@ -29,6 +41,16 @@ __all__ = [
     "BudgetExceeded",
     "CanvasOverflow",
     "CycleDetected",
+    "EInkPanel",
+    "GalleryHall",
+    "ExhibitionApplication",
+    "RefreshReceipt",
+    "Region",
+    "RegionPlan",
+    "FLIP",
+    "COVER",
+    "LEFT",
+    "RIGHT",
 ]
 
 __version__ = "1.0.0"
