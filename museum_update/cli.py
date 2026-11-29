@@ -6,13 +6,15 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from . import controller
+from . import controller, recall as recall_mod
 from .errors import CtlError, PowerCut
 from .packages import verify_package
 from .report import (
     format_all_markdown,
+    format_door_report,
     format_machine_report,
     format_overview,
+    format_recall_report,
     format_shift_records,
     shift_rows,
 )
@@ -89,12 +91,16 @@ def cmd_install(args: argparse.Namespace) -> int:
             order,
             base_dir=Path.cwd(),
             power_loss_after=args.power_loss_after,
+            stage_only=args.stage_only,
         )
     except PowerCut as cut:
         print(f"⚡ 模拟掉电发生在持久化阶段 `{cut.phase}` 之后；进度已落盘。")
         print(f"   重新上电后运行: python -m museum_update --state-dir {store.root} resume")
         return cut.exit_code
-    print(f"✅ 安装单 {record['id']} 已完成写槽和切换，当前阶段={record['phase']}")
+    if record.get("phase") == "staged":
+        print(f"✅ 安装单 {record['id']} 已把第 {record.get('generation')} 代写入 b 备用槽（不切换、不试启）。")
+    else:
+        print(f"✅ 安装单 {record['id']} 已完成写槽和切换，当前阶段={record['phase']}")
     print(format_overview(store.load()))
     return 0
 
@@ -239,6 +245,235 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _recall_request(args: argparse.Namespace) -> Dict[str, Any]:
+    request: Dict[str, Any] = {}
+    if getattr(args, "recall_file", None):
+        request = _load_json_file(args.recall_file)
+    recall_id = args.recall_id or request.get("recall_id")
+    component = args.component or request.get("component")
+    digests = args.digest or request.get("digests") or request.get("digests_sha256")
+    if isinstance(digests, str):
+        digests = [digests]
+    by = args.by or request.get("by", "publisher")
+    note = args.note or request.get("note", "")
+    if not recall_id or not component or not digests:
+        raise CtlError("召回单需要 recall_id、component 和至少一个 digest")
+    return {"recall_id": recall_id, "component": component, "digests": digests, "by": by, "note": note}
+
+
+def cmd_recall_issue(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    request = _recall_request(args)
+    record = recall_mod.issue_recall(store, state, **request)
+    if args.json:
+        _print_json(record)
+    else:
+        print(
+            f"📣 召回 {record['recall_id']} 已登记：组件 {record['component']}，"
+            f"{len(record['digests'])} 个字节摘要（不按代次一刀切）。"
+        )
+        for digest in record["digests"]:
+            print(f"   - {digest}")
+    return 0
+
+
+def cmd_recall_list(args: argparse.Namespace) -> int:
+    state = _load_state(_store(args))
+    recalls = state.get("recalls", {})
+    if args.json:
+        _print_json(recalls)
+        return 0
+    if not recalls:
+        print("尚无召回单。")
+        return 0
+    for rid, r in recalls.items():
+        print(f"- {rid}: 组件 {r['component']}，{len(r['digests'])} 个摘要，状态 {r['status']}")
+        for d in r["digests"]:
+            print(f"    {d}")
+    return 0
+
+
+def cmd_recall_apply(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    report = recall_mod.assess_recall(
+        store, state, args.recall_id, apply=not args.dry_run, by=args.by, note=args.note
+    )
+    if args.json:
+        _print_json(report)
+    else:
+        print(format_recall_report(state, report))
+    return 0
+
+
+def cmd_recall_dispositions(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    report = recall_mod.assess_recall(store, state, args.recall_id, apply=False, by="repair-bench")
+    if args.json:
+        _print_json(report)
+    else:
+        print(format_recall_report(state, report))
+    return 0
+
+
+def cmd_replace(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    record = recall_mod.replace_slot(
+        store,
+        state,
+        args.machine,
+        args.slot,
+        recall_id=args.recall_id,
+        by=args.by,
+        note=args.note,
+    )
+    if args.json:
+        _print_json(record)
+    else:
+        print(f"♻️ {args.machine} {args.slot} 槽：{record['disposition_text']}")
+        if record.get("replacement"):
+            print(f"   接替自本机 {record['replacement']['from_slot']} 槽（第 {record['replacement']['from_generation']} 代）")
+    return 0
+
+
+def cmd_swap_active(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    slot = controller.swap_active_slot(
+        store,
+        state,
+        args.machine,
+        package_dir=args.package,
+        by=args.by,
+        note=args.note,
+    )
+    if args.json:
+        _print_json(slot)
+    else:
+        print(
+            f"🔁 {args.machine} 现役 {state['machines'][args.machine]['active_slot']} 槽已换为"
+            f"经核验的第 {slot['generation']} 代未召回字节。"
+        )
+    return 0
+
+
+def cmd_collect_usable(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    result = recall_mod.collect_usable(store, state, args.recall_id, by=args.by)
+    if args.json:
+        _print_json(result)
+    else:
+        print(f"📋 维修台移交召回 {args.recall_id} 的可用机器清单（策略 {result['strategy']}）")
+        print(f"可用机器: {', '.join(result['usable_machines']) or '无'}")
+        for entry in result["doors"]:
+            print(f"  - 门 {entry['door']}: {entry['machine'] or '无'} ({entry['status']})")
+        if result.get("shared_spare_pool"):
+            print(f"共享备机池: {', '.join(result['shared_spare_pool'])}")
+    return 0
+
+
+def cmd_door_assign(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    placement = recall_mod.assign_door(
+        store,
+        state,
+        args.door,
+        args.machine,
+        slot=args.slot,
+        standby_machine=args.standby_machine,
+    )
+    if args.json:
+        _print_json(placement)
+    else:
+        print(
+            f"🚪 门 {args.door} 由 {placement['home_machine']} {placement['home_slot']} 槽值守"
+            f"（{placement['strategy']}）"
+            + (f"，事前锁备机 {placement['standby_machine']}" if placement.get("standby_machine") else "")
+        )
+    return 0
+
+
+def cmd_door_confirm(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    placement = recall_mod.confirm_handoff(
+        store, state, args.door, args.machine, by=args.by
+    )
+    if args.json:
+        _print_json(placement)
+    else:
+        print(
+            f"✅ 门 {args.door} 交接确认：由 {placement['wired_machine']} "
+            f"{placement['wired_slot']} 槽接线接替。"
+        )
+    return 0
+
+
+def cmd_door_unwire(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    placement = recall_mod.unwire_door(store, state, args.door, by=args.by)
+    if args.json:
+        _print_json(placement)
+    else:
+        doors = recall_mod.final_doors(state)
+        entry = doors.get(args.door, {})
+        print(
+            f"🔌 已撤除门 {args.door} 的替机接线（原接 {placement.get('unwired_from')}）；"
+            f"当前 {DOOR_TEXT(entry.get('status'))}"
+        )
+    return 0
+
+
+def DOOR_TEXT(status: Optional[str]) -> str:
+    return recall_mod.DOOR_LABELS.get(status or "", status or "未知")
+
+
+def cmd_door_list(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    doors = recall_mod.final_doors(state)
+    if args.json:
+        _print_json(doors)
+    else:
+        print(format_door_report(state, doors))
+    return 0
+
+
+def cmd_door_query(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    result = recall_mod.door_query(state, args.recall_id)
+    if args.json:
+        _print_json(result)
+    else:
+        print(format_door_report(state, result, recall_id=args.recall_id))
+    return 0
+
+
+def cmd_collection_query(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    record = recall_mod.collection_query(state, args.recall_id)
+    if record is None:
+        raise CtlError(f"召回 {args.recall_id} 尚未由维修台移交可用机器清单")
+    if args.json:
+        _print_json(record)
+    else:
+        print(f"📋 召回 {args.recall_id} 曾移交的可用机器清单（策略 {record['strategy']}，班 {record['shift']}）")
+        print(f"可用机器: {', '.join(record['usable_machines']) or '无'}")
+        for entry in record["doors"]:
+            print(f"  - 门 {entry['door']}: {entry['machine'] or '无'} ({entry['status']})")
+        if record.get("shared_spare_pool"):
+            print(f"共享备机池: {', '.join(record['shared_spare_pool'])}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="museum_update",
@@ -274,6 +509,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("install", help="按可修改的 JSON 安装单核对、写槽并切换试启")
     p.add_argument("order")
     p.add_argument("--power-loss-after", choices=["verified", "written", "switched"])
+    p.add_argument(
+        "--stage-only",
+        action="store_true",
+        help="只把合格字节写入非现役 b 备用槽，不切换、不试启",
+    )
     p.set_defaults(func=cmd_install)
 
     p = sub.add_parser("resume", help="掉电后从持久安装单继续")
@@ -335,6 +575,95 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("report", help="输出全部 Markdown 记录")
     p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("recall-issue", help="登记按组件字节摘要的召回单（不按代次）")
+    p.add_argument("recall_id", nargs="?")
+    p.add_argument("--component", help="被召回组件名，如 reader")
+    p.add_argument("--digest", action="append", help="被召回组件的字节摘要；可重复")
+    p.add_argument("--file", dest="recall_file", help="可修改的召回单 JSON")
+    p.add_argument("--by", default=None)
+    p.add_argument("--note", default="")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_recall_issue)
+
+    p = sub.add_parser("recall-list", help="列出已登记的召回单")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_recall_list)
+
+    p = sub.add_parser(
+        "recall-apply", help="按召回单执行逐机逐槽处置并记录门口服务"
+    )
+    p.add_argument("recall_id")
+    p.add_argument("--by", default="repair-bench")
+    p.add_argument("--note", default="")
+    p.add_argument("--dry-run", action="store_true", help="只计算处置与接班候选，不落盘")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_recall_apply)
+
+    p = sub.add_parser(
+        "recall-dispositions", aliases=["recall-report"], help="只读查看逐机逐槽处置清单"
+    )
+    p.add_argument("recall_id")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_recall_dispositions)
+
+    p = sub.add_parser("replace", help="用本机经核验的安全副本接替某召回槽（安全副本接替）")
+    p.add_argument("machine")
+    p.add_argument("slot", choices=["a", "b"])
+    p.add_argument("--recall-id", default=None)
+    p.add_argument("--by", default="repair-bench")
+    p.add_argument("--note", default="")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_replace)
+
+    p = sub.add_parser("swap-active", help="把在役槽换为一份经核验的未召回包字节")
+    p.add_argument("machine")
+    p.add_argument("package", help="发布包目录，如 packages/gen6-clean")
+    p.add_argument("--by", default="repair-bench")
+    p.add_argument("--note", default="")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_swap_active)
+
+    p = sub.add_parser("collect-usable", help="维修台向展厅移交可用机器值守清单")
+    p.add_argument("recall_id")
+    p.add_argument("--by", default="repair-bench")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_collect_usable)
+
+    p = sub.add_parser("door-assign", help="按真实接线安排某门值守机，可事前锁备机")
+    p.add_argument("door")
+    p.add_argument("machine")
+    p.add_argument("--slot", default="a", choices=["a", "b"])
+    p.add_argument("--standby-machine", default=None, help="事前为门位锁定的备机（闲置成本换断线可接班）")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_door_assign)
+
+    p = sub.add_parser("door-confirm", help="确认暂停门的备机交接，解除暂停")
+    p.add_argument("door")
+    p.add_argument("machine", nargs="?")
+    p.add_argument("--by", default="exhibition-staff")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_door_confirm)
+
+    p = sub.add_parser("door-unwire", help="撤除某门的替机接线，回到原机")
+    p.add_argument("door")
+    p.add_argument("--by", default="exhibition-staff")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_door_unwire)
+
+    p = sub.add_parser("door-list", help="查看各门口当前值守与是否在服务")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_door_list)
+
+    p = sub.add_parser("door-query", help="按召回号查回最后有哪些门继续服务")
+    p.add_argument("recall_id")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_door_query)
+
+    p = sub.add_parser("collection-query", help="按召回号查回维修台移交过的可用机器清单")
+    p.add_argument("recall_id")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_collection_query)
     return parser
 
 

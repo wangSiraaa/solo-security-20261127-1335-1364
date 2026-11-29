@@ -27,6 +27,20 @@ GEN5_FILES: Dict[str, bytes] = {
     "components/fonts.pack": b"gen5 font component\n",
 }
 
+GEN5_COMPONENT_NAMES = [
+    ("core", "system/core.bin", "system"),
+    ("reader", "components/reader.pack", "companion"),
+    ("archive-index", "components/index.pack", "companion"),
+    ("fonts", "components/fonts.pack", "companion"),
+]
+
+
+def _gen5_components(file_digests: Dict[str, str]) -> List[Dict[str, Any]]:
+    return [
+        {"name": name, "path": path, "role": role, "digest": file_digests[path]}
+        for name, path, role in GEN5_COMPONENT_NAMES
+    ]
+
 MACHINES = [
     ("M1", "甲机", "JIA-0001"),
     ("M2", "乙机", "YI-0002"),
@@ -41,6 +55,7 @@ STATE_LABELS = {
     "rolled_back_gen5": "第六代自检失败，已原地恢复到第五代",
     "disabled_repair_required": "已停用：无法原地恢复，需本地修复",
     "retired_stopped": "已到统一停用班点：第五代禁止启动，且无合格第六代可承诺",
+    "recalled_stopped": "现役组件命中召回且无安全副本接替：机器停止服务",
 }
 
 
@@ -218,6 +233,8 @@ def initialize_state(
             "order_id": "FACTORY-GEN5",
             "file_digests": gen5_digests,
             "set_digest": set_digest(gen5_digests),
+            "components": _gen5_components(gen5_digests),
+            "source": "gen5",
             "written_shift": None,
             "last_result": "pass",
         }
@@ -237,6 +254,7 @@ def initialize_state(
         "file_digests": copied,
         "set_digest": approved.set_digest,
         "components": approved.components,
+        "source": "gen6_package",
         "written_shift": 0,
         "last_result": "pass",
     }
@@ -286,6 +304,77 @@ def _power_cut_after(when: Optional[str], expected: str) -> None:
         raise PowerCut(expected)
 
 
+def swap_active_slot(
+    store: Store,
+    state: Dict[str, Any],
+    machine_id: str,
+    *,
+    package_dir: str | Path,
+    by: str = "repair-bench",
+    note: str = "",
+) -> Dict[str, Any]:
+    """Replace the *in-service* slot's bytes with a freshly verified package.
+
+    This is how a recalled active system is restored to an un-recalled
+    version: the same machine and slot, only the bytes change.  Recall is
+    about bytes, so the prior recall marker is cleared and the machine can
+    serve again.  The generation must still respect the monotonic floor.
+    """
+    machine = _machine(state, machine_id)
+    approved = verify_package(package_dir)
+    generation = int(approved.generation)
+    floor = int(machine["min_boot_generation"])
+    if generation < floor:
+        raise VerificationError(
+            f"第 {generation} 代低于最低可启动代次 {floor}，不能作为在役接替"
+        )
+    active = machine["active_slot"]
+    copied = store.copy_verified_payload(
+        machine_id, active, approved.payload_root, list(approved.file_digests)
+    )
+    if copied != approved.file_digests:
+        raise StateError("在役槽换版后复核摘要不一致")
+    slot = machine["slots"][active]
+    slot.update(
+        {
+            "generation": generation,
+            "status": "good",
+            "approved": True,
+            "order_id": approved.order_id,
+            "file_digests": copied,
+            "set_digest": approved.set_digest,
+            "components": approved.components,
+            "source": "gen6_package" if generation >= 6 else "gen5",
+            "last_result": "pass",
+            "last_self_check_shift": int(state["clock"]["shift"]),
+            "swapped_at": utc_now(),
+        }
+    )
+    slot.pop("recall", None)
+    slot.pop("replacement", None)
+    machine["state"] = (
+        "gen6_committed"
+        if machine.get("bridge_burned") and generation >= 6
+        else ("gen6_active_uncommitted" if generation >= 6 else "gen5_active")
+    )
+    machine["consecutive_good"] = 0
+    machine.pop("recalled_stop", None)
+    add_event(
+        store,
+        state,
+        "active_swapped",
+        f"{machine_id} 在役 {active} 槽已换为经核验的第 {generation} 代未召回字节。",
+        machine_id=machine_id,
+        slot=active,
+        generation=generation,
+        package_order_id=approved.order_id,
+        note=note,
+        by=by,
+    )
+    store.save(state)
+    return slot
+
+
 def install_order(
     store: Store,
     state: Dict[str, Any],
@@ -293,6 +382,7 @@ def install_order(
     *,
     base_dir: Path | None = None,
     power_loss_after: Optional[str] = None,
+    stage_only: bool = False,
 ) -> Dict[str, Any]:
     order_id = str(order.get("order_id") or "")
     machine_id = str(order.get("machine") or "")
@@ -301,6 +391,11 @@ def install_order(
         raise StateError("安装单必须包含 order_id、machine、package")
     machine = _machine(state, machine_id)
     when = power_loss_after or order.get("power_loss_after")
+    stage_only = bool(
+        stage_only
+        or order.get("stage_only")
+        or (order.get("activate") is False)
+    )
 
     package_path = Path(str(package_value))
     if not package_path.is_absolute() and base_dir is not None:
@@ -362,6 +457,7 @@ def install_order(
         "file_digests": approved.file_digests,
         "phase": "verified",
         "status": "in_progress",
+        "stage_only": stage_only,
         "power_loss_after": when,
     }
     state["orders"][order_id] = order_record
@@ -390,6 +486,7 @@ def install_order(
         "file_digests": copied,
         "set_digest": approved.set_digest,
         "components": approved.components,
+        "source": "gen6_package",
         "written_shift": state["clock"]["shift"],
         "last_result": None,
     }
@@ -405,6 +502,25 @@ def install_order(
     )
     store.save(state)
     _power_cut_after(when, "written")
+
+    if stage_only:
+        # A standby is verified bytes parked in the non-active slot.  It is
+        # deliberately not made the trial slot: stage_only never schedules a
+        # boot, so the machine keeps running its current system.
+        order_record["phase"] = "staged"
+        order_record["status"] = "staged"
+        add_event(
+            store,
+            state,
+            "spare_staged",
+            f"按预备/备用安装单把第 {approved.generation} 代写入 {target_slot} 槽；"
+            "不切换、不试启，仅作为备用槽。",
+            machine_id=machine_id,
+            order_id=order_id,
+            slot=target_slot,
+        )
+        store.save(state)
+        return order_record
 
     machine["trial_slot"] = target_slot
     machine["state"] = "trial_awaiting_boot"
@@ -541,6 +657,35 @@ def boot_machine(
     boot_slot = receipt["slot"]
     generation = int(receipt["generation"])
     slot_info = machine["slots"][boot_slot]
+    slot_marker = slot_info.get("recall") or {}
+    if slot_info.get("status") in ("quarantined", "recalled") or slot_marker.get("result") in (
+        "quarantined",
+        "deactivated",
+        "replaced",
+    ):
+        reason = (
+            f"{boot_slot} 槽已按召回 {slot_marker.get('recall_id')} 封存/停用，不能开机；"
+            "请改用经核验的安全槽"
+        )
+        machine["last_boot"] = {
+            "shift": shift,
+            "slot": boot_slot,
+            "generation": generation,
+            "result": "blocked",
+            "receipt_id": receipt["receipt_id"],
+            "reason": reason,
+        }
+        add_event(
+            store,
+            state,
+            "boot_blocked",
+            f"开机被召回策略拒绝：{reason}。",
+            machine_id=machine_id,
+            receipt_id=receipt["receipt_id"],
+            slot=boot_slot,
+        )
+        store.save(state)
+        return {"blocked": True, "reason": reason, "receipt": receipt}
     block_reason = boot_block_reason(state, machine, generation, shift)
     if block_reason:
         machine["last_boot"] = {

@@ -30,6 +30,12 @@ def conclusion(machine: Dict[str, Any], state: Dict[str, Any]) -> str:
         return f"{mid} 已停用，没有系统在运行；原因：{reason}。"
     if status == "retired_stopped":
         return f"{mid} 到班点后停用：第 5 代被禁止启动，第 6 代没有最近合格记录可承诺。"
+    if status == "recalled_stopped":
+        stop = machine.get("recalled_stop") or {}
+        return (
+            f"{mid} 现役槽 {stop.get('slot')} 命中召回 {stop.get('recall_id')} 且无安全副本接替，"
+            "在役组件停用、机器不提供服务；可由替机接线或换入未召回字节恢复。"
+        )
     return f"{mid} 状态 {status}；最近开机记录={last}。"
 
 
@@ -204,3 +210,92 @@ def format_all_markdown(state: Dict[str, Any]) -> str:
     parts.append(format_shift_records(state))
     parts.append("```")
     return "\n".join(parts)
+
+
+DOOR_STATUS = {
+    "served_by_original": "原机继续服务",
+    "served_by_replacement": "原机经安全副本接替后服务",
+    "served_by_substitute": "替机（安全副本）接线接班",
+    "served_by_locked_standby": "事前锁定备机接班",
+    "paused_needs_loan": "暂停，等待集中调借/交接",
+    "paused_until_handoff": "暂停，待确认交接",
+    "paused_no_usable_machine": "暂停，无可用机器",
+}
+
+
+def format_recall_report(state: Dict[str, Any], report: Dict[str, Any]) -> str:
+    recall = report["recall"]
+    lines = [
+        f"# 召回处置 {report['recall_id']}",
+        "",
+        f"- 被召回组件: {recall['component']}",
+        f"- 召回按字节摘要执行，不按代次一刀切：{', '.join(recall['digests'])}",
+        f"- 当前班点: 第 {report['shift']} 班；本次{'已落盘' if report.get('applied') else '为只读预览'}",
+        "",
+        "## 逐机逐槽处置",
+        "",
+        "机器  槽     代次  来源          处置",
+        "----  -----  ----  ------------  ----",
+    ]
+    for machine in report["machines"]:
+        for entry in machine["slots"]:
+            lines.append(
+                f"{entry['machine']:<4}  {entry['slot']:<5}  {str(entry['generation']):<4}  "
+                f"{str(entry['source']):<12}  {entry['disposition_text']}"
+            )
+        assessment = machine["assessment"]
+        flag = "可用" if assessment["usable"] else "不可用"
+        lines.append(f"  → {machine['machine']} {flag}：{assessment['reason']}")
+    lines.append("")
+    lines.append("## 门口服务")
+    lines.append("")
+    for door, entry in report["doors"].items():
+        text = DOOR_STATUS.get(entry["status"], entry["status"])
+        repl = f"（接替自 {entry['replacement_from']} 槽）" if entry.get("replacement_from") else ""
+        lines.append(
+            f"- 门 {door}: {entry['machine']} {entry.get('slot')} 槽 [{entry.get('generation')}代] "
+            f"→ {text}{repl}"
+        )
+    lines.append("")
+    lines.append(f"可用机器清单: {', '.join(report['usable_machines']) or '无'}")
+    return "\n".join(lines)
+
+
+def format_door_report(
+    state: Dict[str, Any], doors: Dict[str, Dict[str, Any]], recall_id: Optional[str] = None
+) -> str:
+    header = f"# 门口值守（按召回号 {recall_id}）" if recall_id else "# 门口值守"
+    lines = [header, ""]
+    for door, entry in sorted(doors.items()):
+        status = DOOR_STATUS.get(entry["status"], entry["status"])
+        consistency = ""
+        if recall_id:
+            first = entry.get("first_pass_status")
+            same = entry.get("status_consistent")
+            consistency = (
+                f"（首次 {DOOR_STATUS.get(first, first)}，{'一致' if same else '已变化'}）"
+                if first
+                else "（首次处置未记录）"
+            )
+        serving = "在服务" if entry.get("serving") else "未服务"
+        standby = f"，锁备机 {entry['standby_machine']}" if entry.get("standby_machine") else ""
+        wired = (
+            f"，接线在 {entry['wired_machine']}"
+            if entry.get("wired_machine") and entry.get("wired_machine") != entry.get("home_machine")
+            else ""
+        )
+        lines.append(
+            f"- 门 {door}: 原机 {entry.get('home_machine')}；当前 {entry['machine']} "
+            f"{entry.get('slot')} 槽 [{serving}] {status}{standby}{wired}{consistency}"
+        )
+        history = entry.get("takeover_history") or []
+        for item in history:
+            lines.append(
+                f"    · 接班记录: 时间 {item.get('at')} {item.get('from_machine')}→{item.get('to_machine')}"
+                f"（{item.get('action')}）"
+            )
+    if recall_id and doors:
+        summary = next(iter(doors.values())).get("collection_summary")
+        if summary:
+            lines.extend(["", f"最后一轮门口汇总: {summary}"])
+    return "\n".join(lines)

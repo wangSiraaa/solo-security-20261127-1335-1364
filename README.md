@@ -29,6 +29,7 @@
 
 - [`records/summary.md`](records/summary.md)：三种回放的结论表；
 - [`records/acceptance-demo.md`](records/acceptance-demo.md)：正确切换、篡改组件中止、试启失败不接班、掉电续跑；
+- [`records/recall-demo.md`](records/recall-demo.md)：按字节召回、逐机逐槽处置、替机接线与门口服务；
 - [`records/replay-healthy.md`](records/replay-healthy.md)：以后一直健康；
 - [`records/replay-flaky-wait.md`](records/replay-flaky-wait.md)：首次成功后失败，但暂不提前烧桥；
 - [`records/whatif-flaky-burn-early.md`](records/whatif-flaky-burn-early.md)：同样失败未来中首次成功后立即烧桥的反事实。
@@ -189,6 +190,61 @@ python3 -m museum_update --state-dir /tmp/museum-lab operate M2 \
 
 机器已停用、最近开机失败/被阻止，或当前代次已被班点策略禁止时，操作会被拒绝。
 
+## 组件召回：按字节摘要，不按代次
+
+发布方一次召回针对的是**组件的字节摘要**，不是“第几代一刀切”。包目录、已经写进备用槽的字节和实际启动的系统都可能各不相同，所以处置要逐机、逐槽做：
+
+```bash
+# 1. 按组件字节摘要登记召回单（可重复 --digest）
+python3 -m museum_update --state-dir /tmp/museum-lab recall-issue RCL-READER-R7 \
+  --component reader \
+  --digest sha256:a1d211bd1fd30d2f9fc0591f7bda612415ac87134f56d7cdcc778225e7ceb0c0
+
+# 2. 维修台给出逐机逐槽处置清单（只读预览 / 实际落盘都支持）
+python3 -m museum_update --state-dir /tmp/museum-lab recall-dispositions RCL-READER-R7
+python3 -m museum_update --state-dir /tmp/museum-lab recall-apply RCL-READER-R7
+
+# 3. 现役槽命中且最低代次允许时，用本机经核验的安全副本接替
+python3 -m museum_update --state-dir /tmp/museum-lab replace M1 b --recall-id RCL-READER-R7
+#    或把在役槽直接换成一份未召回的合格小包字节
+python3 -m museum_update --state-dir /tmp/museum-lab swap-active M1 packages/gen6-clean
+```
+
+处置的三类结果（逐机、逐槽写清）：
+
+- **封存备件**：非现役槽（含只是备用的 `b` 槽）命中召回，就地封存，不得用于接替；
+- **停用在役组件**：现役槽命中召回，且最低可启动代次/停用班点不允许任何安全副本接替；
+- **已用安全副本接替**：现役槽命中召回，但本机另一槽有满足代次约束的可启动安全副本。
+
+写入备用槽是预备动作，不算换代：安装单加 `"stage_only": true`（或 CLI `--stage-only`）只写非现役 `b` 槽，不切换、不试启。对已封存/已召回的槽开机，会被召回策略拒绝。
+
+## 展厅门口值守与替机接线
+
+展厅只消费维修台移交的**可用机器清单**，按各门口真实接线安排值守；同一台借机不能同时守两扇门。
+
+```bash
+# 维修台移交可用机器（会被按召回号持久记录）
+python3 -m museum_update --state-dir /tmp/museum-lab collect-usable RCL-READER-R7
+
+# 基准接线：东门接甲机 b 槽，西门接乙机 a 槽
+python3 -m museum_update --state-dir /tmp/museum-lab door-assign east M1 --slot b
+python3 -m museum_update --state-dir /tmp/museum-lab door-assign west M2 --slot a
+
+# 某门暂停后，确认一台经核验的替机接线接班；撤线则回到原机
+python3 -m museum_update --state-dir /tmp/museum-lab door-confirm east M3
+python3 -m museum_update --state-dir /tmp/museum-lab door-unwire east
+
+# 按召回号查回最后有哪些门继续服务（重开控制器后结果一致）
+python3 -m museum_update --state-dir /tmp/museum-lab door-query RCL-READER-R7
+```
+
+两种值守策略任选其一：
+
+- **事前为门位锁备机**（`door-assign ... --standby-machine M3`）：付出闲置成本，换断线可立即接班，门不停；
+- **现场集中调借**：共享备机池，一台借机一次只守一扇门；确认交接前该门须暂停服务。
+
+`door-confirm` 会拒绝把同一台借机接线到第二扇门，保证“同一借机不能同时守两扇门”。
+
 ## 掉电恢复
 
 状态在每个关键阶段后原子写入：
@@ -241,13 +297,17 @@ python3 -m museum_update show M3
 ## 发布包结构
 
 ```text
-packages/gen6/
+packages/gen6/         # 原有基线包：reader 字节为安全版本
+packages/gen6-recall/  # 普通包：通过核对，但 reader 为被召回的字节
+packages/gen6-clean/   # 普通包：通过核对，reader 为安全版本
 ├── approval.json    # 发布方批准的 manifest/文件/组件/整套摘要
 ├── manifest.json    # 代次、单号、组件清单、文件摘要
 └── files/
     ├── system/
     └── components/
 ```
+
+三个包都是“第六代”，且都能通过普通包核对；召回按 reader 的字节摘要判定，所以只有 `gen6-recall` 的 reader 命中召回，`gen6` 与 `gen6-clean` 的 reader 仍可留用。
 
 可用下面的命令重新生成示例小文件和摘要：
 

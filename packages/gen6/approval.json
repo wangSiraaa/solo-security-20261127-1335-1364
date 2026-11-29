@@ -39,5 +39,5 @@
   ],
   "component_set_digest": "sha256:544600e2281edbb612295ec0d3011d425e9d8b31f45b77fdbb240019970230bc",
   "approved_set_digest": "sha256:c168f6d09fc1ba24326da1b000bb264f02204193d784e0d68d77e3b29436e0eb",
-  "note": "Fictional publisher approval. Digests, not filenames alone, authorize bytes."
+  "note": "Original sixth-generation baseline package; its reader bytes are the safe revision."
 }
