@@ -1,8 +1,82 @@
 # 值班磁带发行与恢复终端
 
+本仓库包含两部分：
+
+1. **值班磁带发行与恢复终端**（`duty_tape/receiver.py`、`query.py`、`protocol.py`）——
+   带尾读坏时仍可安全启用独立内容、依赖组到齐后原子切换的恢复端。
+2. **离线班史馆**（`duty_tape/museum.py`）——建在磁带协议之上的口述史展厅：
+   版本化稿件、逐段同意范围、按已核准联系人与班表绑定署名/班次、单格隔夜定时匣
+   与只追加的公共目录。
+
+## 班史馆（离线口述史展厅）
+
+馆方把每位供稿人的合成口述稿作为一件**已封签的 `manuscript` 制品**接收，一件制品
+就是一个版本，逐行即逐段。展厅的机器**只用自己确实收到并验签的发布件**生成展页。
+
+### 数据与信任边界
+
+| 物件 | 作用 | 关键绑定 |
+|---|---|---|
+| `contacts` / `duty` 制品 | 已核准的联系人行与班表 | 由 `TestSealer` 验签 |
+| `manuscript` 制品 | 一个稿件版本，逐行即逐段 | 头内含 `author_person_id/manuscript_id/version` |
+| **同意件 consent** | 逐段公布范围、许可署名形式、有效期 | 签名，且钉死 `manuscript_digest` + 精确 `shift`（含 `occurrence` 与 `duty_digest`） |
+| **订单 order** | 约定某稿某段在某班结束展示于某厅 | 签单时即校验绑定 |
+| **隔夜定时匣 `TimedBox`** | 唯一开页通道，交件后不可联系、不可收回 | 收件时写签名回执；只在自身馆钟到点时开页 |
+| **公共目录 `public/pages/`** | 访客可读的只追加展页 | 开过的页永不改写 |
+
+### 三个“绝不承接”的边界
+
+- **缩写可能撞车**：身份一律按 `person_id` 绑定。甲的同意件无法展出乙的稿，哪怕两人
+  缩写都是 `AA`；伪造“自称甲、却用乙的密钥签”的同意件会因验签失败被拒。
+- **同名新一轮夜班不继承**：同意件钉死 `shift.occurrence`（精确班次实例）与
+  `shift.duty_digest`，同名同日期的新一轮是不同 `occurrence`，签单即被拒。
+- **另一版稿子的同一句相同正文不继承**：同意件钉死 `manuscript_digest`。字节相同的
+  正文只要是另一个版本（不同 digest），签单即被拒。
+
+### 展厅署名策略
+
+展厅登记 `signature_policy`（可选 `abbreviation` / `full_name`）。签单时可用的署名
+形式 = *作者许可* ∩ *展厅策略*。若交集为空（例如甲只许缩写，而展厅只收“全名”），
+**即使稿件与同意件都正确，也不能在该厅贴**。
+
+### 两种展约与“最后一格”
+
+- **先行封存/受托（`early_custody`）**：签单时即把开页凭据交给定时匣。凭据一旦交付，
+  即使之后失联、收到停展指令，已受托的密约仍会准时开出约定段（匣无法被召回）。
+- **候到最后一刻（`last_minute`）**：签单时保留停展权，仅在送件前取得**当时仍有效**的
+  同意后才交凭据。停展指令在交件前下达则生效，没有访客页；同意件过期则送件被拒。
+
+两种都是正常订单。定时匣容量 `capacity`（示例取 1，即“最后一格”）由 `TimedBox`
+强制，订单本身不预占，**交付成功**才真正占用。
+
+### “已交”凭什么是事实
+
+- 后台界面记录的“已发送”只是本地意向，**不算匣已收下**。
+- 唯一可采信的是**匣在收件时写下、带签名的回执日志**（`box/acks.jsonl`）。
+- 早期一次交件情况不明（本地标记 `sent`、无回执）时：该单被视为**可能已占用该格、
+  且不可撤回**；在核实前不得把同一格再许给另一张订单（`SlotUnclear`）。
+- 核实方式：`reconcile()` 读取匣的回执日志——有签名回执则记 `received`（占用该格），
+  无回执则记 `not_received`（该格可再许，且该副本可撤回）。
+- 两处变更分别对应题面“匣收到 / 匣未收”，见 `tests/test_museum.py` 的
+  `RebootAndSlotTests` 与 `demo_museum.py` 的 6a / 6b。
+
+### 只追加的公共目录
+
+展页由定时匣直接写入共享的 `public/pages/`，与馆方内存状态无关，因此**真实重开后
+访客仍能读回当时展出的页面**。`request_redaction()` 只追加一条批注，绝不把已展出
+内容改账成“从未公开”。
+
+### 恢复联络后向作者交代
+
+`explain_to_author(person_id)` 按**原订单**回报实际刊出的 `occurrence / gallery /
+order / page / 签名 / 段落`，正是“据原单向作者说明实际已被哪些展位刊出”。
+
+## 值班终端（原有部分）
+
 ## 先回答问题
 
 一卷恢复带尾部读坏时，**可以安全提前启用的是已经完整到达、并通过受托封条器回执核验的联系人缩写表 `contacts`**。
+
 
 值班表 `duty` 不能单独按新柜号值班：它的发行头精确钉住了对应柜号表 `lockers` 的完整 SHA-256 摘要。若接收端只有旧代柜号表，即使新值班表本身已验签，也只能保存为“已验证但未挂载/被依赖阻塞”，查询端不会把它和旧柜号错误连接。
 
@@ -55,6 +129,7 @@ state/
 ```bash
 python3 -m unittest discover -s tests -v
 python3 demo.py
+python3 demo_museum.py
 ```
 
 测试覆盖：
@@ -67,6 +142,17 @@ python3 demo.py
 - 柜号目录锁旧代时，已验证新值班表保持阻塞；
 - 完整且可切换的普通卷能挂上并返回缩写与新柜号；
 - 复制事件和导出的副本在撤销后仍存在，撤销只对本终端后续读取产生效力。
+
+班史馆测试（`tests/test_museum.py`）另外覆盖：
+
+- 基准单只公开指定第二段，永久内藏段不可下订、不进公共页；
+- 同缩写换同意件不能展甲稿，伪造同意件验签失败；
+- 只收“全名”的展厅拒绝只许缩写、稿件正确的作者；
+- 同名新一轮夜班、另一版本同正文都不承接旧同意；
+- 先行受托的密约在停展指令后仍开页，最后一刻订单被停展则无页；
+- 恢复联络后按原单向作者说明实际刊出的展位；
+- 真实重开后访客读回展页、批注不能改账；
+- “匣收到 / 匣未收”两种变更：未核实前不重复授格、已收副本不可撤回。
 
 ## CLI 速览
 
@@ -129,3 +215,44 @@ OLD_DIGEST=$(./duty-tape --root /tmp/duty-old status |
 ```
 
 撤销令是后续效力控制和追加审计事件，不是历史橡皮擦：已复制到其他值班台的文件不会被本程序删除，`table_copied/external_copy_noticed` 事件也仍在哈希链账本中。
+
+## 班史馆 CLI 速览
+
+班史馆相关状态、定时匣与公共目录默认放在 `--root` 下的 `box/` 与 `public/`，可用
+`--box-root` / `--public-dir` 改动；`--slot-capacity` 控制开页格数（示例取 1）。
+
+```bash
+R=/tmp/museum
+B="./duty-tape --root $R"
+
+# 1) 安装已核准的联系人行与班表（两件均已封签的制品 JSON）
+$B museum install-schedule --contacts contacts.json --duty duty.json
+
+# 2) 登记展厅署名策略
+$B museum register-gallery --gallery-id g --signature-policy abbreviation --signature-policy full_name
+
+# 3) 展示机接收自己确实拿到的发布件（已封签稿件 JSON 或整卷 tape）
+$B museum receive-release --release manuscript.json
+
+# 4) 登记作者同意件（逐段范围、许可署名、有效期，钉死 digest + 精确班次）
+$B museum register-consent --consent consent.json
+
+# 5) 签单：choose early_custody 或 last_minute
+$B museum place-order --order-id o1 --scheme early_custody \
+  --manuscript-digest sha256:... --consent-id c-jia \
+  --shift shift.json --gallery-id g --paragraph 1
+
+# 6) 送件：--ack-lost 模拟“匣先收到、馆方未记确认即重开”；
+#    --undelivered 模拟“后台显示已发送但匣实际没收到”
+$B museum submit --order-id o1
+$B museum reconcile --submission-id sub-...      # 依据匣回执日志核实
+
+# 7) 馆钟到点后由匣开页，并从公共目录读回
+$B museum open --now 2026-11-28T06:00:00+00:00
+$B museum visitor --occurrence '2026-11-27/night#1'
+$B museum author  --person-id p-jia
+```
+
+`python3 demo_museum.py` 用可运行叙事走完整段：基准单、缩写撞车、全名厅拒缩写、
+受托失联仍开页 vs 停展无页、恢复联络后向作者交代，以及“匣收到 / 匣未收”两种
+真实重开变更。

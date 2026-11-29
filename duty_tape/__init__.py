@@ -10,6 +10,20 @@ from .protocol import (
 from .query import QueryEndpoint
 from .receiver import RecoveryTerminal
 from .sealer import TestSealer
+from .museum import (
+    ABBREVIATION,
+    FULL_NAME,
+    PERMANENT_INTERNAL,
+    PUBLIC_AFTER_SHIFT,
+    SCHEME_EARLY,
+    SCHEME_LAST_MINUTE,
+    BindingError,
+    ConsentError,
+    Museum,
+    SlotUnclear,
+    SlotUnavailable,
+    TimedBox,
+)
 
 __all__ = [
     "Dependency",
@@ -20,4 +34,16 @@ __all__ = [
     "build_artifact",
     "dependency_pin",
     "write_tape",
+    "ABBREVIATION",
+    "FULL_NAME",
+    "PERMANENT_INTERNAL",
+    "PUBLIC_AFTER_SHIFT",
+    "SCHEME_EARLY",
+    "SCHEME_LAST_MINUTE",
+    "BindingError",
+    "ConsentError",
+    "Museum",
+    "SlotUnclear",
+    "SlotUnavailable",
+    "TimedBox",
 ]

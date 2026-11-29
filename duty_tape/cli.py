@@ -13,6 +13,13 @@ from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifa
 from .query import QueryEndpoint, QueryError
 from .receiver import RecoveryError, RecoveryTerminal
 from .sealer import ReceiptError, TestSealer, new_revocation
+from .museum import (
+    Museum,
+    MuseumError,
+    SlotUnclear,
+    SlotUnavailable,
+    TimedBox,
+)
 
 
 def _print_json(obj: Any) -> None:
@@ -232,6 +239,127 @@ def cmd_revoke(args: argparse.Namespace) -> int:
     return 0
 
 
+def _museum(args: argparse.Namespace) -> Museum:
+    """Open the offline shift museum rooted at ``--root``.
+
+    The museum state, the overnight box and the shared public catalog live in
+    sibling directories so a re-opened display machine reads the same durable
+    facts.  All booths use this one player and one museum clock.
+    """
+    root = Path(args.root)
+    box = TimedBox(
+        getattr(args, "box_root", None) or (root / "box"),
+        public_dir=getattr(args, "public_dir", None) or (root / "public"),
+        sealer=_sealer(args),
+        capacity=getattr(args, "slot_capacity", 1),
+    )
+    return Museum(root, box=box, sealer=_sealer(args))
+
+
+def _load_json_obj(path: str) -> Any:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def cmd_museum_install_schedule(args: argparse.Namespace) -> int:
+    contacts = _load_json_obj(args.contacts)
+    duty = _load_json_obj(args.duty)
+    _print_json(_museum(args).install_schedule(contacts, duty))
+    return 0
+
+
+def cmd_museum_register_gallery(args: argparse.Namespace) -> int:
+    _print_json(
+        _museum(args).register_gallery(
+            args.gallery_id,
+            signature_policy=args.signature_policy,
+            name=args.name,
+        )
+    )
+    return 0
+
+
+def cmd_museum_receive_release(args: argparse.Namespace) -> int:
+    if args.tape:
+        _print_json(
+            {"received": [a["digest"] for a in _museum(args).receive_tape(args.tape)]}
+        )
+    else:
+        _print_json(_museum(args).receive_release(_load_json_obj(args.release)))
+    return 0
+
+
+def cmd_museum_register_consent(args: argparse.Namespace) -> int:
+    _print_json(_museum(args).register_consent(_load_json_obj(args.consent)))
+    return 0
+
+
+def cmd_museum_place_order(args: argparse.Namespace) -> int:
+    shift = _load_json_obj(args.shift)
+    _print_json(
+        _museum(args).place_order(
+            order_id=args.order_id,
+            scheme=args.scheme,
+            manuscript_digest=args.manuscript_digest,
+            consent_id=args.consent_id,
+            shift=shift,
+            gallery_id=args.gallery_id,
+            paragraphs=args.paragraph or [],
+        )
+    )
+    return 0
+
+
+def cmd_museum_submit(args: argparse.Namespace) -> int:
+    museum = _museum(args)
+    try:
+        result = museum.submit_order(
+            args.order_id, deliver=not args.undelivered, ack_lost=args.ack_lost
+        )
+    except SlotUnclear as e:
+        _print_json({"error": "slot_unclear", "detail": str(e)})
+        return 3
+    except SlotUnavailable as e:
+        _print_json({"error": "slot_unavailable", "detail": str(e)})
+        return 3
+    _print_json(result)
+    return 0
+
+
+def cmd_museum_reconcile(args: argparse.Namespace) -> int:
+    _print_json(_museum(args).reconcile(args.submission_id))
+    return 0
+
+
+def cmd_museum_stop_order(args: argparse.Namespace) -> int:
+    _print_json(
+        _museum(args).record_stop_order(
+            order_id=args.order_id, reason=args.reason, issued_at=args.now or "2026-01-01T00:00:00+00:00"
+        )
+    )
+    return 0
+
+
+def cmd_museum_open(args: argparse.Namespace) -> int:
+    pages = _museum(args).open_due(args.now)
+    _print_json({"opened": [p["page_id"] for p in pages]})
+    return 0
+
+
+def cmd_museum_visitor(args: argparse.Namespace) -> int:
+    _print_json(_museum(args).visitor_page(args.occurrence))
+    return 0
+
+
+def cmd_museum_author(args: argparse.Namespace) -> int:
+    _print_json(_museum(args).explain_to_author(args.person_id))
+    return 0
+
+
+def cmd_museum_status(args: argparse.Namespace) -> int:
+    _print_json(_museum(args).status())
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     endpoint = QueryEndpoint(
         args.root,
@@ -385,6 +513,80 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--port", type=int, default=8765)
     sp.set_defaults(func=cmd_serve)
 
+    # -- offline shift-history museum ------------------------------------
+    mz = sub.add_parser("museum", help="offline shift-history museum")
+    mz.add_argument("--box-root", default=None)
+    mz.add_argument("--public-dir", default=None)
+    mz.add_argument("--slot-capacity", type=int, default=1)
+    msub = mz.add_subparsers(dest="museum_cmd", required=True)
+
+    s = msub.add_parser("install-schedule", help="install sealed contacts + duty roster")
+    s.add_argument("--contacts", required=True, help="sealed contacts artifact JSON")
+    s.add_argument("--duty", required=True, help="sealed duty artifact JSON")
+    s.set_defaults(func=cmd_museum_install_schedule)
+
+    s = msub.add_parser("register-gallery")
+    s.add_argument("--gallery-id", required=True)
+    s.add_argument("--name", default="")
+    s.add_argument(
+        "--signature-policy",
+        action="append",
+        required=True,
+        choices=("abbreviation", "full_name"),
+    )
+    s.set_defaults(func=cmd_museum_register_gallery)
+
+    s = msub.add_parser("receive-release", help="store a sealed manuscript the display machine received")
+    g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--release", help="sealed manuscript artifact JSON")
+    g.add_argument("--tape", help="sealed manuscript tape JSONL")
+    s.set_defaults(func=cmd_museum_receive_release)
+
+    s = msub.add_parser("register-consent")
+    s.add_argument("--consent", required=True)
+    s.set_defaults(func=cmd_museum_register_consent)
+
+    s = msub.add_parser("place-order")
+    s.add_argument("--order-id", required=True)
+    s.add_argument("--scheme", required=True, choices=("early_custody", "last_minute"))
+    s.add_argument("--manuscript-digest", required=True)
+    s.add_argument("--consent-id", required=True)
+    s.add_argument("--shift", required=True, help="shift JSON (date, shift, occurrence, duty_digest, shift_end)")
+    s.add_argument("--gallery-id", required=True)
+    s.add_argument("--paragraph", type=int, action="append", default=[])
+    s.set_defaults(func=cmd_museum_place_order)
+
+    s = msub.add_parser("submit", help="hand an order's credentials to the timed box")
+    s.add_argument("--order-id", required=True)
+    s.add_argument("--undelivered", action="store_true", help="model a hand-over that never reached the box")
+    s.add_argument("--ack-lost", action="store_true", help="model the box taking it before the ack is recorded")
+    s.set_defaults(func=cmd_museum_submit)
+
+    s = msub.add_parser("reconcile", help="resolve an unclear hand-over against the box ack log")
+    s.add_argument("--submission-id", required=True)
+    s.set_defaults(func=cmd_museum_reconcile)
+
+    s = msub.add_parser("stop-order")
+    s.add_argument("--order-id", required=True)
+    s.add_argument("--reason", required=True)
+    s.add_argument("--now", default=None)
+    s.set_defaults(func=cmd_museum_stop_order)
+
+    s = msub.add_parser("open", help="let the box's own clock open any due pages")
+    s.add_argument("--now", required=True)
+    s.set_defaults(func=cmd_museum_open)
+
+    s = msub.add_parser("visitor", help="read the public catalog for one shift occurrence")
+    s.add_argument("--occurrence", required=True)
+    s.set_defaults(func=cmd_museum_visitor)
+
+    s = msub.add_parser("author", help="report what was actually published for an author")
+    s.add_argument("--person-id", required=True)
+    s.set_defaults(func=cmd_museum_author)
+
+    s = msub.add_parser("status")
+    s.set_defaults(func=cmd_museum_status)
+
     return p
 
 
@@ -393,7 +595,7 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+    except (RecoveryError, QueryError, ReceiptError, ProtocolError, MuseumError, OSError) as e:
         _print_json({"error": str(e)})
         return 1
 

@@ -12,7 +12,11 @@ from .sealer import TestSealer
 
 ARTIFACT_SCHEMA = "duty-tape.artifact/v1"
 TAPE_SCHEMA = 1
-VALID_KINDS = ("contacts", "lockers", "duty")
+# ``manuscript`` is used by the shift-history museum (duty_tape.museum).  The
+# original duty tables are unaffected; the extra kind simply reuses the same
+# sealed, content-addressed tape record so a display machine can prove which
+# exact release it actually received.
+VALID_KINDS = ("contacts", "lockers", "duty", "manuscript")
 
 
 class ProtocolError(ValueError):
@@ -64,6 +68,7 @@ def build_artifact(
     issued_at: str,
     dependencies: Sequence[Dependency] = (),
     issuer: str = "issuing-desk",
+    extra_header: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
     if kind not in VALID_KINDS:
         raise ProtocolError(f"unknown artifact kind: {kind}")
@@ -83,6 +88,11 @@ def build_artifact(
         "body_sha256": sha256_bytes(clean_body.encode("utf-8")),
         "dependencies": deps,
     }
+    if extra_header:
+        reserved = set(header) & set(extra_header)
+        if reserved:
+            raise ProtocolError(f"extra_header may not override {sorted(reserved)}")
+        header.update(extra_header)
     digest = artifact_digest(header, clean_body)
     return {
         "schema": ARTIFACT_SCHEMA,
