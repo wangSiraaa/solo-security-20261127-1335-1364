@@ -13,6 +13,9 @@ from .sealer import TestSealer
 ARTIFACT_SCHEMA = "duty-tape.artifact/v1"
 TAPE_SCHEMA = 1
 VALID_KINDS = ("contacts", "lockers", "duty")
+ENV_PRODUCTION = "production"
+ENV_EXERCISE = "exercise"
+VALID_ENVIRONMENTS = (ENV_PRODUCTION, ENV_EXERCISE)
 
 
 class ProtocolError(ValueError):
@@ -64,11 +67,14 @@ def build_artifact(
     issued_at: str,
     dependencies: Sequence[Dependency] = (),
     issuer: str = "issuing-desk",
+    environment: str = ENV_PRODUCTION,
 ) -> Dict[str, Any]:
     if kind not in VALID_KINDS:
         raise ProtocolError(f"unknown artifact kind: {kind}")
     if generation < 1:
         raise ProtocolError("generation must be positive")
+    if environment not in VALID_ENVIRONMENTS:
+        raise ProtocolError(f"unknown environment: {environment}")
 
     clean_body = canonical_body(body)
     deps = sorted((d.to_header() for d in dependencies), key=lambda x: x["kind"])
@@ -79,6 +85,10 @@ def build_artifact(
         "generation": generation,
         "issuer": issuer,
         "issued_at": issued_at,
+        # Environment is bound into the signed header (and therefore into the
+        # artifact digest and the sealer receipt).  Identical locker numbers on
+        # the exercise side can never be mistaken for production authority.
+        "environment": environment,
         "line_count": len(clean_body.splitlines()),
         "body_sha256": sha256_bytes(clean_body.encode("utf-8")),
         "dependencies": deps,
@@ -115,6 +125,7 @@ def seal_artifact(artifact: Dict[str, Any], sealer: TestSealer) -> Dict[str, Any
         "kind": header["kind"],
         "generation": header["generation"],
         "issued_at": header["issued_at"],
+        "environment": header.get("environment", ENV_PRODUCTION),
     }
     artifact["receipt"] = sealer.seal(payload)
     return artifact
@@ -133,6 +144,8 @@ def verify_artifact(artifact: Dict[str, Any], sealer: TestSealer) -> None:
         raise ProtocolError("bad header schema")
     if header.get("kind") not in VALID_KINDS:
         raise ProtocolError("bad artifact kind")
+    if header.get("environment", ENV_PRODUCTION) not in VALID_ENVIRONMENTS:
+        raise ProtocolError("bad artifact environment")
 
     clean_body = canonical_body(body)
     if clean_body != body and body != "":
@@ -165,47 +178,78 @@ def verify_artifact(artifact: Dict[str, Any], sealer: TestSealer) -> None:
         raise ProtocolError("receipt kind mismatch")
     if payload.get("generation") != header.get("generation"):
         raise ProtocolError("receipt generation mismatch")
+    if payload.get("environment", ENV_PRODUCTION) != header.get(
+        "environment", ENV_PRODUCTION
+    ):
+        raise ProtocolError("receipt environment mismatch")
 
 
-def artifact_records(artifact: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Serialize one sealed artifact to sequential small tape records."""
+def artifact_records(
+    artifact: Dict[str, Any],
+    *,
+    mark: str | None = None,
+) -> List[Dict[str, Any]]:
+    """Serialize one sealed artifact to sequential small tape records.
+
+    ``mark`` is an optional physical output mark (roll / tail label).  It is
+    not part of the signed artifact; it only says which output spool produced
+    these records, so a counter can route them before it knows the short tail
+    number's origin.
+    """
+
+    def _with_mark(record: Dict[str, Any]) -> Dict[str, Any]:
+        if mark is not None:
+            record["mark"] = mark
+        return record
+
     records: List[Dict[str, Any]] = [
-        {
-            "record": "head",
-            "tape_schema": TAPE_SCHEMA,
-            "digest": artifact["digest"],
-            "artifact_id": artifact["artifact_id"],
-            "header": artifact["header"],
-        }
+        _with_mark(
+            {
+                "record": "head",
+                "tape_schema": TAPE_SCHEMA,
+                "digest": artifact["digest"],
+                "artifact_id": artifact["artifact_id"],
+                "header": artifact["header"],
+            }
+        )
     ]
     for i, line in enumerate(artifact["body"].splitlines()):
         records.append(
-            {
-                "record": "line",
-                "tape_schema": TAPE_SCHEMA,
-                "digest": artifact["digest"],
-                "index": i,
-                "text": line,
-            }
+            _with_mark(
+                {
+                    "record": "line",
+                    "tape_schema": TAPE_SCHEMA,
+                    "digest": artifact["digest"],
+                    "index": i,
+                    "text": line,
+                }
+            )
         )
     records.append(
-        {
-            "record": "receipt",
-            "tape_schema": TAPE_SCHEMA,
-            "digest": artifact["digest"],
-            "artifact_id": artifact["artifact_id"],
-            "receipt": artifact["receipt"],
-        }
+        _with_mark(
+            {
+                "record": "receipt",
+                "tape_schema": TAPE_SCHEMA,
+                "digest": artifact["digest"],
+                "artifact_id": artifact["artifact_id"],
+                "receipt": artifact["receipt"],
+            }
+        )
     )
     return records
 
 
-def write_tape(path: str | Path, artifacts: Sequence[Dict[str, Any]]) -> Path:
+def write_tape(
+    path: str | Path,
+    artifacts: Sequence[Dict[str, Any]],
+    *,
+    mark: str | None = None,
+) -> Path:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("w", encoding="utf-8") as f:
         for artifact in artifacts:
-            for record in artifact_records(artifact):
+            for record in artifact_records(artifact, mark=mark):
                 f.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
     return p
 

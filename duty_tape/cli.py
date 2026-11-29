@@ -9,10 +9,42 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List
 
-from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifact, write_tape
+from .protocol import (
+    ENV_EXERCISE,
+    ENV_PRODUCTION,
+    ProtocolError,
+    build_artifact,
+    dependency_pin,
+    seal_artifact,
+    write_tape,
+)
 from .query import QueryEndpoint, QueryError
 from .receiver import RecoveryError, RecoveryTerminal
 from .sealer import ReceiptError, TestSealer, new_revocation
+
+
+def _registry(args: argparse.Namespace):
+    from .environment import TrainingRegistry
+
+    path = args.registry or str(Path(args.root) / "training-registry.json")
+    return TrainingRegistry(path, sealer=_sealer(args))
+
+
+def _exercise_terminal(args: argparse.Namespace):
+    from .environment import ExerciseTerminal
+
+    return ExerciseTerminal(args.root, sealer=_sealer(args), registry=_registry(args))
+
+
+def _front_desk(args: argparse.Namespace):
+    from .environment import ProductionFrontDesk
+
+    return ProductionFrontDesk(
+        args.root,
+        sealer=_sealer(args),
+        training_registry=_registry(args),
+        slipbook_path=args.slipbook,
+    )
 
 
 def _print_json(obj: Any) -> None:
@@ -42,6 +74,7 @@ def cmd_init(args: argparse.Namespace) -> int:
 def cmd_issue(args: argparse.Namespace) -> int:
     sealer = _sealer(args)
     now = args.now or "2026-01-01T00:00:00+00:00"
+    environment = getattr(args, "environment", ENV_PRODUCTION) or ENV_PRODUCTION
     artifacts: List[Dict[str, Any]] = []
 
     contacts_spec = _parse_table_spec(args.contacts)
@@ -60,6 +93,7 @@ def cmd_issue(args: argparse.Namespace) -> int:
             generation=gen,
             body=Path(path).read_text(encoding="utf-8"),
             issued_at=now,
+            environment=environment,
         )
         seal_artifact(contacts, sealer)
         artifacts.append(contacts)
@@ -72,6 +106,7 @@ def cmd_issue(args: argparse.Namespace) -> int:
             generation=gen,
             body=Path(path).read_text(encoding="utf-8"),
             issued_at=now,
+            environment=environment,
         )
         seal_artifact(lockers, sealer)
         artifacts.append(lockers)
@@ -86,6 +121,7 @@ def cmd_issue(args: argparse.Namespace) -> int:
             generation=gen,
             body=Path(path).read_text(encoding="utf-8"),
             issued_at=now,
+            environment=environment,
             dependencies=[dependency_pin(lockers)],
         )
         seal_artifact(duty, sealer)
@@ -97,17 +133,20 @@ def cmd_issue(args: argparse.Namespace) -> int:
         rank = {kind: i for i, kind in enumerate(args.order.split(","))}
         artifacts.sort(key=lambda a: rank.get(a["header"]["kind"], 99))
 
-    write_tape(args.out, artifacts)
+    mark = getattr(args, "mark", None)
+    write_tape(args.out, artifacts, mark=mark)
     _print_json(
         {
             "tape": args.out,
             "batch": args.batch,
+            "environment": environment,
             "artifacts": [
                 {
                     "kind": a["header"]["kind"],
                     "generation": a["header"]["generation"],
                     "artifact_id": a["artifact_id"],
                     "digest": a["digest"],
+                    "environment": a["header"]["environment"],
                 }
                 for a in artifacts
             ],
@@ -232,6 +271,179 @@ def cmd_revoke(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_training_register_device(args: argparse.Namespace) -> int:
+    reg = _registry(args)
+    dev = reg.register_device(
+        args.device_id,
+        role=args.role,
+        mark_output=args.mark_output,
+        addressed_storage=args.addressed_storage,
+        tail_characterization=args.tail_characterization,
+        available=args.available,
+        practice_cap=args.practice_cap,
+        practice_lockers=args.practice_locker,
+    )
+    _print_json(dev)
+    return 0
+
+
+def cmd_training_register_port(args: argparse.Namespace) -> int:
+    reg = _registry(args)
+    reg.register_output_port(args.port_id, bound_tail=args.bound_tail)
+    _print_json(reg.status())
+    return 0
+
+
+def cmd_training_register_lockers(args: argparse.Namespace) -> int:
+    reg = _registry(args)
+    lockers = reg.register_practice_lockers(args.locker)
+    _print_json({"practice_lockers": lockers})
+    return 0
+
+
+def cmd_training_disable_locker(args: argparse.Namespace) -> int:
+    reg = _registry(args)
+    reg.disable_exercise_locker(args.locker_id)
+    _print_json({"disabled_exercise_lockers": reg.disabled_exercise_lockers()})
+    return 0
+
+
+def cmd_training_bind(args: argparse.Namespace) -> int:
+    reg = _registry(args)
+    env_source = args.environment_source
+    if args.mode == "output_port":
+        dev = reg.bind_output_port(
+            args.device_id,
+            args.port_id,
+            delivery_capability=args.seats,
+            capability_source=args.capability_source,
+            training_commission=args.training_commission,
+            environment_source=env_source,
+            expected_batch_prefix=args.expected_batch_prefix,
+            expected_mark=args.expected_mark,
+            allowed_lockers=args.practice_locker,
+        )
+    else:
+        dev = reg.bind_whole_machine(
+            args.device_id,
+            delivery_capability=args.seats,
+            capability_source=args.capability_source,
+            training_commission=args.training_commission,
+            environment_source=env_source,
+            expected_batch_prefix=args.expected_batch_prefix,
+            expected_mark=args.expected_mark,
+            allowed_lockers=args.practice_locker,
+            output_port=args.port_id,
+        )
+    _print_json(dev)
+    return 0
+
+
+def cmd_training_release(args: argparse.Namespace) -> int:
+    reg = _registry(args)
+    reg.release_device(args.device_id, availability=args.availability)
+    _print_json({"released": args.device_id, "devices": reg.status()["devices"]})
+    return 0
+
+
+def cmd_training_replace_port(args: argparse.Namespace) -> int:
+    reg = _registry(args)
+    reg.replace_output_port(args.old_port, new_port_id=args.new_port)
+    _print_json(reg.status()["output_ports"])
+    return 0
+
+
+def cmd_training_status(args: argparse.Namespace) -> int:
+    _print_json(_registry(args).status())
+    return 0
+
+
+def cmd_training_lookup(args: argparse.Namespace) -> int:
+    _print_json(_registry(args).lookup(args.number))
+    return 0
+
+
+def cmd_training_incidents(args: argparse.Namespace) -> int:
+    _print_json({"incidents": _registry(args).incidents()})
+    return 0
+
+
+def cmd_exercise_feed(args: argparse.Namespace) -> int:
+    terminal = _exercise_terminal(args)
+    options: Dict[str, Any] = {}
+    if args.output_port:
+        options["output_port"] = args.output_port
+    if args.mark:
+        options["require_mark"] = args.mark
+    if args.batch_prefix:
+        options["require_batch_prefix"] = args.batch_prefix
+    result = terminal.feed_bytes(
+        Path(args.tape).read_bytes(),
+        source=args.tape,
+        device_id=args.device_id,
+        options=options or None,
+        rely_on=args.rely_on,
+    )
+    _print_json(result)
+    return 0 if result["accepted"] else 2
+
+
+def cmd_exercise_redeem(args: argparse.Namespace) -> int:
+    terminal = _exercise_terminal(args)
+    result = terminal.redeem(
+        args.number,
+        device_id=args.device_id,
+        output_port=args.output_port,
+        rely_on=args.rely_on,
+        person_id=args.person,
+        date=args.date,
+    )
+    _print_json(result)
+    return 0 if result["redeemed"] else 1
+
+
+def cmd_exercise_view(args: argparse.Namespace) -> int:
+    _print_json(_exercise_terminal(args).view())
+    return 0
+
+
+def cmd_front_issue_slip(args: argparse.Namespace) -> int:
+    desk = _front_desk(args)
+    _print_json(
+        desk.issue_slip(
+            args.number,
+            locker_id=args.locker_id,
+            person_id=args.person,
+            batch=args.batch,
+            date=args.date,
+        )
+    )
+    return 0
+
+
+def cmd_front_present(args: argparse.Namespace) -> int:
+    desk = _front_desk(args)
+    if args.ticket:
+        result = desk.present_ticket(args.number)
+    else:
+        result = desk.present_slip(
+            args.number, origin_batch=args.origin_batch, origin_port=args.origin_port
+        )
+    _print_json(result)
+    return 0 if result.get("opened") else 1
+
+
+def cmd_front_open(args: argparse.Namespace) -> int:
+    desk = _front_desk(args)
+    _print_json(desk.open_locker(args.locker_id, date=args.date, person_id=args.person))
+    return 0
+
+
+def cmd_front_trace(args: argparse.Namespace) -> int:
+    _print_json(_front_desk(args).trace(args.number))
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     endpoint = QueryEndpoint(
         args.root,
@@ -292,6 +504,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="duty-tape", description=__doc__)
     p.add_argument("--root", default="./duty-terminal-state", help="terminal state directory")
     p.add_argument("--seal-key-file", default=None, help="HMAC key; defaults to public test key")
+    p.add_argument(
+        "--registry",
+        default=None,
+        help="training registry path (default: ROOT/training-registry.json)",
+    )
+    p.add_argument("--slipbook", default=None, help="production slipbook path")
     sub = p.add_subparsers(dest="command", required=True)
 
     sp = sub.add_parser("init")
@@ -304,6 +522,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--duty")
     sp.add_argument("--out", required=True)
     sp.add_argument("--now")
+    sp.add_argument(
+        "--environment",
+        choices=[ENV_PRODUCTION, ENV_EXERCISE],
+        default=ENV_PRODUCTION,
+        help="production (default) or exercise; bound into every header/receipt",
+    )
+    sp.add_argument("--mark", help="optional physical output mark stamped on records")
     sp.add_argument("--order", default="contacts,lockers,duty")
     sp.set_defaults(func=cmd_issue)
 
@@ -380,6 +605,121 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--file", required=True)
     sp.set_defaults(func=cmd_revoke)
 
+    # ---------------------------------------------------------------- training
+    tr = sub.add_parser("training", help="training supervisor's local window")
+    trsub = tr.add_subparsers(dest="training_cmd", required=True)
+
+    t = trsub.add_parser("register-device", help="record a local readable tape drive")
+    t.add_argument("device_id")
+    t.add_argument("--role", default="read_drive")
+    t.add_argument("--mark-output", action="store_true")
+    t.add_argument("--addressed-storage", action="store_true")
+    t.add_argument("--tail-characterization")
+    t.add_argument("--unavailable", dest="available", action="store_false")
+    t.add_argument("--practice-cap", type=int)
+    t.add_argument("--practice-locker", action="append", default=[])
+    t.set_defaults(func=cmd_training_register_device)
+
+    t = trsub.add_parser("register-port", help="record an outward output port")
+    t.add_argument("port_id")
+    t.add_argument("--bound-tail")
+    t.set_defaults(func=cmd_training_register_port)
+
+    t = trsub.add_parser("register-lockers", help="register exercise counters")
+    t.add_argument("--locker", action="append", required=True)
+    t.set_defaults(func=cmd_training_register_lockers)
+
+    t = trsub.add_parser("disable-locker", help="switch an exercise locker off")
+    t.add_argument("locker_id")
+    t.set_defaults(func=cmd_training_disable_locker)
+
+    t = trsub.add_parser("bind", help="isolate a machine or output port for training")
+    t.add_argument("device_id")
+    t.add_argument("--mode", choices=["whole_machine", "output_port"], default="whole_machine")
+    t.add_argument("--port-id")
+    t.add_argument("--seats", type=int, default=2)
+    t.add_argument("--capability-source", default="issuance_desk")
+    t.add_argument("--training-commission")
+    t.add_argument("--environment-source")
+    t.add_argument("--expected-batch-prefix")
+    t.add_argument("--expected-mark")
+    t.add_argument("--practice-locker", action="append", default=[])
+    t.set_defaults(func=cmd_training_bind)
+
+    t = trsub.add_parser("release-device", help="detach a machine (keeps identity)")
+    t.add_argument("device_id")
+    t.add_argument("--availability", default="borrowed_elsewhere")
+    t.set_defaults(func=cmd_training_release)
+
+    t = trsub.add_parser("replace-port", help="swap the dedicated output port")
+    t.add_argument("old_port")
+    t.add_argument("new_port")
+    t.set_defaults(func=cmd_training_replace_port)
+
+    t = trsub.add_parser("status")
+    t.set_defaults(func=cmd_training_status)
+
+    t = trsub.add_parser("lookup", help="coach lookup by short number")
+    t.add_argument("number")
+    t.set_defaults(func=cmd_training_lookup)
+
+    t = trsub.add_parser("incidents", help="cross-environment presentation trace")
+    t.set_defaults(func=cmd_training_incidents)
+
+    # ---------------------------------------------------------------- exercise
+    ex = sub.add_parser("exercise", help="exercise-side terminal (never production)")
+    exsub = ex.add_subparsers(dest="exercise_cmd", required=True)
+
+    e = exsub.add_parser("feed", help="recover a sealed exercise volume")
+    e.add_argument("--tape", required=True)
+    e.add_argument("--device-id")
+    e.add_argument("--output-port")
+    e.add_argument("--mark")
+    e.add_argument("--batch-prefix")
+    e.add_argument("--rely-on", choices=["dedicated_exit", "message_source"], default="dedicated_exit")
+    e.set_defaults(func=cmd_exercise_feed)
+
+    e = exsub.add_parser("redeem", help="sign a training receipt for a practice ticket")
+    e.add_argument("number")
+    e.add_argument("--device-id")
+    e.add_argument("--output-port")
+    e.add_argument("--rely-on", choices=["dedicated_exit", "message_source"], default="dedicated_exit")
+    e.add_argument("--person")
+    e.add_argument("--date")
+    e.set_defaults(func=cmd_exercise_redeem)
+
+    e = exsub.add_parser("view")
+    e.set_defaults(func=cmd_exercise_view)
+
+    # -------------------------------------------------------------- front desk
+    fd = sub.add_parser("front-desk", help="real business counter")
+    fdsub = fd.add_subparsers(dest="front_cmd", required=True)
+
+    f = fdsub.add_parser("issue-slip", help="record a real paper slip on a production roll")
+    f.add_argument("number")
+    f.add_argument("--locker-id", required=True)
+    f.add_argument("--person", required=True)
+    f.add_argument("--batch", required=True)
+    f.add_argument("--date")
+    f.set_defaults(func=cmd_front_issue_slip)
+
+    f = fdsub.add_parser("present", help="present a short number at the business counter")
+    f.add_argument("number")
+    f.add_argument("--origin-batch")
+    f.add_argument("--origin-port")
+    f.add_argument("--ticket", action="store_true", help="present an exercise ticket")
+    f.set_defaults(func=cmd_front_present)
+
+    f = fdsub.add_parser("open", help="open a real locker from the real roster")
+    f.add_argument("locker_id")
+    f.add_argument("--date")
+    f.add_argument("--person")
+    f.set_defaults(func=cmd_front_open)
+
+    f = fdsub.add_parser("trace", help="look up a short number's known origins/incidents")
+    f.add_argument("number")
+    f.set_defaults(func=cmd_front_trace)
+
     sp = sub.add_parser("serve")
     sp.add_argument("--host", default="127.0.0.1")
     sp.add_argument("--port", type=int, default=8765)
@@ -389,11 +729,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: List[str] | None = None) -> int:
+    from .environment import ExerciseError
+
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+    except (RecoveryError, QueryError, ReceiptError, ProtocolError, ExerciseError, OSError) as e:
         _print_json({"error": str(e)})
         return 1
 

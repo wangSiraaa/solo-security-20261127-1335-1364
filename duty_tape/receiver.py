@@ -11,6 +11,7 @@ from typing import Any, Callable, Dict, Iterable, List, Sequence
 
 from .canonical import canonical_bytes, sha256_bytes
 from .protocol import (
+    ENV_PRODUCTION,
     Dependency,
     ProtocolError,
     verify_artifact,
@@ -53,6 +54,9 @@ class RecoveryTerminal:
     """
 
     CATALOG_SCHEMA = "duty-tape.catalog/v1"
+    # A production terminal only ever mounts production artifacts.  Exercise
+    # subclasses override this to ``exercise``.
+    ENVIRONMENT = ENV_PRODUCTION
 
     def __init__(
         self,
@@ -277,6 +281,11 @@ class RecoveryTerminal:
             header = record.get("header")
             if not isinstance(header, dict):
                 raise ProtocolError("head record lacks header")
+            env = header.get("environment", ENV_PRODUCTION)
+            if env != self.ENVIRONMENT:
+                raise ProtocolError(
+                    f"{env!r} artifact cannot be committed by a {self.ENVIRONMENT!r} terminal"
+                )
             if expected_batch and header.get("batch") != expected_batch:
                 raise ProtocolError(
                     f"foreign batch {header.get('batch')!r}; expected {expected_batch!r}"
