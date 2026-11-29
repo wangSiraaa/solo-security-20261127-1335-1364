@@ -9,7 +9,89 @@
 - 掉电后从原子写入的持久 JSON / JSONL 日志继续；
 - 按机器号解释最后到底启动了第五代、第六代，还是已停用；
 - 三个逻辑班次后的第五代统一停用；
-- 同一起点的“一直健康”和“首次成功后又失败”回放。
+- 同一起点的“一直健康”和“首次成功后又失败”回放；
+- **现场业务数据的数据代次、唯一权威介质、服务合同与馆内阅览权利**（见下节）。
+
+## 先回答：降回第五代，一笔“仅馆内可阅”的订单会变成公开借阅吗？
+
+**不会，前提是系统从不提供“把馆内阅览静默改写成公开”的降级路径。** 本模拟把这一点
+做成失败关闭（fail closed）而不是一句承诺：
+
+- 第五代账簿只有 `PUBLIC`、`NO_LOAN` 两种核心状态，根本没有 `IN_LIBRARY`。
+  编码层 `encode_ledger_g5` 遇到 `IN_LIBRARY` 直接抛错，代码里不存在映射成 `PUBLIC` 的分支。
+- 旧五代程序在（六代）权威介质上读到自己无法表示的馆内条目时，把该条目标记为
+  **密封不可读 `SEALED_UNREADABLE`**：条目还在（旧台知道有这笔权利、不能装作没有），
+  但访问判定一律 `DENY`，既不外借也不公开展示。
+- 因此“仅馆内可阅”在降代后只有两种合规结局，由店方在客户下单前选定的服务合同决定：
+  - **保回退 `ROLLBACK_SAFE`**：这类订单在下单时就**明确未承接**（落 `DECLINED` 留痕，
+    不产生签回单），五代兼容簿始终是唯一权威，公开业务照常离线办理。
+  - **新制账簿 `NEW_LEDGER`**：六代当班时兑现馆内阅览并签单；一旦产生该权利，旧台
+    拿不到“自称等效”的五代副本（`export-v5` 被拒），旧槽回启只能读到密封条目。
+
+## 现场数据代次、权威介质与服务合同
+
+程序槽（双槽更新）和现场业务数据是**两套分别记账的东西**，不能只凭安装报告说升级成功：
+
+| 维度 | 事实来源 | 模块 |
+| --- | --- | --- |
+| 程序代次 | 双槽里真实活动槽的代次（只读，不凭代号推定） | `controller.py` |
+| 数据代次 | 权威介质上账簿的代次（v5 / v6） | `catalog.py`、`media.py` |
+| 唯一权威 | `media/authority.json` 原子指针，`os.replace` 切换 | `media.py` |
+| 客户签回单 | `business-state.json` 里带 HMAC 的 `FULFILLED`/`DECLINED` | `business.py` |
+| 交接边界 | 权威指针的原子转正；试运行显示不算交接 | `business.py` |
+
+两条服务路线（客户下单前必须选定）：
+
+- `ROLLBACK_SAFE`（卖保回退合同）：为旧机保留它能独立理解的五代权威资料，交接期承接
+  两代共同的公开业务；五代无法无损表达的馆内借阅必须**明确未承接**。
+- `NEW_LEDGER`（转新制账簿）：接受并兑现馆内阅览；一旦产生这种权利，未经正式转出的旧台
+  不能获得自称与新簿等效的可用副本。
+
+其他硬约束：
+
+- 旧设备不读自定义扩展（六代 `extensions` 在五代解码时被整体丢弃，不参与放行判定）。
+- 外借席离线作业、不回馆问辅助表，所有判定只依据权威介质核心状态、真实程序代次和席位类别。
+- 权威交接是分阶段落盘的“转账”，掉电注入点 `prepared / g6_written / v5_frozen`；
+  指针在最后一步原子切换，掉电要么在切换前（旧权威仍有效）要么在切换后（新权威生效）。
+- 订单按 `order_id` 幂等：重复提交返回原签单，不双发；已兑现权利在转正后掉电/回退后不丢。
+- “仅试显示”（`trial-read`，无签单）与“确已出件”（`order-place`，有签回单）严格区分，
+  历史承诺以签回单为准，不按当前程序代号推定。
+
+### 业务层常用命令
+
+```bash
+# 选定服务合同并初始化现场目录；五代兼容簿成为唯一权威
+python3 -m museum_update --state-dir <dir> catalog-init --contract ROLLBACK_SAFE \
+  --entry P1:PUBLIC:普通展目 --entry S1:IN_LIBRARY:仅馆内阅览
+
+# 目录变更（含六代新增的馆内状态）与席位身份调整（不动活动槽）
+python3 -m museum_update --state-dir <dir> catalog-add N1 --access NO_LOAN
+python3 -m museum_update --state-dir <dir> seat-reassign S LENDING
+
+# 六代试运行：新簿落盘 + 仅显示（权威不切换、不产生签单）
+python3 -m museum_update --state-dir <dir> trial-prepare
+python3 -m museum_update --state-dir <dir> trial-read M2 S1 S
+
+# 正常业务入口下单；按合同承接或明确未承接
+python3 -m museum_update --state-dir <dir> order-place O-1 M2 S1 S
+python3 -m museum_update --state-dir <dir> order-show O-1
+
+# 权威交接（可在各阶段注入掉电）与重上电接续
+python3 -m museum_update --state-dir <dir> promote NEW_LEDGER --power-loss-after v5_frozen
+python3 -m museum_update --state-dir <dir> catalog-resume
+python3 -m museum_update --state-dir <dir> authority-show
+
+# 旧台断网拿走权威介质、按自身程序代次离线读取；请求五代等效账簿
+python3 -m museum_update --state-dir <dir> offline-view M2 S1
+python3 -m museum_update --state-dir <dir> export-v5   # 含馆内权利时退出码 2
+```
+
+业务层测试与验收记录：
+
+```bash
+PYTHONPATH=. python3 -m unittest tests.test_business -v   # 16 个业务用例
+python3 scripts/catalog_acceptance.py                     # 生成 records/catalog-acceptance.md
+```
 
 ## 先给结论：什么时候可以烧掉回旧版的桥？
 
