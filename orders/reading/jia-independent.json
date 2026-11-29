@@ -1,0 +1,9 @@
+{
+  "application_id": "APP-READ-001",
+  "machine": "M1",
+  "library": "LIB-A",
+  "mode": "independent_copies",
+  "slot": "r",
+  "offline": false,
+  "note": "独立副本模式：甲馆在本机持有具名、可断开许可的副本；甲退馆即轮换 epoch。"
+}

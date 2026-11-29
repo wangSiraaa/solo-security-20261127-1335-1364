@@ -6,9 +6,13 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from . import audit as audit_mod
 from . import controller
+from . import depot as depot_mod
+from . import reading as reading_mod
 from .errors import CtlError, PowerCut
 from .packages import verify_package
+from .reading import ReadingStore
 from .report import (
     format_all_markdown,
     format_machine_report,
@@ -239,6 +243,251 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------
+# 读档 / 退出 / 核库 / 报废库
+# ---------------------------------------------------------------------------
+
+def _reading_store(args: argparse.Namespace) -> ReadingStore:
+    return ReadingStore(_store(args))
+
+
+def _load_reading(rstore: ReadingStore) -> Dict[str, Any]:
+    try:
+        return rstore.load()
+    except FileNotFoundError as exc:
+        raise CtlError(str(exc)) from exc
+
+
+def cmd_reading_init(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = reading_mod.initialize_reading(rstore, force=args.force, donation_id=args.donation)
+    depot_mod.initialize_depot(rstore, state)
+    if args.json:
+        _print_json({"donation": state["donation"], "libraries": list(state["libraries"])})
+    else:
+        print(
+            f"✅ 读档域已建立：捐赠 {args.donation}，阅览室 {list(state['libraries'])}，"
+            f"登记介质 {sorted(state['media'])}"
+        )
+    return 0
+
+
+def cmd_reading_install(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    order = _load_json_file(args.order)
+    record = reading_mod.install_reading(rstore, state, order)
+    if args.json:
+        _print_json(record)
+    else:
+        print(
+            f"✅ 申请 {record['application_id']}：{record['machine']} 按 {record['mode']} 配置读档槽 "
+            f"{record['slot']}；槽内可读材料 {len(record['installed_digests'])} 件；许可 {record['license_id']}"
+        )
+    return 0
+
+
+def cmd_reading_read(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    result = reading_mod.read_archive(
+        rstore,
+        state,
+        machine_id=args.machine,
+        slot=args.slot,
+        rel_path=args.material,
+        license_id=args.license,
+        library_id=args.library,
+    )
+    if args.json:
+        _print_json(result)
+    else:
+        print(f"✅ 实际读到 {result['rel_path']}（来源 {result['source']}，许可 {result['license_id']}）")
+    return 0
+
+
+def cmd_library_exit(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    result = reading_mod.exit_library(
+        rstore,
+        state,
+        library_id=args.library,
+        application_id=args.application,
+    )
+    if args.json:
+        _print_json(result)
+    else:
+        print(
+            f"🔌 {args.library} 已退出：epoch {result['old_epoch']}→{result['new_epoch']}，"
+            f"撤销许可 {result['revoked_licenses']}"
+        )
+    return 0
+
+
+def cmd_machine_dispatch(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    reading_mod.dispatch_machine(
+        rstore,
+        state,
+        machine_id=args.machine,
+        destination=args.to,
+        application_id=args.application,
+    )
+    print(f"🚚 {args.machine} 已外派至 {args.to}")
+    return 0
+
+
+def cmd_machine_return(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    reading_mod.return_machine(rstore, state, machine_id=args.machine, note=args.note)
+    print(f"📥 {args.machine} 已归库，等待核库席逐槽核对")
+    return 0
+
+
+def cmd_reading_wipe(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    record = reading_mod.wipe_reading_slot(
+        rstore,
+        state,
+        machine_id=args.machine,
+        slot=args.slot,
+        application_id=args.application,
+    )
+    if args.json:
+        _print_json(record)
+    else:
+        print(f"🧹 {args.machine}/{args.slot} 已实际清除 {len(record['removed'])} 件，复核剩余 {len(record['remaining'])} 件")
+    return 0
+
+
+def cmd_audit_machine(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    report = audit_mod.audit_machine(
+        rstore, state, machine_id=args.machine, application_id=args.application
+    )
+    if args.json:
+        _print_json(report)
+    else:
+        print(f"📋 核库席交接件（{args.machine} / 申请 {args.application}）")
+        for h in report["handoffs"]:
+            print(f"- {h['handoff_id']} {h['rel_path']}: {h['conclusion']} — {h['basis']}")
+        if report["summary"]["open_reason"]:
+            print(f"待核理由: {report['summary']['open_reason']}")
+    return 0
+
+
+def cmd_audit_donation(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    summary = audit_mod.audit_donation(rstore, state, application_id=args.application)
+    if args.json:
+        _print_json(summary)
+    else:
+        print(f"📋 捐赠 {summary['donation_id']} 核库汇总（申请 {args.application}）")
+        print(f"- 有效阅览室: {summary['active_libraries'] or '无'}")
+        print(f"- 仍可读副本: {summary['still_readable_copies'] or '无'}")
+        print(f"- 待核: {summary['dispatched_open_reasons'] or '无'}")
+        print(f"- 可送报废库签全销: {'是' if summary['ready_for_depot_certification'] else '否'}")
+    return 0
+
+
+def cmd_audit_boundaries(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    rows = audit_mod.explain_installation_boundaries(state)
+    if args.json:
+        _print_json(rows)
+    else:
+        print("申请号  设备  阅览室  模式  槽  曾装可读副本  外派")
+        for r in rows:
+            print(
+                f"{r['application_id']}  {r['machine']}  {r['library']}  {r['mode']}  "
+                f"{r['slot']}  {'是' if r['readable_copy_present'] else '否'}  {r['dispatched_to'] or '-'}"
+            )
+    return 0
+
+
+def cmd_depot_init(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    depot_mod.initialize_depot(rstore, state)
+    print("🏛️ 报废库库位与凭据登记册已就绪")
+    return 0
+
+
+def cmd_depot_receive(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    media_ids = [m.strip() for m in args.media.split(",") if m.strip()]
+    result = depot_mod.receive_media(
+        rstore, state, media_ids=media_ids, application_id=args.application
+    )
+    if args.json:
+        _print_json(result)
+    else:
+        print(f"📦 报废库实收 {result['received']}；少件 {result['missing'] or '无'}")
+    return 0
+
+
+def cmd_depot_certify(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    audit_summary = None
+    if args.with_audit:
+        audit_summary = audit_mod.audit_donation(
+            rstore, state, application_id=args.application
+        )
+    cert = depot_mod.request_certification(
+        rstore,
+        state,
+        application_id=args.application,
+        audit_summary=audit_summary,
+        note=args.note or "",
+    )
+    if args.json:
+        _print_json(cert)
+    else:
+        label = {
+            depot_mod.CERT_FULL: "全销凭据",
+            depot_mod.CERT_PARTIAL: "部分销毁凭据",
+            depot_mod.CERT_HOLD: "暂存（不签证）",
+        }[cert["kind"]]
+        print(f"🏁 {cert['cert_id']} {label}")
+        print(f"   {cert['decision']}")
+        if cert["blockers"]:
+            print(f"   阻断项: {cert['blockers']}")
+    return 0 if cert["kind"] != depot_mod.CERT_HOLD else 4
+
+
+def cmd_depot_reopen(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    result = depot_mod.reopen_application(rstore, state, application_id=args.application)
+    if args.json:
+        _print_json(result)
+    else:
+        print(f"🔎 申请 {args.application} 追查：")
+        for row in result["media_trace"]:
+            print(
+                f"- {row['media_id']} {row['rel_path']}: status={row['status']} holder={row['holder']} "
+                f"可访问={row['accessible_now']} 凭据={row['certificates'] or '无'}"
+            )
+    return 0
+
+
+def cmd_custody_close(args: argparse.Namespace) -> int:
+    rstore = _reading_store(args)
+    state = _load_reading(rstore)
+    donation = depot_mod.close_custody(rstore, state, application_id=args.application)
+    print(f"🔒 捐赠 {donation['id']} 保管义务已随申请 {args.application} 关闭")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="museum_update",
@@ -335,6 +584,92 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("report", help="输出全部 Markdown 记录")
     p.set_defaults(func=cmd_report)
+
+    # -- 读档域：底片、许可、退出、核库、报废库 --------------------------------
+    p = sub.add_parser("reading-init", help="建立一份源底片、两阅览室和登记介质的读档域")
+    p.add_argument("--force", action="store_true")
+    p.add_argument("--donation", default="DON-0001")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_reading_init)
+
+    p = sub.add_parser("reading-install", help="按安装单配置终端可读资料边界（独立副本/共享原件）")
+    p.add_argument("order")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_reading_install)
+
+    p = sub.add_parser("reading-read", help="凭有效许可实际读档，按本地可访问性核对")
+    p.add_argument("machine")
+    p.add_argument("--slot", default="r")
+    p.add_argument("--material", required=True)
+    p.add_argument("--license", required=True, dest="license")
+    p.add_argument("--library", default=None)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_reading_read)
+
+    p = sub.add_parser("library-exit", help="阅览室退馆：epoch 轮换，旧许可即时失效")
+    p.add_argument("library")
+    p.add_argument("--application", required=True)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_library_exit)
+
+    p = sub.add_parser("machine-dispatch", help="登记设备外派（去外村等），归库前只能出待核件")
+    p.add_argument("machine")
+    p.add_argument("--to", required=True)
+    p.add_argument("--application", required=True)
+    p.set_defaults(func=cmd_machine_dispatch)
+
+    p = sub.add_parser("machine-return", help="外派设备归库登记")
+    p.add_argument("machine")
+    p.add_argument("--note", default="")
+    p.set_defaults(func=cmd_machine_return)
+
+    p = sub.add_parser("reading-wipe", help="实际清除设备读档槽字节并复核")
+    p.add_argument("machine")
+    p.add_argument("--slot", default="r")
+    p.add_argument("--application", required=True)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_reading_wipe)
+
+    p = sub.add_parser("audit-machine", help="核库席对一台设备逐槽逐组件出交接件")
+    p.add_argument("machine")
+    p.add_argument("--application", required=True)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_audit_machine)
+
+    p = sub.add_parser("audit-donation", help="核库席对整笔捐赠出汇总，判断能否送报废库全销")
+    p.add_argument("--application", required=True)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_audit_donation)
+
+    p = sub.add_parser("audit-boundaries", help="列出历次实际安装边界（共享模式证明复制范围）")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_audit_boundaries)
+
+    p = sub.add_parser("depot-init", help="初始化报废库库位和凭据登记册")
+    p.set_defaults(func=cmd_depot_init)
+
+    p = sub.add_parser("depot-receive", help="报废库按实际送到的登记介质清点接收")
+    p.add_argument("--application", required=True)
+    p.add_argument("--media", required=True, help="逗号分隔的介质号，如 MED-001,MED-002")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_depot_receive)
+
+    p = sub.add_parser("depot-certify", help="报废库依送验介质和保管条件签全销/部分凭据或暂存")
+    p.add_argument("--application", required=True)
+    p.add_argument("--with-audit", action="store_true", help="先让核库席出整笔捐赠汇总")
+    p.add_argument("--note", default="")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_depot_certify)
+
+    p = sub.add_parser("depot-reopen", help="按原申请号追到每件介质已处理或留存的理由")
+    p.add_argument("--application", required=True)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_depot_reopen)
+
+    p = sub.add_parser("custody-close", help="所有受托结束且设备归库后关闭捐赠保管义务")
+    p.add_argument("--application", required=True)
+    p.set_defaults(func=cmd_custody_close)
+
     return parser
 
 

@@ -262,3 +262,89 @@ python3 scripts/build_package.py
 这里的 HMAC、设备密钥和“自检”都是本地模拟，用来把状态机和审计记录做完整；
 它不是真实安全启动、TPM 或硬件 A/B 实现。真实系统还需要硬件信任根、
 签名链、防回滚计数器和经过认证的自检结果。
+
+---
+
+# 读档退馆、核库交接件与报废库销毁凭据（模拟）
+
+第二组域在同一份本地持久状态旁新增 `reading-state.json`、`reading-journal.jsonl`、
+`reading-media/`（模拟登记介质字节）和 `readings/<机>/<槽>/`（模拟设备读档槽），
+回答“报废库什么时候能给客户出具销毁凭件”。
+
+## 术语与结论口径
+
+| 题面说法 | 模拟实现 |
+| --- | --- |
+| 一份源底片、馆内读档字节 | 一笔捐赠 `donation` 下的若干登记介质 `MED-xxx`，逐件有 SHA-256 摘要 |
+| 甲/乙阅览室 | `libraries` 里的具名受托方，各有单调递增的 `read_epoch` |
+| 第六代终端 | `machines` 里的模拟设备，可读材料放在设备读档槽 |
+| 具名可断开许可 | 绑定馆+设备、带 epoch 和设备 HMAC 签名的许可；对象本身不可变 |
+| 核库席交接件 | 逐槽逐组件的 `access_terminated` / `material_erased` / `pending_verification` / `still_readable` |
+| 报废库销毁凭据 | `full_destruction` / `partial_destruction` 凭据，或 `custody_hold` 暂存 |
+
+**一切结论以本地实际可访问性为准**：文件存在、摘要与底片登记一致、且许可仍有效，
+才算“读得到”。许可失效但字节还在，只能出读受资格终止件；清除后复核槽内零字节，
+才能出材料实际清除件。
+
+## 安装阶段两种可读资料边界
+
+安装单见 [`orders/reading/`](orders/reading/)，`mode` 二选一：
+
+1. **`independent_copies`（各馆独立持副本）**：每台终端槽内真复制一份字节，
+   配具名、可断开许可。馆退出时 `read_epoch` 单调加一，旧许可立即失效——
+   甲还回本地终端后柜内读取当场终止，乙的离线许可不受影响。
+2. **`single_readable_master`（只保一个可读原件）**：只有一台设备放原件，
+   其他终端槽内零字节，凭 `shared-on-site` 许可现场连原件读取。乙仍有有效
+   使用权时，共享读件无法证明甲已单独撤读；两馆都退后，可凭原件和
+   `audit-boundaries` 的历次安装边界证明真实复制只有一份。
+
+许可对象签发后不可变，撤销状态由独立的 `revocations` 登记册维护，因此旧许可上的
+设备签名始终可验，而失效原因由 epoch 轮换/登记册给出——退出后再出示旧保留凭据会被拒。
+
+## 外派机与未返回设备的承诺
+
+- 外派机未归时，核库席**无法实地复核**，只能依历次安装边界出 `pending_verification`
+  待核件并写明理由：
+  - 安装边界显示**曾预装可读副本**：原件回库也不能出全销凭据，必须等归库实地清除；
+  - 安装边界可证实**从未存放可读内容**：不得只凭设备仍在外就断言还存一份，
+    归库后零字节复核即闭环。
+- 替换启动槽/分发时，控制器只承诺“安装那一刻”的不可变边界
+  （`copy_present_at_install`、`ever_installed_digests`），后续擦除不改写历史。
+
+## 报废库凭据规则
+
+报废库独立于核库席，只相信：① 自己库位上实际收到且摘要相符的登记介质；
+② 有效捐赠保管条件（受托馆全退出、外派设备全归库、无仍可读副本）。
+
+- 一件实送介质都没有：`custody_hold` 暂存，不签证（退出码 4）；
+- 少送介质或保管条件未满足：只对实收件签 `partial_destruction`，逐件清零并复核；
+- 条件齐备后补送：换发 `full_destruction` 并作废旧部分凭据；
+- 全销是终态：同一申请号再请求会被凭据登记册拒绝，旧凭据不能重领材料；
+- `depot-reopen` 按原申请号追到每件介质“已处理/留存”的理由。
+
+## 命令一览
+
+```bash
+export MUSEUM_STATE_DIR=/tmp/museum-reading
+python3 -m museum_update reading-init --force
+python3 -m museum_update reading-install orders/reading/jia-independent.json
+python3 -m museum_update reading-read M1 \
+  --material archive/negative-master.dat --license LIC-0001 --library LIB-A
+python3 -m museum_update library-exit LIB-A --application APP-READ-001
+python3 -m museum_update machine-dispatch M2 --to 外村服务点 --application APP-READ-001
+python3 -m museum_update machine-return M2 --note "外村机归库"
+python3 -m museum_update reading-wipe M2 --application APP-READ-001
+python3 -m museum_update audit-machine M2 --application APP-READ-001
+python3 -m museum_update audit-boundaries
+python3 -m museum_update audit-donation --application APP-READ-001
+python3 -m museum_update depot-receive --application APP-READ-001 --media MED-001,MED-002
+python3 -m museum_update depot-certify --application APP-READ-001 --with-audit
+python3 -m museum_update depot-reopen --application APP-READ-001
+python3 -m museum_update custody-close --application APP-READ-001
+```
+
+实际端到端回放（甲先退乙离线用、外派机未归、共享模式、旧槽恢复授权、少送介质）
+由 `scripts/reading_acceptance_demo.py` 执行，输出见
+[`records/reading-acceptance.md`](records/reading-acceptance.md)，
+对应单元测试在 `tests/test_reading.py`。
+

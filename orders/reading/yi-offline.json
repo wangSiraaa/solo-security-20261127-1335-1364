@@ -1,0 +1,9 @@
+{
+  "application_id": "APP-READ-001",
+  "machine": "M2",
+  "library": "LIB-B",
+  "mode": "independent_copies",
+  "slot": "r",
+  "offline": true,
+  "note": "乙馆在馆离线用：预装可离线读取的材料；甲退馆后乙仍可继续离线读。"
+}

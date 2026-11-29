@@ -1,0 +1,9 @@
+{
+  "application_id": "APP-READ-002",
+  "machine": "M3",
+  "library": "LIB-B",
+  "mode": "single_readable_master",
+  "slot": "r",
+  "dispatched_to": "外村服务点",
+  "note": "外派同型号机：槽内不预装任何字节；归库前核库席只能出待核件，不得断言仍存一份。"
+}

@@ -1,0 +1,10 @@
+{
+  "application_id": "APP-READ-001",
+  "machine": "M2",
+  "library": "LIB-B",
+  "mode": "independent_copies",
+  "slot": "r",
+  "offline": true,
+  "dispatched_to": "外村服务点",
+  "note": "乙馆外派机：预装可离线读取的真副本后去外村，设备未归；归库前不能按原件已收到出全销凭据。"
+}

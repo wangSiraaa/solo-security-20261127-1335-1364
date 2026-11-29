@@ -1,0 +1,8 @@
+{
+  "application_id": "APP-READ-002",
+  "machine": "M1",
+  "library": "LIB-A",
+  "mode": "single_readable_master",
+  "slot": "r",
+  "note": "共享模式：只在一台设备保留可读原件，其余终端仅持共享许可现场连接。"
+}
