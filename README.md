@@ -262,3 +262,74 @@ python3 scripts/build_package.py
 这里的 HMAC、设备密钥和“自检”都是本地模拟，用来把状态机和审计记录做完整；
 它不是真实安全启动、TPM 或硬件 A/B 实现。真实系统还需要硬件信任根、
 签名链、防回滚计数器和经过认证的自检结果。
+
+## 跨馆运送见证：字节正确不等于实物符合收货约定
+
+控制器的摘要核验只能证明**内容没变**。更新材料隔夜送到另一馆、沿途还有只具备
+整箱交接能力的接驳站时，一袋在某一程失去保护见证，即使 SHA-256 全部不变，也不能
+再按收货约定直接领用。`museum_update/transport.py` 与 `museum_update/receiving.py`
+把这条业务做成可持久化、可查询的本地模拟，安装流程通过“放行单”闸门强制接入：
+安装单带 `release_note` 时，必须先通过值班库的运送见证/库位/合同检查，才允许写槽。
+
+### 两种交运件与一条硬规则
+
+- **整箱共同责任封交件（box_joint_seal）**：全箱一条封交见证链，整箱接驳站无需理解
+  内袋；但任一程整箱见证缺失即**全箱所有袋**失去直接领用承诺，只能封存待验。
+- **分袋封运链（per_bag_chain）**：每袋一条独立见证链，只承认**每一程都能登记分袋**
+  的路线（含整箱接驳站的路线在发运时直接被拒）；某袋失证只封存该袋，完好子集可独立接收。
+- **只有一套封装见证设备能上车**：车辆与设备一对一绑定，设备不能同时服务两趟在途件；
+  每个见证事件都由该设备 HMAC 签名，撤见证 = 该程没有签名事件，而不是摘要变化。
+
+### 值班库规则
+
+- 夜到件必须经过的**唯一待验库位**被其他单占用时，实物按库房规则封存待验
+  （`blocked_pending_location`），不能假定直接签收；库位释放后重新收取，完好袋才入场。
+- 合同先取得**候选回单**（合法但不锁底盘）；组合只能在到货席凭完好见证与实际批准的
+  装配规则**指定**给一家，底盘在指定时才锁定。
+- 试启在签收前失败 → 释放预留，底盘未消耗、可改派；实际装机+试启合格后 `signoff`
+  签收，袋转为 `consumed`。**已签收合同禁止作废**，不可能靠抹合同让已用底盘供第二方再领。
+- 整箱封交若在封运时就指定了合同，另一馆后来审验再干净也无权拆走箱内底盘。
+- `waybill` 汇总运输与值班库两侧追加事件，货主可查到每一袋的最终处置。
+
+### 常用货运命令
+
+```bash
+# 发运侧：车辆/唯一设备、接驳站能力、路线、封交件
+python3 -m museum_update freight-init --freight-dir state/freight --force
+python3 -m museum_update register-vehicle --freight-dir state/freight --vehicle V1 --device D1
+python3 -m museum_update register-station --freight-dir state/freight --station J1 --capability box
+python3 -m museum_update register-route  --freight-dir state/freight --route R1 --stations J1,J2
+python3 -m museum_update ship --freight-dir state/freight --config <consignment.json>
+python3 -m museum_update handoff --freight-dir state/freight --consignment CN-1
+# 故障注入：在一次合法交接撤见证（摘要不变，可装机范围改变）
+python3 -m museum_update handoff --freight-dir state/freight --consignment CN-1 \
+    --withdraw-scope box --reason "撤下整箱见证"
+python3 -m museum_update arrive   --freight-dir state/freight --consignment CN-1
+python3 -m museum_update evaluate --freight-dir state/freight --consignment CN-1
+
+# 值班库：待验库位、装配规则、收货封存、合同候选/指定/签收、盘点与运单
+python3 -m museum_update register-location --freight-dir state/freight --location Q-NIGHT
+python3 -m museum_update occupy-location   --freight-dir state/freight --location Q-NIGHT --reference OTHER-7
+python3 -m museum_update register-rule --freight-dir state/freight --rule RULE-MAIN \
+    --machine M2 --roles chassis,main_only
+python3 -m museum_update receive --freight-dir state/freight --consignment CN-1 --location Q-NIGHT
+python3 -m museum_update book-contract --freight-dir state/freight --contract K1 \
+    --customer C1 --machine M2 --rule RULE-MAIN --roles chassis,main_only
+python3 -m museum_update designate --freight-dir state/freight --contract K1 \
+    --consignment CN-1 --bags BAG-CHASSIS,BAG-MAIN
+python3 -m museum_update make-release-note --freight-dir state/freight \
+    --config <rn.json> --output orders/release.json
+# 安装单 JSON 内增加 release_note 字段后，真实 install 即受见证闸门约束
+python3 -m museum_update install --state-dir state/ctl orders/order-with-release.json
+python3 -m museum_update boot --state-dir state/ctl M2 --result pass
+python3 -m museum_update signoff --freight-dir state/freight --release-note RN-1
+python3 -m museum_update inventory --freight-dir state/freight
+python3 -m museum_update waybill   --freight-dir state/freight --consignment CN-1
+```
+
+端到端实跑（两趟业务、全部封存/改派/签收/盘点结论）由
+`scripts/transport_witness_demo.py` 生成，记录在
+[`records/transport-witness-demo.md`](records/transport-witness-demo.md)；
+对应单元测试在 `tests/test_transport.py`（16 个）。批准包与实物袋由
+`scripts/build_freight_packages.py` 生成到 `packages/gen6-{main,standby,spareslot}`
+与 `staging/`（运行产物，已 gitignore）。

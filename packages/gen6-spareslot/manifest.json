@@ -1,0 +1,28 @@
+{
+  "schema": "museum-update-manifest/v1",
+  "order_id": "ORD-G6-SPARESLOT",
+  "generation": 6,
+  "payload_root": "files",
+  "components": [
+    {
+      "name": "spareslot",
+      "path": "components/spareslot.pack",
+      "role": "companion"
+    },
+    {
+      "name": "core",
+      "path": "system/core.bin",
+      "role": "system"
+    },
+    {
+      "name": "selftest",
+      "path": "system/selftest.bin",
+      "role": "system"
+    }
+  ],
+  "files": {
+    "system/core.bin": "sha256:45a2b97fb66edb0f234fae3d7109cb50f96db3231a9407220352eb1a4a329810",
+    "system/selftest.bin": "sha256:76818d6b838e73fdc82b3f1a4dc1f5350ff347180ff32477e4210ed6b7853380",
+    "components/spareslot.pack": "sha256:ae7c1c085e53ea7b76b42d8023a47021ea77ba3fa1e266f87a3ffbf9c7e22ab9"
+  }
+}

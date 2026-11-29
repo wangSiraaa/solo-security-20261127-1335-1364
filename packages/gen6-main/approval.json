@@ -1,0 +1,31 @@
+{
+  "schema": "museum-update-approval/v1",
+  "order_id": "ORD-G6-MAIN",
+  "generation": 6,
+  "manifest_digest": "sha256:d56d93b9bc0455890c6fdb96b92115bbd328a94ad81c659242d2cb15e7a3d2ba",
+  "file_digests": {
+    "system/core.bin": "sha256:45a2b97fb66edb0f234fae3d7109cb50f96db3231a9407220352eb1a4a329810",
+    "system/selftest.bin": "sha256:76818d6b838e73fdc82b3f1a4dc1f5350ff347180ff32477e4210ed6b7853380",
+    "components/main-console.pack": "sha256:baa5100ed10bdbad25ef21def4921802ba0e066ee9d1562bd20692acb41c0de2"
+  },
+  "components": [
+    {
+      "name": "main-console",
+      "path": "components/main-console.pack",
+      "role": "companion"
+    },
+    {
+      "name": "core",
+      "path": "system/core.bin",
+      "role": "system"
+    },
+    {
+      "name": "selftest",
+      "path": "system/selftest.bin",
+      "role": "system"
+    }
+  ],
+  "component_set_digest": "sha256:0bc8c6b6bbc77f831d8819a2b80c688322a1f402b835f575fa0c6b9cfc87ee40",
+  "approved_set_digest": "sha256:7e4b7f6012cf9246a157254bf739005efc60ba3861e97eaaf230a5c8a3b14895",
+  "note": "主机整包批准：底盘 + 主机专用袋。"
+}

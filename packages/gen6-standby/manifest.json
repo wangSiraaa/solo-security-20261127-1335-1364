@@ -1,0 +1,28 @@
+{
+  "schema": "museum-update-manifest/v1",
+  "order_id": "ORD-G6-STANDBY",
+  "generation": 6,
+  "payload_root": "files",
+  "components": [
+    {
+      "name": "standby-io",
+      "path": "components/standby-io.pack",
+      "role": "companion"
+    },
+    {
+      "name": "core",
+      "path": "system/core.bin",
+      "role": "system"
+    },
+    {
+      "name": "selftest",
+      "path": "system/selftest.bin",
+      "role": "system"
+    }
+  ],
+  "files": {
+    "system/core.bin": "sha256:45a2b97fb66edb0f234fae3d7109cb50f96db3231a9407220352eb1a4a329810",
+    "system/selftest.bin": "sha256:76818d6b838e73fdc82b3f1a4dc1f5350ff347180ff32477e4210ed6b7853380",
+    "components/standby-io.pack": "sha256:9b8b3d815d345edc5ee7511cc2f69a38c7a66734c266167fede40a1923f60815"
+  }
+}

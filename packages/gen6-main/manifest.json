@@ -1,0 +1,28 @@
+{
+  "schema": "museum-update-manifest/v1",
+  "order_id": "ORD-G6-MAIN",
+  "generation": 6,
+  "payload_root": "files",
+  "components": [
+    {
+      "name": "main-console",
+      "path": "components/main-console.pack",
+      "role": "companion"
+    },
+    {
+      "name": "core",
+      "path": "system/core.bin",
+      "role": "system"
+    },
+    {
+      "name": "selftest",
+      "path": "system/selftest.bin",
+      "role": "system"
+    }
+  ],
+  "files": {
+    "system/core.bin": "sha256:45a2b97fb66edb0f234fae3d7109cb50f96db3231a9407220352eb1a4a329810",
+    "system/selftest.bin": "sha256:76818d6b838e73fdc82b3f1a4dc1f5350ff347180ff32477e4210ed6b7853380",
+    "components/main-console.pack": "sha256:baa5100ed10bdbad25ef21def4921802ba0e066ee9d1562bd20692acb41c0de2"
+  }
+}

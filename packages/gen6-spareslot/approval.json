@@ -1,0 +1,31 @@
+{
+  "schema": "museum-update-approval/v1",
+  "order_id": "ORD-G6-SPARESLOT",
+  "generation": 6,
+  "manifest_digest": "sha256:da570463de7f0b6c7ed435f4dbe26a8de5903aa85cfc672de64d8f18bd3e24fa",
+  "file_digests": {
+    "system/core.bin": "sha256:45a2b97fb66edb0f234fae3d7109cb50f96db3231a9407220352eb1a4a329810",
+    "system/selftest.bin": "sha256:76818d6b838e73fdc82b3f1a4dc1f5350ff347180ff32477e4210ed6b7853380",
+    "components/spareslot.pack": "sha256:ae7c1c085e53ea7b76b42d8023a47021ea77ba3fa1e266f87a3ffbf9c7e22ab9"
+  },
+  "components": [
+    {
+      "name": "spareslot",
+      "path": "components/spareslot.pack",
+      "role": "companion"
+    },
+    {
+      "name": "core",
+      "path": "system/core.bin",
+      "role": "system"
+    },
+    {
+      "name": "selftest",
+      "path": "system/selftest.bin",
+      "role": "system"
+    }
+  ],
+  "component_set_digest": "sha256:6e76e835b398531560754ec771b928b24f19e4cd00c020e5df237b94af9fbdeb",
+  "approved_set_digest": "sha256:cf26da97192dd3232354d4e0eccc59aefe0962f2ca72ced88af4471374830f1f",
+  "note": "独立批准的备用槽包：底盘 + 备用槽专用袋。"
+}

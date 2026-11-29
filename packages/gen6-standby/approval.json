@@ -1,0 +1,31 @@
+{
+  "schema": "museum-update-approval/v1",
+  "order_id": "ORD-G6-STANDBY",
+  "generation": 6,
+  "manifest_digest": "sha256:db3e4a1c62f74c65c825547b0860e07f819cda9af9c2fe1ee9c1ad7e8d3d42b3",
+  "file_digests": {
+    "system/core.bin": "sha256:45a2b97fb66edb0f234fae3d7109cb50f96db3231a9407220352eb1a4a329810",
+    "system/selftest.bin": "sha256:76818d6b838e73fdc82b3f1a4dc1f5350ff347180ff32477e4210ed6b7853380",
+    "components/standby-io.pack": "sha256:9b8b3d815d345edc5ee7511cc2f69a38c7a66734c266167fede40a1923f60815"
+  },
+  "components": [
+    {
+      "name": "standby-io",
+      "path": "components/standby-io.pack",
+      "role": "companion"
+    },
+    {
+      "name": "core",
+      "path": "system/core.bin",
+      "role": "system"
+    },
+    {
+      "name": "selftest",
+      "path": "system/selftest.bin",
+      "role": "system"
+    }
+  ],
+  "component_set_digest": "sha256:fb534c0095a6e1107da27fc9d89750892a297a30e49c06a70e59fadae86f8de6",
+  "approved_set_digest": "sha256:d70e9b7812e6f2f7300c6a894797dd037a04ab6a7cd5045f6cdd8acac5fe0334",
+  "note": "备用机包批准：同一底盘 + 备用机专用袋。"
+}

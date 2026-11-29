@@ -343,6 +343,31 @@ def install_order(
             f"安装单引用的发布单号 {package_order_id} 与批准单号 {approved.order_id} 不一致"
         )
 
+    # Real release/install business: matching bytes only proves the content
+    # has not changed; it cannot prove the physical material still satisfies
+    # the receiving agreement. An order carrying a release note must pass the
+    # receiving-store transport-witness gate before any slot is written.
+    release_note = order.get("release_note")
+    if release_note:
+        from .receiving import check_release_note, register_installation
+        from .transport import FreightStore
+
+        freight_store = FreightStore(release_note["freight_state_dir"])
+        try:
+            receiving_state = json.loads(freight_store.receiving_path.read_text(encoding="utf-8"))
+        except FileNotFoundError as exc:
+            raise StateError(
+                f"放行单 {release_note.get('release_note_id')} 引用的值班库状态不存在"
+            ) from exc
+        check_release_note(
+            receiving_state,
+            release_note_id=release_note["release_note_id"],
+            consignment_id=release_note["consignment_id"],
+            bag_ids=list(release_note["bag_ids"]),
+            machine_id=machine_id,
+            contract_id=release_note.get("contract_id"),
+        )
+
     target_slot = str(order.get("target_slot", "b"))
     if target_slot != "b":
         raise StateError("本模拟流程只允许写入非现役 b 槽，以保护第五代回退槽")
@@ -423,6 +448,23 @@ def install_order(
 
     order_record["phase"] = "awaiting_boot"
     order_record["status"] = "awaiting_boot"
+    if release_note:
+        from .receiving import register_installation
+        from .transport import FreightStore
+
+        freight_store = FreightStore(release_note["freight_state_dir"])
+        receiving_state = json.loads(freight_store.receiving_path.read_text(encoding="utf-8"))
+        register_installation(
+            freight_store,
+            receiving_state,
+            release_note_id=release_note["release_note_id"],
+            contract_id=release_note.get("contract_id"),
+            consignment_id=release_note["consignment_id"],
+            bag_ids=list(release_note["bag_ids"]),
+            machine_id=machine_id,
+            order_id=order_id,
+        )
+        order_record["release_note_id"] = release_note["release_note_id"]
     store.save(state)
     return order_record
 

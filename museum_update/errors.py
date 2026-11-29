@@ -10,6 +10,10 @@ class StateError(CtlError):
     """Persistent state or machine transition is invalid."""
 
 
+class TransportError(CtlError):
+    """Shipping instrument, witness chain or receiving-store rule is violated."""
+
+
 class PowerCut(Exception):
     """Raised in-process to simulate an abrupt power loss after durable I/O."""
 
