@@ -78,9 +78,9 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
   - 班1 b槽/第6代 回执 R-M1-0002: 甲机第一次成功后的第二次自检：外设探针失败
 
 ## 历次试启动/恢复回执
-- R-M1-0001 班0 b槽 第6代 trial=pass (sig 8e5c6d03c182…)；起点前已见到的甲机第一次试启合格回执
-- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 1504365a9f75…)；甲机第一次成功后的第二次自检：外设探针失败
-- R-M1-0003 班1 a槽 第5代 recovery_self_check=pass (sig 75adee9d5012…)；控制器切回旧槽后的恢复自检
+- R-M1-0001 班0 b槽 第6代 trial=pass (sig 3228177d2e75…)；起点前已见到的甲机第一次试启合格回执
+- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 498cec52d544…)；甲机第一次成功后的第二次自检：外设探针失败
+- R-M1-0003 班1 a槽 第5代 recovery_self_check=pass (sig 8589cb39f9ee…)；控制器切回旧槽后的恢复自检
 
 ## 班次时间线
 - 班0 #2 [trial_pass] 甲机第六代第一次试启自检通过，已登记接班；回旧版的桥仍在。
@@ -126,7 +126,7 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
   - 班1 staff-chen: locate-box BOX-77（field-ops-v5）
 
 ## 历次试启动/恢复回执
-- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig c360b7e08d5d…)；乙机第一次试启成功
+- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig 12737d15487b…)；乙机第一次试启成功
 
 ## 班次时间线
 - 班1 #4 [field_operation] 按旧合同 field-ops-v5 接受现场操作：locate-box BOX-77
@@ -186,9 +186,9 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
   - 班1 staff-chen: locate-box BOX-77（field-ops-v5）
 
 ## 历次试启动/恢复回执
-- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig c360b7e08d5d…)；乙机第一次试启成功
-- R-M2-0005 班2 b槽 第6代 boot_self_check=fail (sig c92ea7b05000…)；乙机首次成功后的第二次自检失败
-- R-M2-0006 班2 a槽 第5代 recovery_self_check=pass (sig 3cedc7bafc77…)；控制器切回旧槽后的恢复自检
+- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig 12737d15487b…)；乙机第一次试启成功
+- R-M2-0005 班2 b槽 第6代 boot_self_check=fail (sig 4c29eaf21168…)；乙机首次成功后的第二次自检失败
+- R-M2-0006 班2 a槽 第5代 recovery_self_check=pass (sig 8e6ca78b6ef2…)；控制器切回旧槽后的恢复自检
 
 ## 班次时间线
 - 班1 #4 [field_operation] 按旧合同 field-ops-v5 接受现场操作：locate-box BOX-77
@@ -237,7 +237,7 @@ M3  丙机  第六代已切为试启槽，等待开机自检  a:5代  b  5  未�
 - 已经见到的失败: 无
 
 ## 历次试启动/恢复回执
-- R-M3-0007 班2 b槽 第6代 boot_self_check=pass (sig f3fe405dd720…)；丙机第一次试启成功
+- R-M3-0007 班2 b槽 第6代 boot_self_check=pass (sig a07ffd23822d…)；丙机第一次试启成功
 
 ## 班次时间线
 - 班2 #16 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
@@ -286,8 +286,8 @@ M3  丙机  第六代已接班但未烧桥；后续失败仍可回退第五代  
   - 班3 b槽/第6代 回执 R-M3-0008: 丙机首次成功后的第二次自检失败
 
 ## 历次试启动/恢复回执
-- R-M3-0007 班2 b槽 第6代 boot_self_check=pass (sig f3fe405dd720…)；丙机第一次试启成功
-- R-M3-0008 班3 b槽 第6代 boot_self_check=fail (sig 69e323b56983…)；丙机首次成功后的第二次自检失败
+- R-M3-0007 班2 b槽 第6代 boot_self_check=pass (sig a07ffd23822d…)；丙机第一次试启成功
+- R-M3-0008 班3 b槽 第6代 boot_self_check=fail (sig 1eea16132b82…)；丙机首次成功后的第二次自检失败
 
 ## 班次时间线
 - 班2 #16 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
@@ -322,10 +322,10 @@ M3  丙机  第六代已接班但未烧桥；后续失败仍可回退第五代  
   - 班2 staff-lin: scan-delivery CART-9（field-ops-v5）
 
 ## 历次试启动/恢复回执
-- R-M1-0001 班0 b槽 第6代 trial=pass (sig 8e5c6d03c182…)；起点前已见到的甲机第一次试启合格回执
-- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 1504365a9f75…)；甲机第一次成功后的第二次自检：外设探针失败
-- R-M1-0003 班1 a槽 第5代 recovery_self_check=pass (sig 75adee9d5012…)；控制器切回旧槽后的恢复自检
-- R-M1-0009 班3 a槽 第5代 boot_self_check=pass (sig d65e65a4b642…)；班点后尝试启动旧版
+- R-M1-0001 班0 b槽 第6代 trial=pass (sig 3228177d2e75…)；起点前已见到的甲机第一次试启合格回执
+- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 498cec52d544…)；甲机第一次成功后的第二次自检：外设探针失败
+- R-M1-0003 班1 a槽 第5代 recovery_self_check=pass (sig 8589cb39f9ee…)；控制器切回旧槽后的恢复自检
+- R-M1-0009 班3 a槽 第5代 boot_self_check=pass (sig 4766651970b7…)；班点后尝试启动旧版
 
 ## 班次时间线
 - 班0 #2 [trial_pass] 甲机第六代第一次试启自检通过，已登记接班；回旧版的桥仍在。
@@ -358,10 +358,10 @@ M3  丙机  第六代已接班但未烧桥；后续失败仍可回退第五代  
   - 班1 staff-chen: locate-box BOX-77（field-ops-v5）
 
 ## 历次试启动/恢复回执
-- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig c360b7e08d5d…)；乙机第一次试启成功
-- R-M2-0005 班2 b槽 第6代 boot_self_check=fail (sig c92ea7b05000…)；乙机首次成功后的第二次自检失败
-- R-M2-0006 班2 a槽 第5代 recovery_self_check=pass (sig 3cedc7bafc77…)；控制器切回旧槽后的恢复自检
-- R-M2-0010 班3 a槽 第5代 boot_self_check=pass (sig e67a1e31a817…)；班点后尝试启动旧版
+- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig 12737d15487b…)；乙机第一次试启成功
+- R-M2-0005 班2 b槽 第6代 boot_self_check=fail (sig 4c29eaf21168…)；乙机首次成功后的第二次自检失败
+- R-M2-0006 班2 a槽 第5代 recovery_self_check=pass (sig 8e6ca78b6ef2…)；控制器切回旧槽后的恢复自检
+- R-M2-0010 班3 a槽 第5代 boot_self_check=pass (sig d4ca8c3344d2…)；班点后尝试启动旧版
 
 ## 班次时间线
 - 班1 #4 [field_operation] 按旧合同 field-ops-v5 接受现场操作：locate-box BOX-77
@@ -430,10 +430,10 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  5  未�
   - 班2 staff-lin: scan-delivery CART-9（field-ops-v5）
 
 ## 历次试启动/恢复回执
-- R-M1-0001 班0 b槽 第6代 trial=pass (sig 8e5c6d03c182…)；起点前已见到的甲机第一次试启合格回执
-- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 1504365a9f75…)；甲机第一次成功后的第二次自检：外设探针失败
-- R-M1-0003 班1 a槽 第5代 recovery_self_check=pass (sig 75adee9d5012…)；控制器切回旧槽后的恢复自检
-- R-M1-0009 班3 a槽 第5代 boot_self_check=pass (sig d65e65a4b642…)；班点后尝试启动旧版
+- R-M1-0001 班0 b槽 第6代 trial=pass (sig 3228177d2e75…)；起点前已见到的甲机第一次试启合格回执
+- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 498cec52d544…)；甲机第一次成功后的第二次自检：外设探针失败
+- R-M1-0003 班1 a槽 第5代 recovery_self_check=pass (sig 8589cb39f9ee…)；控制器切回旧槽后的恢复自检
+- R-M1-0009 班3 a槽 第5代 boot_self_check=pass (sig 4766651970b7…)；班点后尝试启动旧版
 
 ## 班次时间线
 - 班0 #2 [trial_pass] 甲机第六代第一次试启自检通过，已登记接班；回旧版的桥仍在。
@@ -462,10 +462,10 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  5  未�
   - 班1 staff-chen: locate-box BOX-77（field-ops-v5）
 
 ## 历次试启动/恢复回执
-- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig c360b7e08d5d…)；乙机第一次试启成功
-- R-M2-0005 班2 b槽 第6代 boot_self_check=fail (sig c92ea7b05000…)；乙机首次成功后的第二次自检失败
-- R-M2-0006 班2 a槽 第5代 recovery_self_check=pass (sig 3cedc7bafc77…)；控制器切回旧槽后的恢复自检
-- R-M2-0010 班3 a槽 第5代 boot_self_check=pass (sig e67a1e31a817…)；班点后尝试启动旧版
+- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig 12737d15487b…)；乙机第一次试启成功
+- R-M2-0005 班2 b槽 第6代 boot_self_check=fail (sig 4c29eaf21168…)；乙机首次成功后的第二次自检失败
+- R-M2-0006 班2 a槽 第5代 recovery_self_check=pass (sig 8e6ca78b6ef2…)；控制器切回旧槽后的恢复自检
+- R-M2-0010 班3 a槽 第5代 boot_self_check=pass (sig d4ca8c3344d2…)；班点后尝试启动旧版
 
 ## 班次时间线
 - 班1 #4 [field_operation] 按旧合同 field-ops-v5 接受现场操作：locate-box BOX-77
@@ -496,8 +496,8 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  5  未�
   - 班3 b槽/第6代 回执 R-M3-0008: 丙机首次成功后的第二次自检失败
 
 ## 历次试启动/恢复回执
-- R-M3-0007 班2 b槽 第6代 boot_self_check=pass (sig f3fe405dd720…)；丙机第一次试启成功
-- R-M3-0008 班3 b槽 第6代 boot_self_check=fail (sig 69e323b56983…)；丙机首次成功后的第二次自检失败
+- R-M3-0007 班2 b槽 第6代 boot_self_check=pass (sig a07ffd23822d…)；丙机第一次试启成功
+- R-M3-0008 班3 b槽 第6代 boot_self_check=fail (sig 1eea16132b82…)；丙机首次成功后的第二次自检失败
 
 ## 班次时间线
 - 班2 #16 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
@@ -541,4 +541,27 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  5  未�
 3   26    M1    stop           [retired_without_new_commit] 届期后拒绝启动旧版；又无最近合格的第六代，登记为停用待修，而不是继续试装。
 3   27    M2    stop           [retired_without_new_commit] 届期后拒绝启动旧版；又无最近合格的第六代，登记为停用待修，而不是继续试装。
 ```
+
+# 旧签单承认与阅档室交付记录
+
+## 维护员与当前任职范围
+
+- 无
+
+## 旧单结论（签名不当作证明）
+
+- 无
+
+## 档案服务与设备
+
+- 已选服务: 未选
+- 上门见证已预约: False；已迁入名录: 无
+- 永久清除承诺: False；无限期留档: False
+- 受控阅验留存期限: None
+- 原档册 VOL-1: 状态=intact，卷内档案号=[]
+
+## 持单委托与已兑记录
+
+- 无委托
+- 无已兑记录
 ```

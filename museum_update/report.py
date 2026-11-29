@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from .controller import STATE_LABELS, boot_block_reason
+from . import reading_room as _rr
 
 
 def shifts_remaining(state: Dict[str, Any]) -> int:
@@ -203,4 +204,61 @@ def format_all_markdown(state: Dict[str, Any]) -> str:
     parts.append("```text")
     parts.append(format_shift_records(state))
     parts.append("```")
+    if state.get("archive"):
+        parts.append(format_archive_report(state))
     return "\n".join(parts)
+
+
+def _verdict_note(order: Dict[str, Any]) -> str:
+    rec = order.get("recognition") or {}
+    codes = ", ".join(r["code"] for r in rec.get("reasons", [])) or "-"
+    label = _rr.VERDICT_LABELS.get(order.get("legal_status"), order.get("legal_status"))
+    return f"{label}（{codes}）"
+
+
+def format_archive_report(state: Dict[str, Any]) -> str:
+    summary = _rr.archive_summary(state)
+    lines: List[str] = ["", "# 旧签单承认与阅档室交付记录", "", "## 维护员与当前任职范围", ""]
+    if not summary["maintainers"]:
+        lines.append("- 无")
+    for emp, info in summary["maintainers"].items():
+        lines.append(
+            f"- {info['name']}（{emp}）：任职班 {info['hired_shift']}–{info['retired_shift'] - 1}，"
+            f"退休日班 {info['retired_shift']}；当前范围 {info['scope']}"
+        )
+
+    lines.extend(["", "## 旧单结论（签名不当作证明）", ""])
+    if not summary["orders"]:
+        lines.append("- 无")
+    for oid, info in summary["orders"].items():
+        order = state["archive"]["orders"][oid]
+        redeem = "已兑" if info["redeemed"] else "未兑"
+        by = f"，出件人 {info['delivered_by']}" if info["delivered_by"] else ""
+        lines.append(
+            f"- {oid}：{_verdict_note(order)}；纸面签名={info['claimed_signer']}；{redeem}{by}"
+        )
+
+    lines.extend(["", "## 档案服务与设备", ""])
+    svc = summary["services"]
+    lines.append(f"- 已选服务: {svc['selected'] or '未选'}")
+    lines.append(f"- 上门见证已预约: {svc['witness_booked']}；已迁入名录: {svc['migrated'] or '无'}")
+    lines.append(f"- 永久清除承诺: {svc['permanent_purge_promise']}；无限期留档: {svc['indefinite_retention_promise']}")
+    lines.append(f"- 受控阅验留存期限: {svc['controlled_retention_until']}")
+    vol = summary["volume"]
+    lines.append(f"- 原档册 {vol['id']}: 状态={vol['status']}，卷内档案号={vol['contents']}")
+
+    lines.extend(["", "## 持单委托与已兑记录", ""])
+    if not summary["delegations"]:
+        lines.append("- 无委托")
+    for d in summary["delegations"]:
+        state_text = "有效" if d["active"] else f"已撤回（{d['revoked_reason']}）"
+        lines.append(f"- {d['delegation_id']} → {d['party']}（单 {d['order_id']}）：{state_text}")
+    if not summary["redemptions"]:
+        lines.append("- 无已兑记录")
+    for r in summary["redemptions"]:
+        lines.append(
+            f"- {r['redemption_id']}：单 {r['order_id']}，委托 {r['delegation_id']}，"
+            f"向 {r['party']} 交付，出件人 {r['delivered_by']}，班 {r['shift']}"
+        )
+    lines.append("")
+    return "\n".join(lines)

@@ -1,0 +1,7 @@
+{
+  "operations": ["locate-box"],
+  "card_prefixes": ["CARD-10"],
+  "machines": ["M2"],
+  "generations": [5],
+  "max_shift": 4
+}

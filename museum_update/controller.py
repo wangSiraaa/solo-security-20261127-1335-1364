@@ -10,6 +10,7 @@ from .errors import PowerCut, StateError, VerificationError
 from .packages import VerifiedPackage, verify_package
 from .security import sign_payload
 from .store import Store, add_event, new_device_secret, utc_now
+from . import reading_room as _reading_room
 
 
 DEADLINE_SHIFT = 3
@@ -170,6 +171,7 @@ def initialize_state(
         "orders": {},
         "created_at_shift": 0,
     }
+    _reading_room.ensure_archive(state)
 
     for machine_id, label, serial in MACHINES:
         machine: Dict[str, Any] = {
