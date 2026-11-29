@@ -1,0 +1,52 @@
+{
+  "M1": {
+    "branch": "甲",
+    "epoch": 0,
+    "fingerprint": "sha256:67a8c89d2441b228bcd91b7978d11b2e16874c0c841789062c5fbc84c08cb071",
+    "generation": 6,
+    "label": "甲馆",
+    "machine": "M1",
+    "published_at": "2026-11-29T19:18:23+00:00",
+    "running": true,
+    "uses": [
+      "read-in-person"
+    ],
+    "verification_key": "f6ca4f6e3e8903fe59205152c928b1b73a7a69da3fdf65180d1923476e619c13",
+    "vocabulary": "old-read-only",
+    "vocabulary_label": "旧词表：只许当面读档"
+  },
+  "M2": {
+    "branch": "乙",
+    "epoch": 0,
+    "fingerprint": "sha256:5884f4054ba1624ab615785289de0052acd9d81b903e25c71a384d2234bcaf35",
+    "generation": 5,
+    "label": "乙馆",
+    "machine": "M2",
+    "published_at": "2026-11-29T19:18:23+00:00",
+    "running": true,
+    "uses": [
+      "hand-approved-copy",
+      "read-in-person"
+    ],
+    "verification_key": "551d133f308db43e3e6d1a2af6586b963ebf350eed9685e31d605fba6fdf4610",
+    "vocabulary": "old-read-hand",
+    "vocabulary_label": "旧词表：当面读档 + 交获准副本给指定客户"
+  },
+  "M3": {
+    "branch": "丙",
+    "epoch": 0,
+    "fingerprint": "sha256:60f47de17cccd7f98d7708b3f30dbfccd45e65eee8c3a48769b8a8a5b1378ad9",
+    "generation": 5,
+    "label": "丙馆",
+    "machine": "M3",
+    "published_at": "2026-11-29T19:18:23+00:00",
+    "running": true,
+    "uses": [
+      "play-on-site",
+      "read-in-person"
+    ],
+    "verification_key": "eff31d6a592706b2192ffc0895ea1bbae29022e376c09c82187a6ac27a8f30b8",
+    "vocabulary": "new-read-play",
+    "vocabulary_label": "新词表：当面读档 + 现场播放"
+  }
+}

@@ -189,6 +189,67 @@ python3 -m museum_update --state-dir /tmp/museum-lab operate M2 \
 
 机器已停用、最近开机失败/被阻止，或当前代次已被班点策略禁止时，操作会被拒绝。
 
+### 6. 跨馆通行单：权限承认、共同票与最后一站交付
+
+`museum_update/transit.py` 在同一份持久状态之上加了一层跨馆通行单语义。三个
+分馆使用**相同的获批组件**，但运行代次和权限词表（`transit-vocab`）不同；“在伙伴馆
+使用”在不同词表里含义不同（有的只许当面读档，有的还包含把获准副本交给指定客户）。
+
+每个分馆的**可承认用途**都由真实开机状态（`last_boot` 的代次、是否在运行）和现行
+词表推出，而不是凭单据自述。核心子命令：
+
+```bash
+# 甲、乙不下单先查路径的可委托范围（不建单、不留订单）
+python3 -m museum_update --state-dir /tmp/lab transit-scope --route 甲,乙,丙
+
+# 发布各馆词表与验证密钥登记簿，供相邻机构离线核验
+python3 -m museum_update --state-dir /tmp/lab transit-registry --out registry.json
+
+# 按真实开机状态签出权限承认件，并用导出登记簿独立核验
+python3 -m museum_update --state-dir /tmp/lab transit-recognize \
+  --request REQ-1 --purpose hand-approved-copy --out rec.json
+python3 -m museum_update --state-dir /tmp/lab transit-verify rec.json --registry registry.json
+```
+
+**共同票（离线中转）**：三馆可提前各核签一张最窄共同票，冻结一个明确可在丙交付的
+用途，供中转现场无人时离线读。票面记录签票时的路径范围摘要；任一馆词表变更（epoch
+上升）或代次回退后，丙重核时版本条件即不成立，原交付权不能沿用。当日补进新用途
+必须重新取得三方共同签票（`transit-add-purpose`，缺一签即拒）。
+
+**逐段声明（在线）**：每一段按现行词表核明并转出受限声明（`transit-leg-declare`），
+中站离线时不能临时出该段声明；丙核完真实链才交（`transit-deliver --via leg-declarations`）。
+旧声明若基于已变化的词表/代次，不能沿用。
+
+**最后一站交付**：丙持有唯一有声副本（托管，多份请求只有一份物理件）。交付前重核：
+用途在当前路径交集、每段仍能承认、共同票版本条件成立（或各段声明仍现行）、且交获准
+副本还须**有效客户委托**。任一条不成立即出**拒领回单**，并逐项列出哪一段未成立。
+
+```bash
+# 出件或拒领回单（exit 0 交付成功；exit 2 拒领）
+python3 -m museum_update --state-dir /tmp/lab transit-deliver \
+  --delivery DL-1 --request REQ-1 --purpose hand-approved-copy \
+  --via joint-ticket --ticket JT-1 --ticket-version <V> \
+  --customer CUST-1 --copy-serial AUDIO-1
+
+# 导出已签件与最终交付的独立审计记录（可回查转出范围及哪一段未成立）
+python3 -m museum_update --state-dir /tmp/lab transit-audit --out audit.md
+```
+
+**一份副本、两份服务、同一组往返消息与回退**：`transit-contest` 由固定优先级裁决——
+及时到达的确认证据或已签出事实优先于仍在途的确认；在途确认冻结待核（尚不可兑现）；
+因回退而失效的许可不可兑现（`transit-classify` 按真实最低代次辨别）；无论两边谁重开，
+同一件都只能交出一次；有明确无争议的现场播放单必须能兑现（副本已交他方时按现场播放
+结算，不静默丢弃）。
+
+```bash
+python3 -m museum_update --state-dir /tmp/lab transit-contest --copy AUDIO-ONLY-1 \
+  --claim 乙-承诺:copy-handover:pending:1 \
+  --claim 丙-来客:on-site-play:pending:0 --onsite 丙-来客
+```
+
+完整实跑记录见 [`records/transit-demo.md`](records/transit-demo.md)，签名件、登记簿与
+审计在 `records/artifacts/transit/`。
+
 ## 掉电恢复
 
 状态在每个关键阶段后原子写入：

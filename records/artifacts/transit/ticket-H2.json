@@ -1,0 +1,39 @@
+{
+  "created_at": "2026-11-29T19:18:25+00:00",
+  "delegable_scope_at_signing": [
+    "hand-approved-copy",
+    "read-in-person"
+  ],
+  "frozen": true,
+  "leg_machines": [
+    "M1",
+    "M2",
+    "M3"
+  ],
+  "purpose": "hand-approved-copy",
+  "purpose_label": "把获准副本交给指定客户",
+  "route": [
+    "甲",
+    "乙",
+    "丙"
+  ],
+  "schema": "museum-joint-ticket/v1",
+  "scope_digest_at_signing": "sha256:9c2d2412c5022288f4642e4ee128957afb7a9bd3ae21b35459c2cdfaa4381835",
+  "signatures": {
+    "M1": "996a5a649f14e9c805f04fb1f69628453e3a2da8e19a84d05ad919a7923d9855",
+    "M2": "606e066e3d8afdca650352860ecdbbd26c56c466b5fdbf6a82b3eef8a852c8bd",
+    "M3": "867c336736aac419e6732bce20a22b43961e7d1b1b2381bf2267ff8d5aeceee8"
+  },
+  "signed_versions": {
+    "M1": "JT-H2@V-094DB8",
+    "M2": "JT-H2@V-094DB8",
+    "M3": "JT-H2@V-094DB8"
+  },
+  "signers": [
+    "M1",
+    "M2",
+    "M3"
+  ],
+  "ticket_id": "JT-H2",
+  "version": "V-094DB8"
+}

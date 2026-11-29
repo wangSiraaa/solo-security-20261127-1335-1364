@@ -1,0 +1,174 @@
+{
+  "created_at": "2026-11-29T19:18:24+00:00",
+  "delegable_scope": [
+    "read-in-person"
+  ],
+  "kind": "recognition",
+  "path_scope": {
+    "delegable_labels": [
+      "当面读档"
+    ],
+    "delegable_scope": [
+      "read-in-person"
+    ],
+    "legs": [
+      {
+        "branch": "甲",
+        "generation": 6,
+        "machine": "M1",
+        "name": "甲馆",
+        "observation": "运行第 6 代，词表 old-read-only（epoch 0）",
+        "recognizable_labels": [
+          "当面读档"
+        ],
+        "recognizable_uses": [
+          "read-in-person"
+        ],
+        "role": "出借馆",
+        "running": true,
+        "vocabulary": "old-read-only",
+        "vocabulary_epoch": 0
+      },
+      {
+        "branch": "乙",
+        "generation": 5,
+        "machine": "M2",
+        "name": "乙馆",
+        "observation": "运行第 5 代，词表 old-read-hand（epoch 0）",
+        "recognizable_labels": [
+          "把获准副本交给指定客户",
+          "当面读档"
+        ],
+        "recognizable_uses": [
+          "hand-approved-copy",
+          "read-in-person"
+        ],
+        "role": "中转馆",
+        "running": true,
+        "vocabulary": "old-read-hand",
+        "vocabulary_epoch": 0
+      },
+      {
+        "branch": "丙",
+        "generation": 5,
+        "machine": "M3",
+        "name": "丙馆",
+        "observation": "运行第 5 代，词表 new-read-play（epoch 0）",
+        "recognizable_labels": [
+          "现场播放",
+          "当面读档"
+        ],
+        "recognizable_uses": [
+          "play-on-site",
+          "read-in-person"
+        ],
+        "role": "最后一站",
+        "running": true,
+        "vocabulary": "new-read-play",
+        "vocabulary_epoch": 0
+      }
+    ],
+    "note": "不建单、不留订单；仅报告各段可承认用途和路径可委托的交集。",
+    "order": [
+      "甲",
+      "乙",
+      "丙"
+    ],
+    "per_leg_union": [
+      "hand-approved-copy",
+      "play-on-site",
+      "read-in-person"
+    ],
+    "schema": "museum-path-scope/v1",
+    "scope_digest": "sha256:9fcd41621ef4d833b5cf41b93a1019aca8fa84f33119466bae1e7482244262d6"
+  },
+  "purpose": "hand-approved-copy",
+  "purpose_label": "把获准副本交给指定客户",
+  "purpose_supported": false,
+  "recognitions": [
+    {
+      "entries": [
+        {
+          "branch": "甲",
+          "generation": 6,
+          "leg_index": 0,
+          "machine": "M1",
+          "recognized_labels": [
+            "当面读档"
+          ],
+          "recognized_purpose": false,
+          "recognized_uses": [
+            "read-in-person"
+          ],
+          "running": true,
+          "vocabulary": "old-read-only",
+          "vocabulary_epoch": 0
+        }
+      ],
+      "kind": "leg-recognition",
+      "signature": "1f853368127b835231cfbf7911031b773e196a8f2d31a5a8800224aadb0ba117",
+      "signer": "M1"
+    },
+    {
+      "entries": [
+        {
+          "branch": "乙",
+          "generation": 5,
+          "leg_index": 1,
+          "machine": "M2",
+          "recognized_labels": [
+            "把获准副本交给指定客户",
+            "当面读档"
+          ],
+          "recognized_purpose": true,
+          "recognized_uses": [
+            "hand-approved-copy",
+            "read-in-person"
+          ],
+          "running": true,
+          "vocabulary": "old-read-hand",
+          "vocabulary_epoch": 0
+        }
+      ],
+      "kind": "leg-recognition",
+      "signature": "2cef95b8dd08de302725c5b5badb8c3d8a345ab992773bd0f6f76bd00896524d",
+      "signer": "M2"
+    },
+    {
+      "entries": [
+        {
+          "branch": "丙",
+          "generation": 5,
+          "leg_index": 2,
+          "machine": "M3",
+          "recognized_labels": [
+            "现场播放",
+            "当面读档"
+          ],
+          "recognized_purpose": false,
+          "recognized_uses": [
+            "play-on-site",
+            "read-in-person"
+          ],
+          "running": true,
+          "vocabulary": "new-read-play",
+          "vocabulary_epoch": 0
+        }
+      ],
+      "kind": "leg-recognition",
+      "signature": "dd9b4053e4d12d5e740304ac123d8e5ceffd8170c248f96c7283cdc3bfd918b8",
+      "signer": "M3"
+    }
+  ],
+  "refusal_reason": "",
+  "request_id": "REQ-HAND",
+  "route": [
+    "甲",
+    "乙",
+    "丙"
+  ],
+  "schema": "museum-rights-recognition/v1",
+  "scope_digest": "sha256:9fcd41621ef4d833b5cf41b93a1019aca8fa84f33119466bae1e7482244262d6",
+  "signature": "d06fa0e234bdbb5ebd1277b96bc74e8aa26dc289cbdc44a5bedcca772146484e",
+  "signer": "M3"
+}

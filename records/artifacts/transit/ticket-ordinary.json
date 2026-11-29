@@ -1,0 +1,39 @@
+{
+  "created_at": "2026-11-29T19:18:24+00:00",
+  "delegable_scope_at_signing": [
+    "hand-approved-copy",
+    "read-in-person"
+  ],
+  "frozen": true,
+  "leg_machines": [
+    "M1",
+    "M2",
+    "M3"
+  ],
+  "purpose": "read-in-person",
+  "purpose_label": "当面读档",
+  "route": [
+    "甲",
+    "乙",
+    "丙"
+  ],
+  "schema": "museum-joint-ticket/v1",
+  "scope_digest_at_signing": "sha256:7caa269875f1a9baabbbb04adcfaf3af49736a08b2cf7cb29650be985283ff5b",
+  "signatures": {
+    "M1": "838b4002fe088f09a0fce950eb550a9344995c8c1d3ba0a6c927be6da98a1a3b",
+    "M2": "7434978b286a1238a8d9c688318162257574c8e1c17e3f6ec33df04a1a07b302",
+    "M3": "001014b90faa75c58cf78435ca7c9fb6d7a921d9f493cfe65643ada32a157e0e"
+  },
+  "signed_versions": {
+    "M1": "JT-ORD@V-484923",
+    "M2": "JT-ORD@V-484923",
+    "M3": "JT-ORD@V-484923"
+  },
+  "signers": [
+    "M1",
+    "M2",
+    "M3"
+  ],
+  "ticket_id": "JT-ORD",
+  "version": "V-484923"
+}
