@@ -262,3 +262,73 @@ python3 scripts/build_package.py
 这里的 HMAC、设备密钥和“自检”都是本地模拟，用来把状态机和审计记录做完整；
 它不是真实安全启动、TPM 或硬件 A/B 实现。真实系统还需要硬件信任根、
 签名链、防回滚计数器和经过认证的自检结果。
+
+## 读档票出票、取件见证与断电接班
+
+`tickets.py` 在同一台窗口机器和同一套持久存储之上，建模现场操作入口的
+读档业务。它把两个决定严格分开：
+
+1. **纸是否已经印到纸上、是否被取走**——由打印记录和取件证据回答；
+2. **能不能再给一张可用票**——由接班台核销记录、实物和持卡人资格决定，
+   与打印事实互不替代。
+
+### 两种接班设计（订单开立时二选一，之后不可改）
+
+| 设计 | `policy` | 谁能办 | 留下的证据 | 遗失原纸 |
+| --- | --- | --- | --- | --- |
+| 不记名可转让实物票 | `bearer` | 任何持有原纸秘+自持见证的实际持有人 | 取走时生成**不含姓名**的自持交付见证；持久状态只存见证秘密摘要 | 不能凭熟悉内容/纸号后几位/空口恢复 |
+| 实名受托票 | `custodian` | 权利人本人，经独立受托柜查证 | 实名受领凭据封存进**独立受托柜**，订单侧只留封号与查证结论 | 凭受托凭据+核销台确认补**不新增兑付权**的历史存根 |
+
+关键不变量：
+
+- 不记名票开立时拒绝留姓名，事后无法按实名反查；受托票的姓名只存在
+  `custodian_cabinet`，任何订单查询入口都不回显姓名（`holder_name_visible=false`）。
+- 历史存根 `grants_redemption` 恒为 `false`，出多少份都不会变成第二张可用票。
+- 换号先**作废旧号并落盘**再生成新号；掉电落在两者之间时，重开只续做、
+  不补票，任何时刻不存在两张有效票。新号继承旧号核销状态，已核销不复活。
+- 核销/取消消息只追加、幂等，迟到或重放都不改写“先前到底交过哪张纸”。
+- 纸号后几位、相同公开文字、空口声明（`content_only/suffix_only/verbal`）
+  在统一判定里一律不构成持有者身份；相同内容的另一件不能证明某单曾亲取。
+
+### 命令一览
+
+```bash
+# 开立（bearer 不得给 --holder；custodian 必须给 --holder --custodian-consent）
+python3 -m museum_update --state-dir <dir> ticket-open M2 \
+  --archive-ref ARC-1 --content-digest sha256:... --policy bearer --order-id RA-1
+
+# 现役槽打印（可注入打印后掉电）；打印确认缺失不等于取走
+python3 -m museum_update --state-dir <dir> ticket-print RA-1 [--power-loss-after printed]
+
+# 取件见证：--taken 取走；--witness-unknown 把原交认定改为 unknown
+python3 -m museum_update --state-dir <dir> ticket-pickup RA-1 --taken --json
+
+# 单点修改：只改取件见证，或只改受托留档范围
+python3 -m museum_update --state-dir <dir> ticket-amend RA-1 --to-unknown
+python3 -m museum_update --state-dir <dir> ticket-amend RA-1 --restore --taken
+python3 -m museum_update --state-dir <dir> ticket-amend RA-1 --no-consent
+
+# 下班换槽生成接手材料；重新上电接续（含中断换号）
+python3 -m museum_update --state-dir <dir> ticket-handover M2
+python3 -m museum_update --state-dir <dir> ticket-resume
+
+# 核销/取消消息（迟到、重放幂等）
+python3 -m museum_update --state-dir <dir> ticket-redeem T-00001 --result redeemed --source window-7
+
+# 接班台办理：历史存根 / 有条件换号；证据用 --claim-file JSON 或参数给出
+python3 -m museum_update --state-dir <dir> ticket-stub     RA-1 --claim-file claim.json
+python3 -m museum_update --state-dir <dir> ticket-exchange RA-1 --claim-file claim.json \
+  [--power-loss-after voided]
+
+# 查询：凭单号辨别原交、核销状态、实际新号；持卡者可办项；窗口能否再出内容
+python3 -m museum_update --state-dir <dir> ticket-query   RA-1 --json
+python3 -m museum_update --state-dir <dir> ticket-outlook RA-1 --claim-file claim.json
+python3 -m museum_update --state-dir <dir> ticket-release RA-1 --claim-file claim.json
+```
+
+完整场景（甲/乙两单重放、同内容冒领、迟到消息前后各一次、作废与新号之间
+掉电、真实安装打印路径、见证与受托范围单点修改）由
+[`scripts/ticket_handover_demo.py`](scripts/ticket_handover_demo.py) 实际执行，
+事实性记录在 [`records/ticket-handover-demo.md`](records/ticket-handover-demo.md)，
+对应单元测试在 `tests/test_tickets.py`。
+
