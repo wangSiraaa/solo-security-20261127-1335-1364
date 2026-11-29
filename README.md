@@ -11,7 +11,7 @@
 
 ```bash
 python3 demo.py          # 逐条演示下面每个场景
-python3 -m tests.run_tests   # 35 项自检（无 pytest 也可运行）
+python3 -m tests.run_tests   # 58 项自检（无 pytest 也可运行）
 ```
 
 ## 总体结构
@@ -25,6 +25,9 @@ probestation/
   plan.py       两路询问：预编并行计划 preplan / 在场点名器 rollcall
   calibrate.py  每支自己的分段标定曲线 + 读数单（未定名槽只留原始读数）
   scenarios.py  各演练场景的装配与“答案单”
+  levels.py     共架偏差（同零点差）与配货许可台账 / 封料 / 回执
+  dispatch.py   从签验读数+槽位归属+现用曲线追出每件所用基准架，核定量差条件
+  permit_scenarios.py 共架/独立、端到端追架交割、两对任选、新名册、三种拒绝
 tests/          自检
 demo.py         端到端演示
 ```
@@ -117,3 +120,31 @@ P-D4 10101   P-E5 11010   P-F6 11111
 - 承诺仅在“每槽整轮至多缺 1 格”内成立；越界时输出可查歧义而非猜测，且
   **任何已写出的名字在穷举 720 种插入下都正确**（`test_beyond_guarantee_never_wrong_on_exhaustive_scan`）。
 - 这是演练模拟：密钥、随机数与设备均为虚构，不作真实安全用途。
+
+## 共架偏差 与 配货许可（`levels.py` / `dispatch.py`）
+
+“同一次偏差，两根量杆”：同一基准架取到的两件共用同一个未知零点差 d，
+`(b+d)−(a+d)=b−a` 与 d 无关，所以**共架时两件量差恒等于标称差**；两份读数
+都可信 **不** 等于两个误差各取自己的最坏值。独立架各有自己的零点，换了架
+就不能再把偏差当成同一个。
+
+小整数答案单（`shared_vs_separate_demo`）：甲=8、乙=9、偏差各 ∈{−1,0,1}。
+共架所有量差 = `[1,1,1]`（恒为 1）；独立时各取最坏可达 **3**，故 1 以内的
+普通授权只能放行共架这一对。`levels.calibrate_shared` 把这条写成可复核结论。
+
+**检测间追架**（`dispatch.trace_racks`）：从 `签验读数 + 槽位归属 + 现用曲线`
+追出每件实际用到的基准架。量差成立三条件缺一不可：
+认得回（槽已唯一命名）、签验真（本场 nonce 的架读数）、确系共架（同 rack）。
+`assess_pair` 只在三条件都满足时给出可保证的实测差；跨架/认不回一律无保证。
+
+**配货台账**（`levels.PermitBook`）与两路维护：
+
+- `register_table`：检测间逐对核出差值保证，再用**一次复核原子覆盖全部许可
+  组合**（“消耗当班第二次复核覆盖每个许可组合”）。
+- `register_compound`：一次复核后把“共用偏差范围 + 各组合差量 + 授权”封给
+  柜内隔离核定程序 `CompoundLoans`；它按**所选组合**重建保证，且拒绝查询
+  未批准组合、拒绝倒推个件值。检测间离线后订货人可直到领取时再选一对
+  （`two_legal_pairs_choose_at_pickup`）。
+- 柜员只能用台账里的组合、在**真实存货**里做消耗式交割（`validate_issue`），
+  并留一张独立核对过的回执（`verify_receipt`）。乙先发给另一张柜面单后，旧
+  检测材料仍真，本单仍因 serial/存货而拒（`held_piece_rejected`）。

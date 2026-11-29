@@ -121,6 +121,57 @@ def main() -> None:
     for t in res.turns:
         print(f"    第{t.beat}拍 点名 {', '.join(t.call)} -> 歧义槽 {sorted(t.recon.ambiguous)}")
 
+    hr("7. 同一次偏差，两根量杆：共架恒为 1；独立架同样的单件区间可差 3")
+    from probestation.permit_scenarios import (
+        shared_vs_separate_demo,
+        end_to_end_rack_world,
+        two_legal_pairs_choose_at_pickup,
+        new_roster_reaches_pickup,
+        cross_rack_rejected,
+        held_piece_rejected,
+        unnamed_rejected,
+    )
+
+    d = shared_vs_separate_demo()
+    print("  甲=8 乙=9，偏差各 ∈ {-1,0,1}：")
+    print(f"    共架：所有量差 = {d['shared']['shared_diffs']}（恒为 1，零点相消）")
+    print(f"    独立：两误差各取最坏时可达 {d['independent_worst']}（>1，1 以内授权不能放行）")
+    print(f"    授权内可交共架这对 = {d['shared']['shared_authorized']}；"
+          f"独立仍可交 = {d['independent_authorized_within_1']}")
+
+    hr("8. 检测间追架 → 核差 → 登记 → 交割（共架 R-1，差 1）")
+    e2e = end_to_end_rack_world()
+    ans = e2e.answer()
+    print("  认证归属:", ans["fixed"])
+    print("  追到的架:", {p: t["rack"] for p, t in ans["traced"].items()})
+    print("  甲/乙 量差判定:", ans["verdict_ab"])
+    print("  许可组合:", ans["allowed"])
+    print("  回执:", ans["receipt"]["serial"], "独立核对 ok =", ans["receipt"]["recheck"]["ok"])
+
+    hr("9. 拒绝：跨架 / 已领走 / 认不回")
+    cr = cross_rack_rejected()
+    print("  跨架 Q-A(Q-A在R-1)/Q-C(R-2):", cr["reason_at_register"])
+    hp = held_piece_rejected()
+    print("  乙已发给另一柜面单：旧材料仍许可 =", hp["still_permitted"],
+          "，仍给界 =", hp["still_bound"], "，本单拒绝 =", hp["rejected"])
+    un = unnamed_rejected()
+    print("  认不回：完成 =", un["complete"], " 未命名槽 =", un["unnamed_slots"],
+          "；登记拒绝 =", un["reason_at_register"])
+
+    hr("10. 同一轮两对合法组合；检测间已离线，领取时再选")
+    two = two_legal_pairs_choose_at_pickup()
+    ta = two.answer()
+    print("  台账许可:", ta["allowed"], "；检测间离线 =", ta["inspector_offline"])
+    for k, rec in ta["reconstruct_at_pickup"].items():
+        print(f"    选定 {k}: 共享范围={rec['bounds']} 差={rec['gap']} 授权={rec['authorized']}")
+
+    hr("11. 新录一组设备/试件也走到领件")
+    nr = new_roster_reaches_pickup()
+    print("  归属:", nr["fixed"])
+    print("  追架:", {p: t["rack"] for p, t in nr["traced"].items()})
+    print("  回执:", nr["receipt"]["serial"], nr["receipt"]["pair"],
+          "ok =", nr["receipt"]["recheck"]["ok"])
+
     print("\n完成。")
 
 

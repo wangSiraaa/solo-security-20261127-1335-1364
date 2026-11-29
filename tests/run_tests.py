@@ -12,11 +12,16 @@ import traceback
 
 
 def main() -> int:
-    from tests import test_suite
+    from tests import test_permit, test_suite
 
     tests = [
         (name, fn)
         for name, fn in sorted(vars(test_suite).items())
+        if name.startswith("test_") and callable(fn)
+    ]
+    tests += [
+        (name, fn)
+        for name, fn in sorted(vars(test_permit).items())
         if name.startswith("test_") and callable(fn)
     ]
     failures = []
