@@ -51,6 +51,18 @@ class ItemExhausted(InvalidProof):
     pass
 
 
+class AppealError(ExamError):
+    """A re-evaluation / appeal request is invalid or out of order."""
+
+
+class InvalidReceipt(InvalidProof):
+    """The anonymous submission receipt does not verify for this exam / room."""
+
+
+class DuplicateSubmission(AppealError):
+    """A candidate already confirmed one formal submission for this session."""
+
+
 # --------------------------------------------------------------------------- #
 # Enumerations
 # --------------------------------------------------------------------------- #
@@ -387,4 +399,301 @@ class StepResult:
             "reason": self.reason,
             "status": self.status.value,
             "packet": self.packet.to_dict() if self.packet else None,
+        }
+
+
+# --------------------------------------------------------------------------- #
+# Submission / grading / appeal
+# --------------------------------------------------------------------------- #
+# How an answer version is identified.  A version id is a content digest of the
+# *normalised* answer text: two drafts with the same length and the same
+# (anonymous) question number but different wording receive different ids, so
+# a score can never silently land on the wrong draft.
+AnswerVersionId = str
+
+
+@dataclass(frozen=True)
+class Receipt:
+    """A candidate's anonymous whole-session submission receipt.
+
+    It carries only an opaque per-session id and a tamper-evident signature:
+    no name, no alias, no answer text, no per-question pointer.  The candidate
+    keeps this to make one targeted appeal after leaving.
+    """
+
+    exam: str
+    room: str
+    receipt_id: str
+    signature: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "exam": self.exam,
+            "room": self.room,
+            "receipt_id": self.receipt_id,
+            "signature": self.signature,
+        }
+
+
+@dataclass(frozen=True)
+class FormalAnswer:
+    """One question's formally submitted answer, with a content-addressed
+    version id and the number of the question it belongs to."""
+
+    question: int
+    version: AnswerVersionId
+    text: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "question": self.question,
+            "version": self.version,
+            "text": self.text,
+        }
+
+
+@dataclass(frozen=True)
+class Submission:
+    """The single, immutable formal submission record for a session.
+
+    Created once at 正式交卷; it is never re-created by a review.  Any later
+    draft edits live elsewhere and cannot become a second submission.
+    """
+
+    receipt: Receipt
+    edition: int
+    answers: tuple[FormalAnswer, ...]       # formally submitted versions only
+
+    def answer(self, qid: int) -> FormalAnswer:
+        for a in self.answers:
+            if a.question == qid:
+                return a
+        raise AppealError(f"正式交卷中没有第 {qid} 题")
+
+    def to_dict(self, *, reveal_question: int | None = None) -> dict[str, Any]:
+        """Serialise.  With ``reveal_question`` set, only that question's
+        answer text is shown; all other questions expose just their number and
+        version id (never their text)."""
+        out_answers = []
+        for a in self.answers:
+            if reveal_question is None:
+                out_answers.append({"question": a.question, "version": a.version})
+            elif a.question == reveal_question:
+                out_answers.append(a.to_dict())
+            else:
+                out_answers.append({"question": a.question, "version": a.version})
+        return {
+            "receipt_id": self.receipt.receipt_id,
+            "exam": self.receipt.exam,
+            "room": self.receipt.room,
+            "edition": self.edition,
+            "answers": out_answers,
+        }
+
+
+@dataclass(frozen=True)
+class GradeEntry:
+    """A grader's independent per-question score, bound to the exact answer
+    *version* that was scored (not merely the question number).
+
+    ``scored_text`` is the text the grader actually scored.  It is kept so the
+    arbiter can show the exact answer a score was bound to when that version
+    turns out to be a stale draft rather than the formal answer.
+    """
+
+    question: int
+    version: AnswerVersionId
+    score: int
+    graded_by: str
+    scored_text: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "question": self.question,
+            "version": self.version,
+            "score": self.score,
+            "graded_by": self.graded_by,
+            "scored_text": self.scored_text,
+        }
+
+
+@dataclass(frozen=True)
+class ScoreRecord:
+    """The effective score for one question and the version it applies to.
+
+    Each accepted appeal appends a new ``generation``; the transcript shows
+    "before vs after" without inventing a second submission.  ``scored_text``
+    holds the text of the version the score was bound to, so a stale-draft
+    score can be displayed even after the effective record is corrected.
+    """
+
+    question: int
+    version: AnswerVersionId
+    score: int
+    generation: int
+    source: str                  # "initial" | "appeal"
+    scored_text: str = ""
+    note: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "question": self.question,
+            "version": self.version,
+            "score": self.score,
+            "generation": self.generation,
+            "source": self.source,
+            "scored_text": self.scored_text,
+            "note": self.note,
+        }
+
+
+@dataclass(frozen=True)
+class SealedSlot:
+    """One question's sealed answer as held by the custodian desk.
+
+    The exam room (and the candidate) never holds this; only the custodian can
+    open one slot for one accepted appeal, and only after the review is
+    admitted.  Opening reveals the exact sealed version plus the question text
+    as it stood at seal time.
+    """
+
+    question: int
+    version: AnswerVersionId
+    sealed_text: str
+    question_text: str
+    question_version: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "question": self.question,
+            "version": self.version,
+            "question_text": self.question_text,
+            "question_version": self.question_version,
+            # sealed answer text is only surfaced through the arbitrated packet
+        }
+
+
+@dataclass(frozen=True)
+class AppealRequest:
+    """What a candidate may submit from the ordinary entrance.
+
+    Only the anonymous receipt plus the single question being appealed.  No
+    name, no alias, no other questions, no draft text.
+    """
+
+    receipt: Receipt
+    question: int
+    grounds: str = ""
+
+
+@dataclass(frozen=True)
+class AnswerView:
+    """A single answer version together with its text.
+
+    Versions are content-addressed, so two answers are the *same* version only
+    when their normalised text is identical — never merely because their
+    lengths or question numbers match.
+    """
+
+    question: int
+    version: AnswerVersionId
+    text: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "question": self.question,
+            "version": self.version,
+            "text": self.text,
+        }
+
+
+@dataclass(frozen=True)
+class ArbitrationPacket:
+    """Exactly what the arbitration desk is allowed to see for one appeal.
+
+    It contains, and only contains, the disputed question:
+
+    * the question's original text and version as published;
+    * ``scored`` — the exact answer version the effective score was bound to
+      (this is what lets the arbiter tell "分数打在旧稿" from "原分数确认无误"
+      even when the two drafts have equal length and the same anonymous
+      question number: the content-addressed versions differ);
+    * ``formal`` — the sealed formal answer version for that same question, as
+      opened once from the custodian.
+
+    It deliberately omits the candidate's name, the arrangement, every
+    un-appealed question's answer, and any edit that is still a draft.
+    """
+
+    examination: str
+    room: str
+    question: int
+    question_text: str
+    question_version: int
+    scored: AnswerView
+    formal: AnswerView
+    score_record: ScoreRecord
+    admitted: bool
+    reason: str = ""
+
+    @property
+    def scored_is_stale(self) -> bool:
+        return self.scored.version != self.formal.version
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "exam": self.examination,
+            "room": self.room,
+            "question": self.question,
+            "question_text": self.question_text,
+            "question_version": self.question_version,
+            "scored": self.scored.to_dict(),
+            "formal": self.formal.to_dict(),
+            "score_record": self.score_record.to_dict(),
+            "scored_is_stale": self.scored_is_stale,
+            "admitted": self.admitted,
+            "reason": self.reason,
+        }
+
+
+@dataclass(frozen=True)
+class AppealOutcome:
+    """Result of processing an appeal, including whether the score moved.
+
+    ``kind`` distinguishes the cases the task requires us to tell apart:
+
+    * ``score_was_on_old_draft``  — the effective grade pointed at a *stale*
+      version; the formal version exists and the rule gives a new score, so the
+      transcript is corrected once.
+    * ``original_score_confirmed`` — the grade already bound the correct formal
+      version, or the rule yields the same score; nothing is added.
+
+    Note that when the effective record has *already* been corrected onto the
+    formal version, a repeat appeal is ``original_score_confirmed`` and never
+    adds the increment a second time.
+    """
+
+    kind: str
+    question: int
+    old_score: int
+    new_score: int
+    old_version: AnswerVersionId
+    formal_version: AnswerVersionId
+    admitted: bool
+    changed: bool
+    generation: int
+    note: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "kind": self.kind,
+            "question": self.question,
+            "old_score": self.old_score,
+            "new_score": self.new_score,
+            "old_version": self.old_version,
+            "formal_version": self.formal_version,
+            "admitted": self.admitted,
+            "changed": self.changed,
+            "generation": self.generation,
+            "note": self.note,
         }

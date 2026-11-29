@@ -39,6 +39,20 @@ def anchor_payload(exam: str, room: str, alias: str) -> dict[str, Any]:
     return {"kind": "session_anchor", "exam": exam, "room": room, "alias": alias}
 
 
+def receipt_payload(exam: str, room: str, receipt_id: str) -> dict[str, Any]:
+    """Canonical payload for an anonymous submission receipt.
+
+    It deliberately carries no alias: the receipt is an opaque per-session
+    token that the candidate keeps after leaving.
+    """
+    return {
+        "kind": "submission_receipt",
+        "exam": exam,
+        "room": room,
+        "receipt_id": receipt_id,
+    }
+
+
 def claim_payload(
     exam: str, room: str, alias: str, right: str, reader: str, item: str
 ) -> dict[str, Any]:

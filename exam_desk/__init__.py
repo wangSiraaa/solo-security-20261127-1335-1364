@@ -6,8 +6,20 @@ Public surface:
   ``SingleUseIssuer``) and ``build_issuer``;
 * packet generation (``PacketGenerator``);
 * the on-site ``Desk``;
+* the receipt / local re-evaluation layer (``ExamRoom``, ``CustodianDesk``,
+  ``GradingDesk``, ``ArbitrationDesk``, ``ExamVenue``);
 * the loader helpers.
 """
+from .appeal import (
+    ArbitrationDesk,
+    CustodianDesk,
+    DraftBook,
+    ExamRoom,
+    ExamVenue,
+    GradingDesk,
+    OrdinaryEntrance,
+    version_id,
+)
 from .issuers import (
     SessionAnchorIssuer,
     SingleUseIssuer,
@@ -27,12 +39,21 @@ from .loader import (
 )
 from .model import (
     ArrangementRequest,
+    AnswerView,
+    AppealError,
+    AppealOutcome,
+    AppealRequest,
+    ArbitrationPacket,
     CapabilityNotOffered,
     CourseCard,
+    DuplicateSubmission,
     ExamError,
     ExamProof,
+    FormalAnswer,
     Fragment,
+    GradeEntry,
     InvalidProof,
+    InvalidReceipt,
     IssuerKind,
     ItemExhausted,
     Packet,
@@ -41,14 +62,18 @@ from .model import (
     Presenter,
     ProofTypeMismatch,
     Question,
+    Receipt,
     ReaderMismatch,
     Right,
     RIGHT_ORDER,
     RightProof,
+    ScoreRecord,
+    SealedSlot,
     SessionIssuanceRequest,
     SessionStatus,
     SingleUseIssuanceRequest,
     StepResult,
+    Submission,
     VerifyOutcome,
     WrongAlias,
     WrongExam,
@@ -77,6 +102,15 @@ __all__ = [
     "assert_no_pii",
     "PrivacyViolation",
     "DEFAULT_ROOT",
+    # appeal layer
+    "ExamRoom",
+    "ExamVenue",
+    "CustodianDesk",
+    "GradingDesk",
+    "ArbitrationDesk",
+    "DraftBook",
+    "OrdinaryEntrance",
+    "version_id",
     # model
     "ArrangementRequest",
     "ExamProof",
@@ -98,6 +132,17 @@ __all__ = [
     "RIGHT_ORDER",
     "canon",
     "coerce_right",
+    # submission / appeal model
+    "Receipt",
+    "Submission",
+    "FormalAnswer",
+    "AnswerView",
+    "GradeEntry",
+    "ScoreRecord",
+    "SealedSlot",
+    "AppealRequest",
+    "ArbitrationPacket",
+    "AppealOutcome",
     # errors
     "ExamError",
     "InvalidProof",
@@ -108,4 +153,7 @@ __all__ = [
     "CapabilityNotOffered",
     "ReaderMismatch",
     "ItemExhausted",
+    "AppealError",
+    "InvalidReceipt",
+    "DuplicateSubmission",
 ]

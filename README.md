@@ -115,7 +115,70 @@ publisher 独立持有：**原卷**、**机型每页可显示字符数**、**用
 
 ---
 
-## 五、要求 → 实现 / 测试对照
+## 五、交卷收据与局部复评（anonymous receipt + single-question appeal）
+
+在既有「本场资格核验 + 终端按宽度显示」之上，新增两个边界：
+
+### 一次正式交卷、一张匿名总收据
+
+- 考生可在若干**草稿页**填写同一题的答案（`DraftBook.write` 逐页追加）。
+- **正式交卷**只发生一次（`ExamRoom.confirm_submission`）：取每题**最新**的草稿页作为正式作答。
+  同一场再交一次会抛 `DuplicateSubmission`——**不能制造第二份交卷**。
+- 考场返回一张**整场匿名总收据**（`Receipt`）：只有 `exam / room / receipt_id / signature`，
+  没有姓名、别名、逐题指针，也不含任何答案文本。考生离场只带这一张。
+- 本场资格仍走既有 `Desk.submit`：未核验不得正式交卷（`ExamVenue.confirm` 先核后交）。
+  同一终端**换页面宽度**用 `Desk.rerender(width=...)` 重排，**不重验凭据、不产生第二份交卷**。
+
+### 独立保管席按题封存（本题选用的方案）
+
+- 交卷时 `CustodianDesk` 为**每一题**封一格（`SealedSlot`：正式作答版本 + 封卷时题面文本/版本）。
+- 申诉受理后，保管席**只开被申诉的那一格**，并记录**取件时间**（`openings`）。
+  代价正是「复核依赖保管席，且它会看到取件时间」——与题干给出的取舍一致。
+
+### 阅卷席按「作答版本」记分
+
+- `GradingDesk` 独立记下逐题评分，**绑定到确切作答版本**（内容摘要 `version_id`），而不仅是题号。
+- 版本号是规范化文本的摘要：**字数相同、匿名题号相同但字不同**的两稿（如 `南桥` / `东桥` / `北桥`，
+  都 2 字、都在第 2 题）得到**不同版本号**，因此能区分「分数打在旧稿」与「原分数确认无误」。
+  纯空白差异不另立版本（`" 北桥 "` 与 `"北桥"` 同版本）。
+
+### 仲裁包只含争议题
+
+`ArbitrationDesk.admit` 产出的 `ArbitrationPacket` 精确包含：
+
+- 争议题的**原文 + 版本**（来自原卷，只查这一题）；
+- `scored`：评分实际绑定的**作答版本 + 文本**（可能是旧稿）；
+- `formal`：保管席开格得到的**正式作答版本 + 文本**；
+- 该题的**评分记录**。
+
+**不含**：考生姓名、辅助安排、未申诉题目的答案、仍属草稿的改动。
+`to_dict()` 里 `scored_is_stale` 直接给出「旧稿 / 一致」判定。
+
+### 改分回到同一成绩单一次，且不覆盖之后的复核
+
+`ArbitrationDesk.apply` 在**原成绩单**上追加一代（`ScoreRecord.generation`）：
+
+- 评分绑在旧稿 → `score_was_on_old_draft`，按正式作答改判，`generation+1`；
+- 评分已绑正式作答（或本次规则得同分）→ `original_score_confirmed`，**不重复加分**；
+- 若受理后已有**更晚的复核生效** → `superseded`，**不覆盖**（`GradingDesk.apply_appeal` 还要求
+  generation 严格 +1，拒绝跳代）。
+- 原始记录（第 1 代）作为历史保留，`GradingDesk.transcript` 给出**复评前后原记录与最终结果**，
+  且 `submission_count` 始终为 1——没有第二份交卷。
+
+### 演示
+
+```bash
+python3 -m exam_desk.demo_appeal          # 两题小考试完整走查
+python3 -m exam_desk.demo_appeal --json   # 机器可读
+```
+
+走查覆盖：草稿页 `南桥` + 正式稿 `北桥` → 阅卷误绑旧稿给 1 → 只申诉第 2 题并改判 2 →
+第 1 题正文不出现在仲裁包 → 只恢复真实交卷为 `南桥` 时旧分维持 → 恢复正式稿 `北桥` 且已按同版给 2 时
+再申诉只确认、不再加 1 → 原终端换宽度再交卷 → 成绩单展示复评前后。
+
+---
+
+## 六、要求 → 实现 / 测试对照
 
 | 题干要求 | 实现 | 测试 |
 |----------|------|------|
@@ -132,10 +195,18 @@ publisher 独立持有：**原卷**、**机型每页可显示字符数**、**用
 | 展示跳到第二题时设备所见 | `Packet.device_view/after_next` + demo | `test_device_view_on_jumping_to_second_question` |
 | 支持另加考试、设备和候选页 | `Publisher.add_paper`、`Desk.add_presenter`、`candidate_pages` | `TestExtensibility` |
 | 不要求生产两套证明 | 每份答题单只按所选产品兑现 | （设计层面） |
+| 一次正式交卷 + 匿名总收据 | `ExamRoom.confirm_submission`、`Receipt` | `TestReceiptAndSubmission` |
+| 考生离场只带收据、只申诉一题 | `OrdinaryEntrance.file`、`AppealRequest` | `test_appeal_request_has_no_identity_or_other_questions` |
+| 仲裁包只含争议题（无姓名/其他题/草稿） | `ArbitrationDesk.admit`、`ArbitrationPacket` | `TestArbitrationPacketScope` |
+| 保管席只开一格并记录取件时间 | `CustodianDesk.open_slot` / `openings` | `test_custodian_opens_exactly_one_slot` |
+| 区分「分数打在旧稿」与「确认无误」 | 内容摘要版本号 + `scored_is_stale` | `TestScoreCorrection`、`TestEqualLengthSameQuestionNumber` |
+| 改分一次、不造第二份、不覆盖后续复核 | `generation+1` 守卫、`superseded` | `test_later_review_not_overwritten_by_earlier_appeal` |
+| 原终端换宽度再交卷 | `Desk.rerender(width=...)` | `TestTerminalWidthIndependent` |
+| 成绩单展示复评前后原记录 | `GradingDesk.transcript` | `TestTranscriptView` |
 
 ---
 
-## 六、运行
+## 七、运行
 
 ```bash
 # 测试（标准库 unittest，无需第三方依赖）
@@ -149,6 +220,10 @@ python3 -m exam_desk.demo anchor
 
 # 机器可读
 python3 -m exam_desk.demo --json
+
+# 演示：交卷收据 + 局部复评（两题小考试）
+python3 -m exam_desk.demo_appeal
+python3 -m exam_desk.demo_appeal --json
 ```
 
 ### 跳到第二题时设备看到了什么（真实生成的答题包输出，截取自 demo）
@@ -170,21 +245,23 @@ python3 -m exam_desk.demo --json
 
 ---
 
-## 七、代码结构
+## 八、代码结构
 
 ```
 exam_desk/
-  model.py       数据模型（凭据 / 设备 / 试卷 / 答题包 / 请求契约）
+  model.py       数据模型（凭据 / 设备 / 试卷 / 答题包 / 收据 / 评分 / 申诉）
   signing.py     HMAC 演示签名（防篡改；非生产密码学）
   issuers.py     两个签发产品
   publisher.py   答题包生成器 + 多考试注册表（Publisher）
-  session.py     现场核验台（Desk）与场次（Session）
+  session.py     现场核验台（Desk）与场次（Session），含原终端换宽度的 rerender
+  appeal.py      交卷收据 / 保管席 / 阅卷席 / 仲裁席 / 普通入口
   loader.py      输入加载 + 隐私门禁
-  demo.py        走查脚本
-test_exam_desk.py 31 项端到端测试
+  demo.py        走查脚本（资格与答题包）
+  demo_appeal.py 走查脚本（收据 + 局部复评）
+test_exam_desk.py 56 项端到端测试
 ```
 
-## 八、说明与边界
+## 九、说明与边界
 
 - 签名使用演示 HMAC 密钥，仅用于本虚构样例的防篡改演示，**非生产密码学**。
 - 别名是**本场临时**的；模型与凭据都不含跨场持久身份。

@@ -12,7 +12,7 @@ pseudonymous aliases and local device ids only.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Iterable, Mapping
 
 from .issuers import _BaseIssuer
@@ -233,6 +233,7 @@ class Desk:
         session: Session,
         presenter_id: str,
         requested: Iterable[Right] | None = None,
+        width: int | None = None,
     ) -> Packet:
         """Re-render for a relocated device without re-verifying credentials.
 
@@ -240,9 +241,17 @@ class Desk:
         the *already-verified* arrangement, taking the device width as an
         independent value.  Changing only the machine (e.g. width) must not
         require re-presenting the credential.
+
+        ``width`` optionally overrides the same terminal's own width, so the
+        *original* device can be re-paginated at a different page width without
+        becoming a different device (and without re-verifying).
         """
         req = session.request
         presenter = self._presenter(presenter_id)
+        if width is not None:
+            if width <= 0:
+                raise ExamError("设备每页字符数必须为正")
+            presenter = replace(presenter, width=width)
         if requested is None:
             # Relocating: present what this new machine can actually render
             # among the rights already verified this session.

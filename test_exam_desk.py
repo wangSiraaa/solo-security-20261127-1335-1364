@@ -462,5 +462,381 @@ class TestPrivacyBoundary(unittest.TestCase):
         )
 
 
+# --------------------------------------------------------------------------- #
+# Submission receipt + single-question local re-evaluation
+# --------------------------------------------------------------------------- #
+Q1_TEXT = "第一题的正式作答"
+Q2_DRAFT = "南桥"
+Q2_FORMAL = "北桥"
+
+
+def _q2_rule(question, text):
+    if question == 2:
+        return 2 if text == Q2_FORMAL else 1
+    return 0
+
+
+class _Harness:
+    """Build a fully wired venue for the appeal tests."""
+
+    def __init__(self, *, formal_q2=Q2_FORMAL, prior_pages=(Q2_DRAFT,),
+                 rule=_q2_rule):
+        self.paper = load_paper()
+        presenters = load_presenters()
+        proofs = load_proofs()
+        self.desk, self.issuer, _, _ = build_desk(
+            E.IssuerKind.SINGLE_USE, proofs=proofs, presenters=presenters
+        )
+        self.custodian = E.CustodianDesk(clock=lambda: 0.0)
+        self.room = E.ExamRoom(self.paper, room="南一", custodian=self.custodian)
+        self.venue = E.ExamVenue(self.desk, self.room)
+        self.grading = E.GradingDesk()
+        self.arbiter = E.ArbitrationDesk(
+            self.room, self.custodian, self.grading, rule
+        )
+        self.entrance = E.OrdinaryEntrance()
+        self.req = _request()
+
+        self.session = self.venue.check_in(self.req)
+        drafts = E.DraftBook()
+        drafts.write(1, Q1_TEXT)
+        for page in prior_pages:
+            drafts.write(2, page)
+        drafts.write(2, formal_q2)
+        proof = _chit(self.issuer, E.Right.QUESTION_VIEW, "r1", "AQ")
+        self.receipt = self.venue.confirm(
+            self.session, drafts, presenter_id="r1",
+            requested=[E.Right.QUESTION_VIEW], proofs=[proof],
+        )
+        self.drafts = drafts
+
+    def score_q2(self, text, points):
+        self.grading.record(
+            receipt_id=self.receipt.receipt_id, question=2,
+            answer=E.AnswerView(2, E.version_id(text), text), score=points,
+        )
+
+    def appeal(self, q=2):
+        return self.entrance.file(self.receipt, q)
+
+
+class TestReceiptAndSubmission(unittest.TestCase):
+    """One immutable formal submission; anonymous whole-session receipt."""
+
+    def test_receipt_has_no_identity_or_per_question_pointer(self):
+        h = _Harness()
+        receipt = h.receipt
+        self.assertEqual(
+            set(receipt.to_dict()),
+            {"exam", "room", "receipt_id", "signature"},
+        )
+        blob = repr(receipt.to_dict())
+        self.assertNotIn("LN-4", blob)        # no alias
+        self.assertNotIn(Q1_TEXT, blob)       # no answer text
+        self.assertNotIn("question", blob)    # no per-question pointer
+
+    def test_single_submission_cannot_be_duplicated(self):
+        h = _Harness()
+        self.assertEqual(h.room.submission_count, 1)
+        with self.assertRaises(E.DuplicateSubmission):
+            h.room.confirm_submission(alias=h.req.alias, drafts=h.drafts)
+        self.assertEqual(h.room.submission_count, 1)
+
+    def test_formal_uses_latest_draft_page(self):
+        h = _Harness()
+        sub = h.room.submission_for(h.receipt.receipt_id)
+        self.assertEqual(sub.answer(2).text, Q2_FORMAL)
+        self.assertEqual(sub.answer(2).version, E.version_id(Q2_FORMAL))
+        # The earlier draft page is retained as history but is NOT formal.
+        self.assertEqual(
+            h.drafts.versions(2),
+            [E.version_id(Q2_DRAFT), E.version_id(Q2_FORMAL)],
+        )
+
+    def test_unconfirmed_session_cannot_submit(self):
+        # Qualification must pass before a receipt is minted.
+        paper = load_paper()
+        desk, issuer, _, _ = build_desk(E.IssuerKind.SINGLE_USE)
+        custodian = E.CustodianDesk()
+        room = E.ExamRoom(paper, "南一", custodian)
+        venue = E.ExamVenue(desk, room)
+        req = _request()
+        sess = venue.check_in(req)
+        bad = _chit(issuer, E.Right.QUESTION_VIEW, "r1", "AX")  # 上一场
+        drafts = E.DraftBook()
+        drafts.write(1, Q1_TEXT)
+        drafts.write(2, Q2_FORMAL)
+        with self.assertRaises(E.AppealError):
+            venue.confirm(sess, drafts, presenter_id="r1",
+                          requested=[E.Right.QUESTION_VIEW], proofs=[bad])
+        self.assertEqual(room.submission_count, 0)
+
+    def test_receipt_tamper_rejected(self):
+        h = _Harness()
+        forged = E.Receipt(
+            exam=h.receipt.exam, room=h.receipt.room,
+            receipt_id=h.receipt.receipt_id, signature="deadbeef",
+        )
+        with self.assertRaises(E.InvalidReceipt):
+            h.room.verify_receipt(forged)
+
+    def test_wrong_room_receipt_rejected(self):
+        h = _Harness()
+        wrong = E.Receipt(
+            exam=h.receipt.exam, room="北二",
+            receipt_id=h.receipt.receipt_id, signature=h.receipt.signature,
+        )
+        with self.assertRaises(E.InvalidReceipt):
+            h.room.verify_receipt(wrong)
+
+
+class TestTerminalWidthIndependent(unittest.TestCase):
+    """Same terminal, different page width; never a second submission."""
+
+    def test_same_terminal_new_width(self):
+        h = _Harness()
+        wide = h.venue.present(h.session, "r1")        # original width 4
+        narrow = h.venue.present(h.session, "r1", width=3)
+        self.assertEqual([p.text for p in wide.pages_for_question(2)], ["青松落雪"])
+        self.assertEqual([p.text for p in narrow.pages_for_question(2)], ["青松落", "雪"])
+        self.assertEqual(narrow.width, 3)
+        self.assertEqual(h.room.submission_count, 1)
+
+    def test_width_does_not_change_formal_answer(self):
+        h = _Harness()
+        before = h.room.submission_for(h.receipt.receipt_id)
+        h.venue.present(h.session, "r1", width=3)
+        after = h.room.submission_for(h.receipt.receipt_id)
+        self.assertEqual(before.answers, after.answers)
+
+
+class TestArbitrationPacketScope(unittest.TestCase):
+    """The arbiter receives only the disputed question, bound to exact
+    versions, and never other answers, drafts, name or arrangement."""
+
+    def test_packet_contains_only_disputed_question(self):
+        h = _Harness()
+        h.score_q2(Q2_DRAFT, 1)
+        packet, _ = h.arbiter.adjudicate(h.appeal(2))
+        blob = json_repr(packet.to_dict())
+        # Q2 material is present...
+        self.assertIn(Q2_FORMAL, blob)
+        self.assertIn(Q2_DRAFT, blob)
+        self.assertEqual(packet.question_text, h.paper.question(2).text)
+        self.assertEqual(packet.question_version, h.paper.edition)
+        # ...Q1 body, name/arrangement, and drafts are absent.
+        self.assertNotIn(Q1_TEXT, blob)
+        self.assertNotIn("LN-4", blob)
+        self.assertNotIn("question_view", blob)
+        self.assertNotIn("timer", blob)
+        self.assertEqual(packet.scored.version, E.version_id(Q2_DRAFT))
+        self.assertEqual(packet.formal.version, E.version_id(Q2_FORMAL))
+        self.assertTrue(packet.scored_is_stale)
+
+    def test_packet_exposes_exact_scored_answer_version(self):
+        h = _Harness()
+        # Bind the score to a *third* draft that is neither formal nor the
+        # "usual" old draft; the packet must show exactly that one.
+        third = "西桥"
+        h.score_q2(third, 1)
+        packet, _ = h.arbiter.adjudicate(h.appeal(2))
+        self.assertEqual(packet.scored.text, third)
+        self.assertEqual(packet.scored.version, E.version_id(third))
+        self.assertEqual(packet.formal.text, Q2_FORMAL)
+
+    def test_other_questions_answer_not_in_packet_when_appealing_q2(self):
+        h = _Harness()
+        h.score_q2(Q2_DRAFT, 1)
+        h.grading.record(
+            receipt_id=h.receipt.receipt_id, question=1,
+            answer=E.AnswerView(1, E.version_id(Q1_TEXT), Q1_TEXT), score=3,
+        )
+        packet, _ = h.arbiter.adjudicate(h.appeal(2))
+        captured = json_repr(packet.to_dict())
+        self.assertNotIn(Q1_TEXT, captured)
+        # Neither is a still-draft edit for Q2 (e.g. an unconfirmed page).
+        h.drafts.write(2, "草稿中的新改")   # a draft made after submission
+        packet2, _ = h.arbiter.adjudicate(h.appeal(2))
+        self.assertNotIn("草稿中的新改", json_repr(packet2.to_dict()))
+
+    def test_custodian_opens_exactly_one_slot(self):
+        h = _Harness()
+        h.score_q2(Q2_DRAFT, 1)
+        h.arbiter.adjudicate(h.appeal(2))
+        self.assertEqual(
+            [(o["question"]) for o in h.custodian.openings], [2]
+        )
+        # The custodian holds slots for both questions, but only Q2 was opened.
+        self.assertEqual(h.custodian.sealed_questions(h.receipt.receipt_id), (1, 2))
+
+    def test_room_discloses_only_appealed_question_text(self):
+        h = _Harness()
+        h.score_q2(Q2_DRAFT, 1)
+        h.arbiter.adjudicate(h.appeal(2))
+        self.assertEqual(
+            [d["question"] for d in h.room.disclosures], [2]
+        )
+
+    def test_appeal_for_unsubmitted_question_rejected(self):
+        h = _Harness()
+        with self.assertRaises(E.InvalidReceipt):
+            h.arbiter.adjudicate(h.entrance.file(
+                E.Receipt(exam=h.receipt.exam, room=h.receipt.room,
+                          receipt_id=h.receipt.receipt_id, signature="bad"),
+                2,
+            ))
+
+    def test_appeal_request_has_no_identity_or_other_questions(self):
+        self.assertEqual(
+            set(E.AppealRequest.__dataclass_fields__),
+            {"receipt", "question", "grounds"},
+        )
+
+
+class TestScoreCorrection(unittest.TestCase):
+    """Changing the score once, on the same transcript, without a second
+    submission and without overwriting a later effective review."""
+
+    def test_score_on_old_draft_is_corrected_once(self):
+        h = _Harness()
+        h.score_q2(Q2_DRAFT, 1)
+        packet, outcome = h.arbiter.adjudicate(h.appeal(2))
+        self.assertEqual(outcome.kind, "score_was_on_old_draft")
+        self.assertEqual((outcome.old_score, outcome.new_score), (1, 2))
+        self.assertTrue(outcome.changed)
+        self.assertEqual(outcome.generation, 2)
+        # Same transcript; the initial record is preserved as generation 1.
+        hist = h.grading.history_for(h.receipt.receipt_id, 2)
+        self.assertEqual([(r.generation, r.score) for r in hist],
+                         [(1, 1), (2, 2)])
+        self.assertEqual(h.room.submission_count, 1)
+
+    def test_second_appeal_confirms_and_does_not_add_again(self):
+        h = _Harness()
+        h.score_q2(Q2_DRAFT, 1)
+        h.arbiter.adjudicate(h.appeal(2))
+        _, second = h.arbiter.adjudicate(h.appeal(2))
+        self.assertEqual(second.kind, "original_score_confirmed")
+        self.assertEqual(second.new_score, 2)
+        self.assertFalse(second.changed)
+        self.assertEqual(h.grading.effective_for(h.receipt.receipt_id, 2).score, 2)
+        # Still exactly two generations (1 initial + 1 appeal), no +1 twice.
+        self.assertEqual(len(h.grading.history_for(h.receipt.receipt_id, 2)), 2)
+
+    def test_true_submission_is_nanqiao_keeps_old_score(self):
+        # If the real formal submission was 南桥, an 1-point score stands.
+        h = _Harness(formal_q2=Q2_DRAFT, prior_pages=())
+        h.score_q2(Q2_DRAFT, 1)
+        _, outcome = h.arbiter.adjudicate(h.appeal(2))
+        self.assertEqual(outcome.kind, "original_score_confirmed")
+        self.assertEqual(outcome.new_score, 1)
+        self.assertFalse(outcome.changed)
+
+    def test_formal_already_scored_correctly_confirms(self):
+        h = _Harness()
+        h.score_q2(Q2_FORMAL, 2)
+        _, outcome = h.arbiter.adjudicate(h.appeal(2))
+        self.assertEqual(outcome.kind, "original_score_confirmed")
+        self.assertEqual(outcome.new_score, 2)
+        self.assertFalse(outcome.changed)
+        self.assertEqual(len(h.grading.history_for(h.receipt.receipt_id, 2)), 1)
+
+    def test_later_review_not_overwritten_by_earlier_appeal(self):
+        h = _Harness()
+        h.score_q2(Q2_DRAFT, 1)
+        staged = h.arbiter.admit(h.appeal(2))
+        # A different review takes effect first.
+        h.grading.apply_appeal(h.receipt.receipt_id, E.ScoreRecord(
+            question=2, version=E.version_id(Q2_FORMAL), score=2,
+            generation=2, source="appeal", scored_text=Q2_FORMAL,
+        ))
+        outcome = h.arbiter.apply(staged)
+        self.assertEqual(outcome.kind, "superseded")
+        self.assertFalse(outcome.changed)
+        self.assertEqual(h.grading.effective_for(h.receipt.receipt_id, 2).score, 2)
+        self.assertEqual(len(h.grading.history_for(h.receipt.receipt_id, 2)), 2)
+
+    def test_apply_cannot_skip_a_generation(self):
+        h = _Harness()
+        h.score_q2(Q2_DRAFT, 1)
+        with self.assertRaises(E.AppealError):
+            h.grading.apply_appeal(h.receipt.receipt_id, E.ScoreRecord(
+                question=2, version=E.version_id(Q2_FORMAL), score=2,
+                generation=3, source="appeal", scored_text=Q2_FORMAL,
+            ))
+
+
+class TestEqualLengthSameQuestionNumber(unittest.TestCase):
+    """Two drafts with equal char count and identical anonymous question number
+    must still be told apart, and judged correctly."""
+
+    def test_equal_length_same_qnum_is_distinguished(self):
+        self.assertEqual(len(Q2_DRAFT), len(Q2_FORMAL))     # both 2 chars
+        self.assertEqual(len("东桥"), len(Q2_FORMAL))
+        # Different wording -> different version id.
+        self.assertNotEqual(E.version_id(Q2_DRAFT), E.version_id(Q2_FORMAL))
+        self.assertNotEqual(E.version_id("东桥"), E.version_id(Q2_FORMAL))
+        # Cosmetic whitespace does not fork a version.
+        self.assertEqual(E.version_id(" 北桥 "), E.version_id(Q2_FORMAL))
+
+    def test_same_length_different_wording_judged_right(self):
+        h = _Harness(prior_pages=(Q2_DRAFT,))
+        h.score_q2("东桥", 1)                    # same length, same question num
+        packet, outcome = h.arbiter.adjudicate(h.appeal(2))
+        self.assertTrue(packet.scored_is_stale)
+        self.assertEqual(outcome.kind, "score_was_on_old_draft")
+        self.assertEqual((outcome.old_score, outcome.new_score), (1, 2))
+
+
+class TestTranscriptView(unittest.TestCase):
+    """The transcript entry shows before/after from one and the same sheet."""
+
+    def test_transcript_before_and_after(self):
+        h = _Harness()
+        h.score_q2(Q2_DRAFT, 1)
+        before = h.grading.transcript(h.receipt.receipt_id)
+        h.arbiter.adjudicate(h.appeal(2))
+        after = h.grading.transcript(h.receipt.receipt_id)
+        q2_before = next(r for r in before["questions"] if r["question"] == 2)
+        q2_after = next(r for r in after["questions"] if r["question"] == 2)
+        self.assertEqual(q2_before["final"]["score"], 1)
+        self.assertEqual(q2_after["final"]["score"], 2)
+        self.assertEqual(q2_after["initial"]["score"], 1)     # original kept
+        self.assertEqual(
+            [(x["generation"], x["score"]) for x in q2_after["history"]],
+            [(1, 1), (2, 2)],
+        )
+        self.assertEqual(before["receipt_id"], after["receipt_id"])
+
+
+class TestAppealDemoTrace(unittest.TestCase):
+    def test_demo_runs(self):
+        from exam_desk.demo_appeal import run
+        trace = run(as_json=True)
+        self.assertEqual(trace["submission_count"], 1)
+        self.assertEqual(trace["outcome"]["kind"], "score_was_on_old_draft")
+        self.assertEqual(
+            (trace["outcome"]["old_score"], trace["outcome"]["new_score"]),
+            (1, 2),
+        )
+        packet = trace["arbitration_packet"]
+        self.assertTrue(packet["scored_is_stale"])
+        self.assertNotIn(Q1_TEXT, json_repr(packet))
+        self.assertEqual(
+            [o["question"] for o in trace["custodian_openings"]], [2]
+        )
+        self.assertEqual(
+            trace["terminal"]["r1_width4_q2_pages"], ["青松落雪"]
+        )
+        self.assertEqual(
+            trace["terminal"]["r1_width3_q2_pages"], ["青松落", "雪"]
+        )
+
+
+def json_repr(obj):
+    import json
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
