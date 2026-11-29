@@ -59,3 +59,52 @@ class CycleDetected(GlyphRenderError):
 
 class LayoutOverflow(StudioError):
     """The locked profile has no feasible canvas area for the text."""
+
+
+# ---------- plate / archive / verification subsystem ----------
+
+
+class ArchiveError(StudioError):
+    """Base class for archive intake and enrollment errors."""
+
+
+class WrongPlateError(ArchiveError):
+    """A delivery receipt is bound to a different plate credential/version.
+
+    Equal final pixels are not enough: two revisions can print the same
+    matrix yet are different plate orders.
+    """
+
+    def __init__(self, order_id: str, delivery_id: str, expected: str, actual: str):
+        self.order_id = order_id
+        self.delivery_id = delivery_id
+        self.expected = expected
+        self.actual = actual
+        super().__init__(
+            f"delivery {delivery_id} is bound to credential {actual}, "
+            f"but order {order_id} expects {expected} (wrong plate/version)"
+        )
+
+
+class UnqualifiedPressError(ArchiveError):
+    """The press is not qualified for the intake shift or its machine changed."""
+
+
+class ExpiredCredentialError(ArchiveError):
+    """An expired credential may still verify history but not enroll a new print."""
+
+
+class DeliveryMismatchError(ArchiveError):
+    """The delivered actual canvas does not match the plate credential."""
+
+
+class ReopenNotAvailableError(StudioError):
+    """The verifier may no longer lawfully reopen the private region."""
+
+
+class DisclosureError(StudioError):
+    """An attestation tried to expose a cell outside its disclosure class."""
+
+
+class AttestationError(StudioError):
+    """An attestation failed signature or scope verification."""

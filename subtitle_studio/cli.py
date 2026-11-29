@@ -158,6 +158,59 @@ def cmd_cut_classic(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_issue_credential(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    cred = studio.issue_plate_credential(args.lock_id, press_id=args.press)
+    if args.format == "json":
+        _print_json(cred)
+    else:
+        print(f"credential: {cred['credential_id']}")
+        print(f"  version: {cred['version']}  package: {cred['package_id']}@{cred['package_hash'][:12]}")
+        print(f"  viewport: {cred['viewport']['width']}x{cred['viewport']['height']}  matrix: {cred['matrix_hash'][:12]}")
+        print(f"  whole: {cred['whole_count']}  substituted: {cred['substituted_count']}")
+        if cred.get("supersedes"):
+            print(f"  supersedes: {cred['supersedes']}")
+    return 0
+
+
+def cmd_credentials(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    rows = studio.plates.list()
+    if args.format == "json":
+        _print_json(rows)
+    else:
+        for row in rows:
+            print(
+                f"{row['credential_id']}\tv{row['version']}\t{row['package_id']}\t"
+                f"matrix={row['matrix_hash'][:12]}\twhole={row['whole_count']} "
+                f"sub={row['substituted_count']}\texpired={row['expired']}"
+            )
+        if not rows:
+            print("(no plate credentials)")
+    return 0
+
+
+def cmd_verify_credential(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    result = studio.verify_plate_credential(args.credential_id)
+    if args.format == "json":
+        _print_json(result)
+    else:
+        print(f"valid credential {result['credential_id']} (v{result['version']})")
+    return 0
+
+
+def cmd_expire_credential(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    cred = studio.expire_plate_credential(args.credential_id)
+    if args.format == "json":
+        _print_json(cred)
+    else:
+        print(f"expired credential {cred['credential_id']} (v{cred['version']})")
+        print("  historical verification of enrolled prints remains; no new print may enroll")
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     from .server import run_server
 
@@ -240,6 +293,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_cut.add_argument("--chars", nargs="*", help="optional explicit admitted chars")
     p_cut.add_argument("--format", choices=["text", "json"], default="text")
     p_cut.set_defaults(func=cmd_cut_classic)
+
+    p_issue = add_parser("issue-credential", help="issue a versioned plate credential from a lock")
+    p_issue.add_argument("lock_id")
+    p_issue.add_argument("--press", default=None)
+    p_issue.add_argument("--format", choices=["text", "json"], default="text")
+    p_issue.set_defaults(func=cmd_issue_credential)
+
+    p_creds = add_parser("credentials", help="list issued plate credentials")
+    p_creds.add_argument("--format", choices=["text", "json"], default="text")
+    p_creds.set_defaults(func=cmd_credentials)
+
+    p_vcred = add_parser("verify-credential", help="verify a plate credential's integrity")
+    p_vcred.add_argument("credential_id")
+    p_vcred.add_argument("--format", choices=["text", "json"], default="text")
+    p_vcred.set_defaults(func=cmd_verify_credential)
+
+    p_ecred = add_parser("expire-credential", help="expire a credential (history only)")
+    p_ecred.add_argument("credential_id")
+    p_ecred.add_argument("--format", choices=["text", "json"], default="text")
+    p_ecred.set_defaults(func=cmd_expire_credential)
 
     p_serve = add_parser("serve", help="run local JSON HTTP API")
     p_serve.add_argument("--host", default="127.0.0.1")

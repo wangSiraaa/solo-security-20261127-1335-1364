@@ -56,6 +56,11 @@ def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
                             "POST /api/layouts/lock",
                             "GET /api/locks/<id>",
                             "GET /api/locks/<id>/canvas",
+                            "GET /api/credentials",
+                            "GET /api/credentials/<id>",
+                            "GET /api/credentials/<id>/verify",
+                            "POST /api/credentials/issue",
+                            "POST /api/credentials/<id>/expire",
                         ],
                     })
                     return
@@ -84,6 +89,15 @@ def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
                     return
                 if len(parts) == 3 and parts[:2] == ["api", "locks"]:
                     self._json(200, studio.get_lock(parts[2]))
+                    return
+                if path == "api/credentials":
+                    self._json(200, {"credentials": studio.plates.list()})
+                    return
+                if len(parts) == 4 and parts[:2] == ["api", "credentials"] and parts[3] == "verify":
+                    self._json(200, studio.verify_plate_credential(parts[2]))
+                    return
+                if len(parts) == 3 and parts[:2] == ["api", "credentials"]:
+                    self._json(200, studio.get_plate_credential(parts[2]))
                     return
 
                 self._json(404, {"error": "not_found", "path": self.path})
@@ -118,6 +132,19 @@ def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
                         lock_id=body.get("lock_id"),
                     )
                     self._json(201, lock)
+                    return
+                if path == "api/credentials/issue":
+                    body = self._read_json(64_000)
+                    if not isinstance(body, dict):
+                        raise StudioError("issue body must be an object")
+                    cred = studio.issue_plate_credential(
+                        body["lock_id"], press_id=body.get("press_id")
+                    )
+                    self._json(201, cred)
+                    return
+                if len(parts := path.strip("/").split("/")) == 4 and parts[:2] == ["api", "credentials"] and parts[3] == "expire":
+                    cred = studio.expire_plate_credential(parts[2])
+                    self._json(200, cred)
                     return
                 self._json(404, {"error": "not_found", "path": self.path})
             except StaleAdmissionError as exc:

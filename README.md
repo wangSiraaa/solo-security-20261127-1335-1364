@@ -47,6 +47,12 @@ python3 -m subtitle_studio --store "$STORE" lock "启明学校" \
 
 LOCK_ID=lock_...   # 复制上一步输出的 lock id
 python3 -m subtitle_studio --store "$STORE" canvas "$LOCK_ID"
+
+# 制版凭据：从锁版出具版本化凭据，列出/校验/过期
+python3 -m subtitle_studio --store "$STORE" issue-credential "$LOCK_ID" --press press_a
+python3 -m subtitle_studio --store "$STORE" credentials
+python3 -m subtitle_studio --store "$STORE" verify-credential plt_...
+python3 -m subtitle_studio --store "$STORE" expire-credential plt_...
 ```
 
 `lock --format json` 会保存完整锁定结果；`canvas <lock_id> --format json`
@@ -226,3 +232,97 @@ python3 -m unittest discover -s tests -v
 
 所有测试均使用仓库内 JSON 包和内置声明式替代字；不会读取 `/usr/share/fonts`、
 fontconfig 或任何系统字体。
+
+## 制版凭据、归档入册与受限查验
+
+在已有的“导入 + 锁版”正常入口之上，本实现增加了三个协作部件，用来回答
+“换季以后归档室还认得那一页吗”。所有部件都只操作声明式整数画布，不读系统
+字体、不执行包内代码。
+
+### 1. 制版凭据（`plate.py`）
+
+对**一次真实锁定**出出具版本化凭据。它不是“最终矩阵”本身，而是
+**实际画布 + 运行配置**的完整快照：
+
+```python
+from subtitle_studio import FontStudio
+
+studio = FontStudio(store_dir="/tmp/studio")
+studio.import_path("packages/fangyuan.json")
+
+lock = studio.lock_layout("王", package_id="fangyuan", line_width=16)
+cred = studio.issue_plate_credential(lock["lock_id"], press_id="press_a")
+# cred["version"], cred["credential_id"], cred["matrix_hash"]
+# cred["viewport"], cred["glyphs"]（逐字 whole / substituted）
+```
+
+凭据记录包修订（`package_hash`）、准入（`admission_id`）、实际运行配置
+（字号/行宽/模式）、真实机器切片、视窗、矩阵哈希，以及每个字在确切位置的
+`committed` / `substituted` 结论。`verify_plate_credential` 会重算身份哈希，
+篡改即失败。
+
+**版本按“血缘”（包 id + profile key）递增。** 修订后恰好印得像素相同的另一页
+会得到新的 `version` 与不同 `credential_id`，并记录 `supersedes`。因此归档端
+能分辨早期一页的整字、替代字、视窗大小，以及“修订后恰好印得一样”的另一页。
+
+### 2. 归档端（`archive.py`）
+
+维护受理班次、具备验收资格的印机、实印接收记录，以及正式入册：
+
+```python
+from subtitle_studio import Archive
+archive = Archive("/tmp/archive")
+machine = {"canvas_width": 16, "canvas_height": 6, "work_budget": 32, "cell_budget": 12}
+archive.register_press("press_a", machine=machine)
+archive.open_shift("shift_1", qualified_presses=["press_a"])
+
+order = archive.open_plate_order(credential_id=cred["credential_id"], shift_id="shift_1")
+delivery = archive.record_delivery(
+    credential_id=cred["credential_id"], press_id="press_a",
+    delivery_no="A-0001", actual_matrix=lock["canvas"]["matrix"], shift_id="shift_1",
+)
+enrollment = archive.enroll(order["order_id"], delivery["delivery_id"], plates=studio.plates)
+```
+
+入册会核对并拒绝：
+
+- **错版**：实印回单绑定的凭据版本与制版单不符——哪怕两页矩阵像素完全相同，
+  也按错版拒办（`WrongPlateError`）；
+- **未获本班资格的机器**、或机器切片与凭据不符（`UnqualifiedPressError`）；
+- **过期凭据**：`expire_plate_credential` 之后仍可 `verify_enrollment` 做历史
+  查验，但不能代表印社又印过一张新件（`ExpiredCredentialError`）。
+
+### 3. 受限查验服务（`verify.py`）
+
+一张实印、一位有权看整页的核验人、一个可分区的档案库。所选设计：
+**受理时保留可合法重开的全页来源，按需重开**，同时在实印时对每个获准区域
+取得边界内可独立验证的局部凭件，对相邻私区只交不能回读原图的对应说明。
+
+```python
+from subtitle_studio import Verifier, Region, APPROVED, PRIVATE
+
+regions = [Region("public_col", APPROVED, 0, 1), Region("private_seal", PRIVATE, 1, 16)]
+verifier = Verifier(verifier_id="ver")
+session = verifier.intake_witness(lock["canvas"]["matrix"], regions)
+
+# 获准区域：可独立验证的实际凭件
+att = verifier.serve_approved(session["handoff_id"])["attestations"]["public_col"]
+verifier.verify_approved_attestation(att)
+
+# 晚到的跨缝关联质疑：重开来源，只证明“哪一条曾跨缝”，不复制坊印
+answer = verifier.challenge_linkage(session["handoff_id"])
+# answer["crossings"], answer["minimal_proof"], private_cells_exposed=False
+```
+
+由于 `partition_page` 要求全页恰好一次覆盖，缝是明确的。`find_crossings`
+只在“获准区↔私区”相邻且都着墨处报告缝坐标，从不带私区像素值。
+
+**撤权之后**：`revoke_reopen` 后 `challenge_linkage` 返回
+`proven=False, linkage_unprovable=True`，已签的正文局部凭件仍可公开，
+但服务绝不会升级成“见证全页”，也不会从正文推断私区。
+若一开始就未保留可重开来源（`retain_full_source=False` 或
+`design="local_proofs"`），同样无法补出连笔。授权变化本身以
+`authorization_evidence` 密封，归档端可事后审计“哪次授权何时被撤”。
+
+两条路线（`design="reopen_source"` 与 `design="local_proofs"`）均实际可交；
+后者只能证明实印时已签的正文局部件，不能办理晚到的跨缝关联质疑。

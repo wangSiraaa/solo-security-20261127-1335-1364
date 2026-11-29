@@ -11,6 +11,7 @@ from .conditions import ConditionContext
 from .engine import BUILTIN_FALLBACK_ID, BUILTIN_FALLBACK_OPS, execute_declaration
 from .errors import StaleAdmissionError, StudioError
 from .package import Package, load_package_file, parse_package_data
+from .plate import PlateLedger
 from .profiles import ClassicPolicy, ImportLimits, LayoutProfile, MachinePolicy
 
 
@@ -33,6 +34,7 @@ class FontStudio:
         self._admissions: dict[str, dict[str, Any]] = {}
         self._locks: dict[str, dict[str, Any]] = {}
         self._index: dict[str, dict[str, str]] = {}
+        self._plates = PlateLedger(self.store_dir / "plate_ledger" if self.store_dir is not None else None)
 
         if self.store_dir is not None:
             (self.store_dir / "packages").mkdir(parents=True, exist_ok=True)
@@ -422,3 +424,54 @@ class FontStudio:
 
     read_virtual_canvas = read_canvas
     read_back_canvas = read_canvas
+
+    # ---------- versioned plate credentials ----------
+
+    @property
+    def plates(self) -> PlateLedger:
+        return self._plates
+
+    def issue_plate_credential(
+        self,
+        lock_id_or_path: str,
+        *,
+        press_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Issue (or return) the versioned credential for a sealed lock.
+
+        The credential is derived from the *actual* locked canvas and run
+        configuration.  Two revisions that print identical pixels still get
+        distinct credential ids and incrementing versions, so the archive can
+        tell "the same picture" apart from "the same plate order".
+        """
+
+        lock = self.get_lock(lock_id_or_path)
+        return self._plates.issue(lock, press_id=press_id)
+
+    def get_plate_credential(self, credential_id: str) -> dict[str, Any]:
+        return self._plates.get(credential_id)
+
+    def verify_plate_credential(
+        self,
+        credential_id: str,
+        *,
+        matrix: list[list[int]] | None = None,
+    ) -> dict[str, Any]:
+        return self._plates.verify(credential_id, matrix=matrix)
+
+    def expire_plate_credential(self, credential_id: str) -> dict[str, Any]:
+        return self._plates.expire(credential_id)
+
+    def lock_and_issue(
+        self,
+        text: str,
+        *,
+        package_id: str,
+        press_id: str | None = None,
+        **lock_kwargs: Any,
+    ) -> dict[str, Any]:
+        """Convenience: lock a layout and immediately issue its credential."""
+
+        lock = self.lock_layout(text, package_id=package_id, **lock_kwargs)
+        credential = self.issue_plate_credential(lock["lock_id"], press_id=press_id)
+        return {"lock": lock, "credential": credential}
