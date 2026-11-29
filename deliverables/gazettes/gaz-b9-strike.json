@@ -1,0 +1,19 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "joint-journal-gazette-2026",
+  "data": {
+    "type": "scope-correction-gazette",
+    "gazette_id": "GAZ-2026-0902-B9",
+    "published_at": "2026-09-02T06:00:00Z",
+    "corrects": {
+      "seat": "station-b-2023",
+      "work_date_from": "2025-06-09",
+      "work_date_to": "2025-06-09",
+      "reason": "Station B's 9 June work interval is withdrawn as a basis."
+    },
+    "institution_mentioned": "station-b-2023",
+    "independent_check_basis": "Published register reconciliation; the correction is scoped to the named seat and the named work-date interval only."
+  },
+  "signature_b64": "6tf/TxMqiltYV95RfH+q58DZ56MchSZ2KdcCLi+qdmePPBLpglMm5P9CZNHgcI3brh6CU6hTwiqr7ETl7xqoCw=="
+}

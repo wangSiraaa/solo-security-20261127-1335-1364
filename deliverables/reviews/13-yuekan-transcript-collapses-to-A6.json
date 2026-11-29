@@ -1,0 +1,136 @@
+{
+  "case": "13-yuekan-transcript-collapses-to-A6",
+  "zip": "yuekan-transcript-dependent.zip",
+  "reader_original": "YUEKAN-QIXI-v1.txt",
+  "gazettes": [
+    "gaz-a6-strike.json"
+  ],
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "report": {
+    "ok": false,
+    "summary": "NOT VERIFIED: the sources collapse to too few independent bases; they are not truly independent.",
+    "bundle": "/tmp/external-review-13-yuekan-transcript-collapses-to-A6-9vo92qjd/yuekan-transcript-dependent",
+    "reader_original": "/tmp/external-review-13-yuekan-transcript-collapses-to-A6-9vo92qjd/reader-brought-by-foreign-process/YUEKAN-QIXI-v1.txt",
+    "verifier_now": "2026-11-27T09:00:00Z",
+    "earliest_admissible_anchor": null,
+    "scope_effects": {
+      "material_form": "raw-copies",
+      "min_independent_bases": 2,
+      "sources": [
+        {
+          "basis_id": "station-a-2023@2025-06-06",
+          "artifact_id": "station-a-06",
+          "seat": "station-a-2023",
+          "work_date": "2025-06-06",
+          "issued_at": "2025-06-06T10:00:00Z",
+          "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+          "origin": "station-receipt",
+          "depends_on": null,
+          "state": "struck",
+          "struck_by": "GAZ-2026-0901-A6"
+        },
+        {
+          "basis_id": "station-a-2023@2025-06-06",
+          "artifact_id": "transcript-b-09",
+          "seat": "station-a-2023",
+          "work_date": "2025-06-06",
+          "issued_at": "2025-06-20T10:00:00Z",
+          "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+          "origin": "transcript",
+          "depends_on": "station-a-06",
+          "state": "struck",
+          "collapsed_onto": "station-a-06",
+          "struck_by": "GAZ-2026-0901-A6"
+        }
+      ],
+      "struck": [
+        "station-a-2023@2025-06-06",
+        "station-a-2023@2025-06-06"
+      ],
+      "retained": [],
+      "surviving_independent_bases": 0
+    },
+    "break_at": {
+      "artifact_id": "station-a-2023@2025-06-06",
+      "reason": "sources are not independent enough (same basis)"
+    },
+    "failure_count": 1,
+    "failures": [
+      {
+        "id": "insufficient-independent-bases",
+        "status": "fail",
+        "message": "only 1 independent basis/bases; policy requires 2"
+      }
+    ],
+    "checks": [
+      {
+        "id": "bundle-shape",
+        "status": "pass",
+        "message": "manifest lists 3 artifacts and all required files are readable"
+      },
+      {
+        "id": "trust-anchor-fingerprint",
+        "status": "pass",
+        "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+      },
+      {
+        "id": "original-hash",
+        "status": "pass",
+        "message": "SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "policy: valid Ed25519 signature by coop-governance-2026",
+        "artifact_id": "policy",
+        "key_id": "coop-governance-2026"
+      },
+      {
+        "id": "policy-signature",
+        "status": "pass",
+        "message": "policy signed by coop-governance-2026"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "station-a-06: valid Ed25519 signature by station-a-2023",
+        "artifact_id": "station-a-06",
+        "key_id": "station-a-2023"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "transcript-b-09: valid Ed25519 signature by station-b-2023",
+        "artifact_id": "transcript-b-09",
+        "key_id": "station-b-2023"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "deposit: valid Ed25519 signature by owner-qixia",
+        "artifact_id": "deposit",
+        "key_id": "owner-qixia"
+      },
+      {
+        "id": "reference-hash",
+        "status": "pass",
+        "message": "transcript-b-09 -> station-a-06 matches"
+      },
+      {
+        "id": "gazette-applied",
+        "status": "pass",
+        "message": "GAZ-2026-0901-A6: seat station-a-2023 interval 2025-06-06..2025-06-06 struck 2 basis/bases; other dates/seats unchanged",
+        "gazette_id": "GAZ-2026-0901-A6"
+      },
+      {
+        "id": "insufficient-independent-bases",
+        "status": "fail",
+        "message": "only 1 independent basis/bases; policy requires 2"
+      }
+    ]
+  },
+  "stderr": "",
+  "expectation_failures": [],
+  "passed": true
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "review-seat-2026",
+  "data": {
+    "type": "review-basis-detail",
+    "detail_id": "RBD-YUEKAN-2025-06",
+    "reviewed_at": "2026-08-30T09:00:00Z",
+    "review_seat": "review-seat-2026",
+    "manuscript_id": "YUEKAN-QIXI",
+    "manuscript_class": "monthly-journal",
+    "edition": "v1",
+    "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+    "hash_algorithm": "sha-256",
+    "sources": [
+      {
+        "basis_id": "A-2025-06-06",
+        "seat": "station-a-2023",
+        "work_date": "2025-06-06",
+        "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+        "independent": true,
+        "verdict": "admit"
+      },
+      {
+        "basis_id": "B-2025-06-09",
+        "seat": "station-b-2023",
+        "work_date": "2025-06-09",
+        "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+        "independent": true,
+        "verdict": "admit"
+      }
+    ],
+    "statement": "The review seat re-examined each source separately and records two independent bases; this detail stands in for raw historical copies under the receiving policy."
+  },
+  "signature_b64": "J1YnPX2xhwnSmIcZ1KqWb4URK+J7cP9o59CTcXBbCl1N8pUbf+7zpi2StIr6vkhVA5PQfDZLVeszFF5PZrZgBg=="
+}

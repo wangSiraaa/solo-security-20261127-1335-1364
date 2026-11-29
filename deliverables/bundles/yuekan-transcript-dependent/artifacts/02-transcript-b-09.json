@@ -1,0 +1,23 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "station-b-2023",
+  "data": {
+    "type": "transcript",
+    "transcript_id": "TX-B-2025-06-09",
+    "seat": "station-b-2023",
+    "work_date": "2025-06-09",
+    "issued_at": "2025-06-20T10:00:00Z",
+    "manuscript_id": "YUEKAN-QIXI",
+    "manuscript_class": "monthly-journal",
+    "edition": "v1",
+    "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+    "hash_algorithm": "sha-256",
+    "derived_from": {
+      "artifact_id": "station-a-06",
+      "sha256": "e2cb596bfc8a28a3e4d865650bc9b050ade77b4cb4715674cf5f77faaa46e087"
+    },
+    "note": "Later transcription prepared from station A's 6 June receipt; it is not an independent station B observation."
+  },
+  "signature_b64": "Xo4J1t0JbKi8qvYqj2hZwJ8jB4J1nkC0mmnNquylDGGCVPNfi9O9dqxhgwsBVaifUeB3YQYFKf1zczqRY+YsBA=="
+}

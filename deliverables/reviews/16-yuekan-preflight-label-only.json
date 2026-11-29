@@ -1,0 +1,80 @@
+{
+  "case": "16-yuekan-preflight-label-only",
+  "zip": "yuekan-preflight-qualified-only.zip",
+  "reader_original": "YUEKAN-QIXI-v1.txt",
+  "gazettes": [],
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "report": {
+    "ok": false,
+    "summary": "NOT VERIFIED: the supplied material does not meet the receiving policy for this claim.",
+    "bundle": "/tmp/external-review-16-yuekan-preflight-label-only-tlpefke0/yuekan-preflight-qualified-only",
+    "reader_original": "/tmp/external-review-16-yuekan-preflight-label-only-tlpefke0/reader-brought-by-foreign-process/YUEKAN-QIXI-v1.txt",
+    "verifier_now": "2026-11-27T09:00:00Z",
+    "earliest_admissible_anchor": null,
+    "scope_effects": {
+      "material_form": "raw-copies",
+      "min_independent_bases": 2,
+      "sources": [],
+      "struck": [],
+      "retained": [],
+      "surviving_independent_bases": 0
+    },
+    "break_at": {
+      "artifact_id": "raw-copies",
+      "reason": "pre-trip package has only a label, not historical material"
+    },
+    "failure_count": 1,
+    "failures": [
+      {
+        "id": "material-form-missing",
+        "status": "fail",
+        "message": "manifest declares raw copies but no raw historical receipt was supplied"
+      }
+    ],
+    "checks": [
+      {
+        "id": "bundle-shape",
+        "status": "pass",
+        "message": "manifest lists 1 artifacts and all required files are readable"
+      },
+      {
+        "id": "trust-anchor-fingerprint",
+        "status": "pass",
+        "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+      },
+      {
+        "id": "original-hash",
+        "status": "pass",
+        "message": "SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "policy: valid Ed25519 signature by coop-governance-2026",
+        "artifact_id": "policy",
+        "key_id": "coop-governance-2026"
+      },
+      {
+        "id": "policy-signature",
+        "status": "pass",
+        "message": "policy signed by coop-governance-2026"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "preflight-qualification: valid Ed25519 signature by review-seat-2026",
+        "artifact_id": "preflight-qualification",
+        "key_id": "review-seat-2026"
+      },
+      {
+        "id": "material-form-missing",
+        "status": "fail",
+        "message": "manifest declares raw copies but no raw historical receipt was supplied"
+      }
+    ]
+  },
+  "stderr": "",
+  "expectation_failures": [],
+  "passed": true
+}

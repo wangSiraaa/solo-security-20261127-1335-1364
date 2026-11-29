@@ -1,0 +1,165 @@
+{
+  "passed": true,
+  "pre_trip": {
+    "registered_review": "review-seat-2026 re-examined ONE set: the A-6/B-9 basis detail",
+    "material_form_chosen": "review-basis-detail",
+    "why": "Only one set can be reviewed the day before the trip; the signed basis detail is the fixed package shipped, and it is accepted by the receiving policy alongside raw historical copies.",
+    "forms": {
+      "raw-copies": {
+        "handles_gazette_A6": {
+          "ok": true,
+          "status": "PASS",
+          "struck": [
+            "station-a-2023@2025-06-06"
+          ],
+          "retained": [
+            "station-b-2023@2025-06-09"
+          ],
+          "surviving_independent_bases": 1,
+          "material_form": "raw-copies",
+          "signatures_rechecked": 4,
+          "gazettes_applied": [
+            "GAZ-2026-0901-A6: seat station-a-2023 interval 2025-06-06..2025-06-06 struck 1 basis/bases; other dates/seats unchanged"
+          ],
+          "break_at": null,
+          "summary": "VERIFIED: after applying ['station-a-2023@2025-06-06'] strike(s), 1 independent basis/bases remain (station-b-2023@2025-06-09) and bind the exact reader bytes. Removing any single surviving basis still leaves an admissible path."
+        },
+        "handles_gazette_B9": {
+          "ok": true,
+          "status": "PASS",
+          "struck": [
+            "station-b-2023@2025-06-09"
+          ],
+          "retained": [
+            "station-a-2023@2025-06-06"
+          ],
+          "surviving_independent_bases": 1,
+          "material_form": "raw-copies",
+          "signatures_rechecked": 4,
+          "gazettes_applied": [
+            "GAZ-2026-0902-B9: seat station-b-2023 interval 2025-06-09..2025-06-09 struck 1 basis/bases; other dates/seats unchanged"
+          ],
+          "break_at": null,
+          "summary": "VERIFIED: after applying ['station-b-2023@2025-06-09'] strike(s), 1 independent basis/bases remain (station-a-2023@2025-06-06) and bind the exact reader bytes. Removing any single surviving basis still leaves an admissible path."
+        },
+        "both_survive": true
+      },
+      "review-basis-detail": {
+        "handles_gazette_A6": {
+          "ok": true,
+          "status": "PASS",
+          "struck": [
+            "station-a-2023@2025-06-06"
+          ],
+          "retained": [
+            "station-b-2023@2025-06-09"
+          ],
+          "surviving_independent_bases": 1,
+          "material_form": "review-basis-detail",
+          "signatures_rechecked": 3,
+          "gazettes_applied": [
+            "GAZ-2026-0901-A6: seat station-a-2023 interval 2025-06-06..2025-06-06 struck 1 basis/bases; other dates/seats unchanged"
+          ],
+          "break_at": null,
+          "summary": "VERIFIED: after applying ['station-a-2023@2025-06-06'] strike(s), 1 independent basis/bases remain (station-b-2023@2025-06-09) and bind the exact reader bytes. Removing any single surviving basis still leaves an admissible path."
+        },
+        "handles_gazette_B9": {
+          "ok": true,
+          "status": "PASS",
+          "struck": [
+            "station-b-2023@2025-06-09"
+          ],
+          "retained": [
+            "station-a-2023@2025-06-06"
+          ],
+          "surviving_independent_bases": 1,
+          "material_form": "review-basis-detail",
+          "signatures_rechecked": 3,
+          "gazettes_applied": [
+            "GAZ-2026-0902-B9: seat station-b-2023 interval 2025-06-09..2025-06-09 struck 1 basis/bases; other dates/seats unchanged"
+          ],
+          "break_at": null,
+          "summary": "VERIFIED: after applying ['station-b-2023@2025-06-09'] strike(s), 1 independent basis/bases remain (station-a-2023@2025-06-06) and bind the exact reader bytes. Removing any single surviving basis still leaves an admissible path."
+        },
+        "both_survive": true
+      }
+    },
+    "both_forms_survive_both_versions": true,
+    "chosen_form_survives_both_versions": true
+  },
+  "onsite": [
+    {
+      "ok": true,
+      "status": "PASS",
+      "struck": [
+        "station-a-2023@2025-06-06"
+      ],
+      "retained": [
+        "station-b-2023@2025-06-09"
+      ],
+      "surviving_independent_bases": 1,
+      "material_form": "review-basis-detail",
+      "signatures_rechecked": 3,
+      "gazettes_applied": [
+        "GAZ-2026-0901-A6: seat station-a-2023 interval 2025-06-06..2025-06-06 struck 1 basis/bases; other dates/seats unchanged"
+      ],
+      "break_at": null,
+      "summary": "VERIFIED: after applying ['station-a-2023@2025-06-06'] strike(s), 1 independent basis/bases remain (station-b-2023@2025-06-09) and bind the exact reader bytes. Removing any single surviving basis still leaves an admissible path.",
+      "check": "check-1-A6",
+      "expected_ok": true,
+      "passed": true
+    },
+    {
+      "ok": true,
+      "status": "PASS",
+      "struck": [
+        "station-b-2023@2025-06-09"
+      ],
+      "retained": [
+        "station-a-2023@2025-06-06"
+      ],
+      "surviving_independent_bases": 1,
+      "material_form": "review-basis-detail",
+      "signatures_rechecked": 3,
+      "gazettes_applied": [
+        "GAZ-2026-0902-B9: seat station-b-2023 interval 2025-06-09..2025-06-09 struck 1 basis/bases; other dates/seats unchanged"
+      ],
+      "break_at": null,
+      "summary": "VERIFIED: after applying ['station-b-2023@2025-06-09'] strike(s), 1 independent basis/bases remain (station-a-2023@2025-06-06) and bind the exact reader bytes. Removing any single surviving basis still leaves an admissible path.",
+      "check": "check-2-B9",
+      "expected_ok": true,
+      "passed": true
+    },
+    {
+      "ok": false,
+      "status": "FAIL",
+      "struck": [
+        "station-a-2023@2025-06-06",
+        "station-b-2023@2025-06-09"
+      ],
+      "retained": [],
+      "surviving_independent_bases": 0,
+      "material_form": "review-basis-detail",
+      "signatures_rechecked": 3,
+      "gazettes_applied": [
+        "GAZ-2026-0901-A6: seat station-a-2023 interval 2025-06-06..2025-06-06 struck 1 basis/bases; other dates/seats unchanged",
+        "GAZ-2026-0902-B9: seat station-b-2023 interval 2025-06-09..2025-06-09 struck 1 basis/bases; other dates/seats unchanged"
+      ],
+      "break_at": "station-a-2023@2025-06-06",
+      "summary": "NOT VERIFIED: after applying the arriving corrections, no admissible independent basis remains for this edition.",
+      "check": "check-3-A6-and-B9",
+      "expected_ok": false,
+      "passed": true
+    }
+  ],
+  "decision": {
+    "material_to_complete_before_departure": "review-basis-detail",
+    "reason": "A single fixed package must survive two plausible future gazette versions; the review seat can only re-examine one set the day before, so we ship its signed source-by-source detail (which names A-6 and B-9). Raw historical copies are also accepted but were not the one set reviewed in time.",
+    "device_behaviour": "For every arriving gazette the device re-verifies every old record page signature, then applies the correction ONLY to its (seat, work-date interval). It never voids all receipts of an institution by name, and sources that derive from the same struck basis collapse into one basis.",
+    "outcome": {
+      "strike_A6_only": "B-9 survives -> PASS",
+      "strike_B9_only": "A-6 survives -> PASS",
+      "strike_A6_and_B9": "no independent basis remains -> FAIL (as expected)"
+    }
+  }
+}

@@ -44,6 +44,28 @@
       "sha256": "4801fda1f99611e208602f9d5d99d7ad5e42367c1bb223bdbbd114bc84e9c04b"
     }
   },
+  "scoped_monthly_route": {
+    "manuscript_id": "YUEKAN-QIXI",
+    "manuscript_class": "monthly-journal",
+    "registration_reference": "2025-06-12T00:00:00Z",
+    "stations": ["station-a-2023", "station-b-2023"],
+    "independent_receipts": {"station_a": "2025-06-06", "station_b": "2025-06-09"},
+    "single_interval_rule": "A published gazette strikes one (seat, work-date interval) at a time. Removing A's 6 June basis still leaves B's 9 June basis; the verifier never voids all receipts of an institution by name alone.",
+    "independence_rule": "A later transcription that depends on A's 6 June receipt collapses onto that same basis; two receipts citing one bad date are one basis.",
+    "material_forms_accepted": ["raw-copies", "review-basis-detail"],
+    "pre_trip_choice": "Complete the review seat's signed source-by-source basis detail: one fixed package that survives either plausible first gazette (A-6 or B-9).",
+    "device_behaviour": "Re-verify every old record page each run, then apply only the arriving correction's (seat, work-date interval); log struck vs retained basis.",
+    "expected_verdicts": [
+      {"case": "yuekan-dual-source + strike A6", "exit_code": 0, "ok": true, "retained": "station-b-2023@2025-06-09"},
+      {"case": "yuekan-dual-source + strike B9", "exit_code": 0, "ok": true, "retained": "station-a-2023@2025-06-06"},
+      {"case": "yuekan-date-scoped + strike A6", "exit_code": 0, "ok": true, "retained": "station-a-2023@2025-06-10"},
+      {"case": "yuekan-transcript-dependent + strike A6", "exit_code": 2, "ok": false, "failure": "insufficient-independent-bases"},
+      {"case": "yuekan-cancel-and-strike (cancel B + strike A6)", "exit_code": 2, "ok": false, "failure": "no-basis-after-corrections"},
+      {"case": "yuekan-review-basis-detail + strike A6", "exit_code": 0, "ok": true, "retained": "station-b-2023@2025-06-09"},
+      {"case": "yuekan-preflight-qualified-only", "exit_code": 2, "ok": false, "failure": "material-form-missing"},
+      {"case": "yuekan-dual-source + strike A6 + B9", "exit_code": 2, "ok": false, "failure": "no-basis-after-corrections"}
+    ]
+  },
   "expected_verdicts": [
     {"case": "qixia-crosslibrary", "exit_code": 0, "ok": true},
     {"case": "qixia-crosslibrary-registry-closed", "exit_code": 0, "ok": true, "warning": "registry-online-unavailable"},
@@ -60,6 +82,8 @@
   "reviews": {
     "external": "reviews/EXTERNAL_REVIEW.md",
     "external_json": "reviews/external-review-summary.json",
-    "mutation_sequence": "reviews/MUTATION_SEQUENCE.md"
+    "mutation_sequence": "reviews/MUTATION_SEQUENCE.md",
+    "scoped_flow": "reviews/SCOPED_FLOW.md",
+    "scoped_flow_json": "reviews/scoped-flow.json"
   }
 }

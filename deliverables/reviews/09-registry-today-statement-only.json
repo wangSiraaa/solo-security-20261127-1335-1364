@@ -2,12 +2,13 @@
   "case": "09-registry-today-statement-only",
   "zip": "registry-statement-only.zip",
   "reader_original": null,
+  "gazettes": [],
   "exit_code": 2,
   "expected_exit_code": 2,
   "report": {
     "ok": false,
     "summary": "NOT VERIFIED: registry's current statement alone cannot re-prove prior witnessing; original point-in-time credentials are required.",
-    "bundle": "/tmp/external-review-09-registry-today-statement-only-8nyxzgsj/registry-statement-only",
+    "bundle": "/tmp/external-review-09-registry-today-statement-only-4jn0y7bk/registry-statement-only",
     "reader_original": null,
     "verifier_now": "2026-11-27T09:00:00Z",
     "earliest_admissible_anchor": {
@@ -16,6 +17,7 @@
       "kind": "registry-statement",
       "key_id": "registry-2026"
     },
+    "scope_effects": null,
     "break_at": {
       "artifact_id": "registry-current-statement",
       "reason": "a new registry statement is not a substitute for original-time receipts"
@@ -37,7 +39,7 @@
       {
         "id": "trust-anchor-fingerprint",
         "status": "pass",
-        "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+        "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
       },
       {
         "id": "original-not-supplied",

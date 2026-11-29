@@ -2,13 +2,14 @@
   "case": "07-qixia-stamp-after-trust-end",
   "zip": "qixia-post-trust-stamp.zip",
   "reader_original": null,
+  "gazettes": [],
   "exit_code": 2,
   "expected_exit_code": 2,
   "report": {
     "ok": false,
     "summary": "NOT VERIFIED (1 failure(s)); first break is migration-2026.",
-    "bundle": "/tmp/external-review-07-qixia-stamp-after-trust-end-np49jacu/qixia-post-trust-stamp",
-    "reader_original": "/tmp/external-review-07-qixia-stamp-after-trust-end-np49jacu/qixia-post-trust-stamp/originals/QIXIA-KAO-v3.txt",
+    "bundle": "/tmp/external-review-07-qixia-stamp-after-trust-end-uuobgxff/qixia-post-trust-stamp",
+    "reader_original": "/tmp/external-review-07-qixia-stamp-after-trust-end-uuobgxff/qixia-post-trust-stamp/originals/QIXIA-KAO-v3.txt",
     "verifier_now": "2026-11-27T09:00:00Z",
     "earliest_admissible_anchor": {
       "artifact_id": "crosscheck-2025",
@@ -16,6 +17,7 @@
       "kind": "contemporaneous-crosscheck",
       "key_id": "clerk-li-2025"
     },
+    "scope_effects": null,
     "break_at": {
       "artifact_id": "migration-2026",
       "path": "artifacts/04-successor-migration-attestation.json",
@@ -39,7 +41,7 @@
       {
         "id": "trust-anchor-fingerprint",
         "status": "pass",
-        "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+        "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
       },
       {
         "id": "original-hash",

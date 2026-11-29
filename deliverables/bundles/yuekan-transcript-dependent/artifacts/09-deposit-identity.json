@@ -1,0 +1,27 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "owner-qixia",
+  "data": {
+    "type": "deposit-record",
+    "deposit_id": "DEPOSIT-YUEKAN-2025-06",
+    "issued_at": "2025-06-02T08:00:00Z",
+    "owner_key": "owner-qixia",
+    "manuscript_id": "YUEKAN-QIXI",
+    "manuscript_class": "monthly-journal",
+    "edition": "v1",
+    "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+    "deposit_identity": "owner-qixia/registered-correspondent",
+    "deposits": [
+      {
+        "station": "station-a-2023",
+        "deposited_at": "2025-06-02T08:10:00Z"
+      },
+      {
+        "station": "station-b-2023",
+        "deposited_at": "2025-06-03T09:00:00Z"
+      }
+    ]
+  },
+  "signature_b64": "HsqezdP0DxsbgqNWjLcGsNJ3EyXLDUBQnpLQnREMNO1/X59xedMq6O8rMg/mDWHFTYMVvzjj2EFO8LYS8p4OAw=="
+}

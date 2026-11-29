@@ -1,0 +1,17 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "review-seat-2026",
+  "data": {
+    "type": "preflight-qualification",
+    "qualification_id": "PREFLIGHT-YUEKAN-QUALIFIED",
+    "issued_at": "2026-08-31T09:00:00Z",
+    "manuscript_id": "YUEKAN-QIXI",
+    "manuscript_class": "monthly-journal",
+    "edition": "v1",
+    "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+    "label": "qualified",
+    "statement": "Pre-trip paperwork says 'qualified'; it carries no historical basis and cannot itself issue a passing letter."
+  },
+  "signature_b64": "P8AB9qvzxx4X1q2/qSUSZs128y1l0mVtjOsmNy5gY44wwW5RVbql5VUq+x5gxJ1HgM+a0aTFr2GKjnWq9rsxCg=="
+}

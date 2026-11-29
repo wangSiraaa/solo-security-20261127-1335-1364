@@ -28,6 +28,7 @@ WORKSPACE = Path(__file__).resolve().parent.parent
 DELIVERABLES = WORKSPACE / "deliverables"
 BUNDLES = DELIVERABLES / "bundles"
 READER = DELIVERABLES / "reader-originals"
+GAZETTES = DELIVERABLES / "gazettes"
 REVIEWS = DELIVERABLES / "reviews"
 
 
@@ -41,6 +42,9 @@ class Case:
     expect_break_id: str | None = None
     expect_warning_id: str | None = None
     reader_path_outside_reader_dir: Path | None = None
+    gazettes: tuple[str, ...] = ()
+    expect_struck: tuple[str, ...] | None = None
+    expect_retained: tuple[str, ...] | None = None
 
 
 def cases() -> list[Case]:
@@ -66,6 +70,34 @@ def cases() -> list[Case]:
              expect_warning_id="registry-online-unavailable"),
         Case("09-registry-today-statement-only", "registry-statement-only.zip",
              expect_rc=2, expect_ok=False, expect_break_id="registry-current-statement"),
+        # --- scoped trust-correction exercise (monthly journal) ---
+        Case("10-yuekan-dual-source-A6-then-B9", "yuekan-dual-source.zip",
+             "YUEKAN-QIXI-v1.txt", 0, True, gazettes=("gaz-a6-strike.json",),
+             expect_struck=("station-a-2023@2025-06-06",),
+             expect_retained=("station-b-2023@2025-06-09",)),
+        Case("11-yuekan-dual-source-B9-then-A6", "yuekan-dual-source.zip",
+             "YUEKAN-QIXI-v1.txt", 0, True, gazettes=("gaz-b9-strike.json",),
+             expect_struck=("station-b-2023@2025-06-09",),
+             expect_retained=("station-a-2023@2025-06-06",)),
+        Case("12-yuekan-date-scoped-name-only-strike", "yuekan-date-scoped.zip",
+             "YUEKAN-QIXI-v1.txt", 0, True, gazettes=("gaz-a6-strike.json",),
+             expect_struck=("station-a-2023@2025-06-06",),
+             expect_retained=("station-a-2023@2025-06-10",)),
+        Case("13-yuekan-transcript-collapses-to-A6", "yuekan-transcript-dependent.zip",
+             "YUEKAN-QIXI-v1.txt", 2, False, "station-a-2023@2025-06-06",
+             gazettes=("gaz-a6-strike.json",)),
+        Case("14-yuekan-cancel-B-and-strike-A6", "yuekan-cancel-and-strike.zip",
+             "YUEKAN-QIXI-v1.txt", 2, False, "station-a-2023@2025-06-06",
+             gazettes=("gaz-a6-strike.json", "receiving-cancels-b-monthly.json")),
+        Case("15-yuekan-review-basis-detail-form", "yuekan-basis-detail.zip",
+             "YUEKAN-QIXI-v1.txt", 0, True, gazettes=("gaz-a6-strike.json",),
+             expect_struck=("station-a-2023@2025-06-06",),
+             expect_retained=("station-b-2023@2025-06-09",)),
+        Case("16-yuekan-preflight-label-only", "yuekan-preflight-qualified-only.zip",
+             "YUEKAN-QIXI-v1.txt", 2, False, "raw-copies"),
+        Case("17-yuekan-both-versions-struck", "yuekan-dual-source.zip",
+             "YUEKAN-QIXI-v1.txt", 2, False, "station-a-2023@2025-06-06",
+             gazettes=("gaz-a6-strike.json", "gaz-b9-strike.json")),
     ]
 
 
@@ -107,6 +139,19 @@ def run_case(case: Case) -> dict[str, Any]:
             shutil.copy2(src, staged_original)
             cmd += ["--original", str(staged_original)]
 
+        # Corrections are later-published acts, staged separately from the
+        # historical bundle, modelling one arriving per day.
+        if case.gazettes:
+            gaz_dir = stage / "arriving-corrections"
+            gaz_dir.mkdir()
+            for gname in case.gazettes:
+                gsrc = GAZETTES / gname
+                if not gsrc.is_file():
+                    raise FileNotFoundError(gsrc)
+                gdst = gaz_dir / gname
+                shutil.copy2(gsrc, gdst)
+                cmd += ["--gazette", str(gdst)]
+
         env = {
             "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
             "HOME": str(stage),
@@ -125,6 +170,7 @@ def run_case(case: Case) -> dict[str, Any]:
             "case": case.name,
             "zip": case.zip_name,
             "reader_original": case.original_name,
+            "gazettes": list(case.gazettes),
             "exit_code": proc.returncode,
             "expected_exit_code": case.expect_rc,
             "report": report,
@@ -143,6 +189,16 @@ def run_case(case: Case) -> dict[str, Any]:
             ids = {c.get("id") for c in report.get("checks", []) if c.get("status") == "warn"}
             if case.expect_warning_id not in ids:
                 expectation_failures.append(f"missing expected warning {case.expect_warning_id}; got {sorted(ids)}")
+        if case.expect_struck is not None or case.expect_retained is not None:
+            eff = report.get("scope_effects") or {}
+            got_struck = tuple(eff.get("struck") or [])
+            got_retained = tuple(eff.get("retained") or [])
+            if case.expect_struck is not None and set(got_struck) != set(case.expect_struck):
+                expectation_failures.append(
+                    f"struck {sorted(got_struck)} != expected {sorted(case.expect_struck)}")
+            if case.expect_retained is not None and set(got_retained) != set(case.expect_retained):
+                expectation_failures.append(
+                    f"retained {sorted(got_retained)} != expected {sorted(case.expect_retained)}")
         result["expectation_failures"] = expectation_failures
         result["passed"] = not expectation_failures
         return result

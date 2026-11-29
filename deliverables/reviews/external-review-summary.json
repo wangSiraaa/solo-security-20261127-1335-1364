@@ -1,18 +1,19 @@
 {
-  "passed": 11,
-  "total": 11,
+  "passed": 19,
+  "total": 19,
   "results": [
     {
       "case": "01-qixia-crosslibrary-happy",
       "zip": "qixia-crosslibrary.zip",
       "reader_original": null,
+      "gazettes": [],
       "exit_code": 0,
       "expected_exit_code": 0,
       "report": {
         "ok": true,
         "summary": "VERIFIED: exact reader bytes match the old receipt; original-time checks and a timely successor-witness bridge validate the complete witness history offline.",
-        "bundle": "/tmp/external-review-01-qixia-crosslibrary-happy-v_wbrg9o/qixia-crosslibrary",
-        "reader_original": "/tmp/external-review-01-qixia-crosslibrary-happy-v_wbrg9o/qixia-crosslibrary/originals/QIXIA-KAO-v3.txt",
+        "bundle": "/tmp/external-review-01-qixia-crosslibrary-happy-xat1gur2/qixia-crosslibrary",
+        "reader_original": "/tmp/external-review-01-qixia-crosslibrary-happy-xat1gur2/qixia-crosslibrary/originals/QIXIA-KAO-v3.txt",
         "verifier_now": "2026-11-27T09:00:00Z",
         "earliest_admissible_anchor": {
           "artifact_id": "crosscheck-2025",
@@ -20,6 +21,7 @@
           "kind": "contemporaneous-crosscheck",
           "key_id": "clerk-li-2025"
         },
+        "scope_effects": null,
         "break_at": null,
         "failure_count": 0,
         "failures": [],
@@ -32,7 +34,7 @@
           {
             "id": "trust-anchor-fingerprint",
             "status": "pass",
-            "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
           },
           {
             "id": "original-hash",
@@ -114,13 +116,14 @@
       "case": "01b-qixia-same-book-registry-closed",
       "zip": "qixia-crosslibrary-registry-closed.zip",
       "reader_original": null,
+      "gazettes": [],
       "exit_code": 0,
       "expected_exit_code": 0,
       "report": {
         "ok": true,
         "summary": "VERIFIED: exact reader bytes match the old receipt; original-time checks and a timely successor-witness bridge validate the complete witness history offline.",
-        "bundle": "/tmp/external-review-01b-qixia-same-book-registry-closed-fs_0dilx/qixia-crosslibrary-registry-closed",
-        "reader_original": "/tmp/external-review-01b-qixia-same-book-registry-closed-fs_0dilx/qixia-crosslibrary-registry-closed/originals/QIXIA-KAO-v3.txt",
+        "bundle": "/tmp/external-review-01b-qixia-same-book-registry-closed-buyrcrgv/qixia-crosslibrary-registry-closed",
+        "reader_original": "/tmp/external-review-01b-qixia-same-book-registry-closed-buyrcrgv/qixia-crosslibrary-registry-closed/originals/QIXIA-KAO-v3.txt",
         "verifier_now": "2026-11-27T09:00:00Z",
         "earliest_admissible_anchor": {
           "artifact_id": "crosscheck-2025",
@@ -128,6 +131,7 @@
           "kind": "contemporaneous-crosscheck",
           "key_id": "clerk-li-2025"
         },
+        "scope_effects": null,
         "break_at": null,
         "failure_count": 0,
         "failures": [],
@@ -140,7 +144,7 @@
           {
             "id": "trust-anchor-fingerprint",
             "status": "pass",
-            "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
           },
           {
             "id": "original-hash",
@@ -235,13 +239,14 @@
       "case": "02-online-http-complete",
       "zip": "online-complete-http-flow.zip",
       "reader_original": null,
+      "gazettes": [],
       "exit_code": 0,
       "expected_exit_code": 0,
       "report": {
         "ok": true,
         "summary": "VERIFIED: exact reader bytes match the old receipt; original-time checks and a timely successor-witness bridge validate the complete witness history offline.",
-        "bundle": "/tmp/external-review-02-online-http-complete-ivv5cbup/online-complete-http-flow",
-        "reader_original": "/tmp/external-review-02-online-http-complete-ivv5cbup/online-complete-http-flow/originals/ONLINE-OK-1.txt",
+        "bundle": "/tmp/external-review-02-online-http-complete-smacaabi/online-complete-http-flow",
+        "reader_original": "/tmp/external-review-02-online-http-complete-smacaabi/online-complete-http-flow/originals/ONLINE-OK-1.txt",
         "verifier_now": "2026-11-27T09:00:00Z",
         "earliest_admissible_anchor": {
           "artifact_id": "crosscheck",
@@ -249,6 +254,7 @@
           "kind": "contemporaneous-crosscheck",
           "key_id": "clerk-li-2025"
         },
+        "scope_effects": null,
         "break_at": null,
         "failure_count": 0,
         "failures": [],
@@ -261,7 +267,7 @@
           {
             "id": "trust-anchor-fingerprint",
             "status": "pass",
-            "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
           },
           {
             "id": "original-hash",
@@ -343,13 +349,14 @@
       "case": "03-dengying-v1-tui-happy",
       "zip": "dengying-registry-timely.zip",
       "reader_original": "DENG-YING-v1-tui.txt",
+      "gazettes": [],
       "exit_code": 0,
       "expected_exit_code": 0,
       "report": {
         "ok": true,
         "summary": "VERIFIED: signatures, digest bindings, sequence, and renewal links are intact.",
-        "bundle": "/tmp/external-review-03-dengying-v1-tui-happy-oqm4f5za/dengying-registry-timely",
-        "reader_original": "/tmp/external-review-03-dengying-v1-tui-happy-oqm4f5za/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
+        "bundle": "/tmp/external-review-03-dengying-v1-tui-happy-fpm6gbh0/dengying-registry-timely",
+        "reader_original": "/tmp/external-review-03-dengying-v1-tui-happy-fpm6gbh0/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
         "verifier_now": "2026-11-27T09:00:00Z",
         "earliest_admissible_anchor": {
           "artifact_id": "crosscheck-2025",
@@ -357,6 +364,7 @@
           "kind": "contemporaneous-crosscheck",
           "key_id": "clerk-li-2025"
         },
+        "scope_effects": null,
         "break_at": null,
         "failure_count": 0,
         "failures": [],
@@ -369,7 +377,7 @@
           {
             "id": "trust-anchor-fingerprint",
             "status": "pass",
-            "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
           },
           {
             "id": "original-hash",
@@ -482,13 +490,14 @@
       "case": "04-dengying-last-renewal-late",
       "zip": "dengying-late-renewal-after-deadline.zip",
       "reader_original": "DENG-YING-v1-tui.txt",
+      "gazettes": [],
       "exit_code": 2,
       "expected_exit_code": 2,
       "report": {
         "ok": false,
         "summary": "NOT VERIFIED (1 failure(s)); first break is renewal-4.",
-        "bundle": "/tmp/external-review-04-dengying-last-renewal-late-s4398afy/dengying-late-renewal-after-deadline",
-        "reader_original": "/tmp/external-review-04-dengying-last-renewal-late-s4398afy/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
+        "bundle": "/tmp/external-review-04-dengying-last-renewal-late-tkt5k6oq/dengying-late-renewal-after-deadline",
+        "reader_original": "/tmp/external-review-04-dengying-last-renewal-late-tkt5k6oq/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
         "verifier_now": "2026-11-27T09:00:00Z",
         "earliest_admissible_anchor": {
           "artifact_id": "crosscheck-2025",
@@ -496,6 +505,7 @@
           "kind": "contemporaneous-crosscheck",
           "key_id": "clerk-li-2025"
         },
+        "scope_effects": null,
         "break_at": {
           "artifact_id": "renewal-4",
           "path": "artifacts/07-renewal-4-last.json",
@@ -521,7 +531,7 @@
           {
             "id": "trust-anchor-fingerprint",
             "status": "pass",
-            "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
           },
           {
             "id": "original-hash",
@@ -637,13 +647,14 @@
       "case": "04b-dengying-date-edit-without-resign",
       "zip": "dengying-renewal-date-edited-no-resign.zip",
       "reader_original": "DENG-YING-v1-tui.txt",
+      "gazettes": [],
       "exit_code": 2,
       "expected_exit_code": 2,
       "report": {
         "ok": false,
         "summary": "NOT VERIFIED (2 failure(s)); first break is renewal-4.",
-        "bundle": "/tmp/external-review-04b-dengying-date-edit-without-resign-c4oc9rff/dengying-renewal-date-edited-no-resign",
-        "reader_original": "/tmp/external-review-04b-dengying-date-edit-without-resign-c4oc9rff/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
+        "bundle": "/tmp/external-review-04b-dengying-date-edit-without-resign-ubj7s7bj/dengying-renewal-date-edited-no-resign",
+        "reader_original": "/tmp/external-review-04b-dengying-date-edit-without-resign-ubj7s7bj/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
         "verifier_now": "2026-11-27T09:00:00Z",
         "earliest_admissible_anchor": {
           "artifact_id": "crosscheck-2025",
@@ -651,6 +662,7 @@
           "kind": "contemporaneous-crosscheck",
           "key_id": "clerk-li-2025"
         },
+        "scope_effects": null,
         "break_at": {
           "artifact_id": "renewal-4",
           "path": "artifacts/07-renewal-4-last.json",
@@ -684,7 +696,7 @@
           {
             "id": "trust-anchor-fingerprint",
             "status": "pass",
-            "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
           },
           {
             "id": "original-hash",
@@ -801,18 +813,20 @@
       "case": "05-dengying-swap-reader-to-v2-qiao",
       "zip": "dengying-registry-timely.zip",
       "reader_original": "DENG-YING-v2-qiao.txt",
+      "gazettes": [],
       "exit_code": 2,
       "expected_exit_code": 2,
       "report": {
         "ok": false,
         "summary": "NOT VERIFIED (8 failure(s)); first break is reader-original.",
-        "bundle": "/tmp/external-review-05-dengying-swap-reader-to-v2-qiao-_lha8r3u/dengying-registry-timely",
-        "reader_original": "/tmp/external-review-05-dengying-swap-reader-to-v2-qiao-_lha8r3u/reader-brought-by-foreign-process/DENG-YING-v2-qiao.txt",
+        "bundle": "/tmp/external-review-05-dengying-swap-reader-to-v2-qiao-a2mn38em/dengying-registry-timely",
+        "reader_original": "/tmp/external-review-05-dengying-swap-reader-to-v2-qiao-a2mn38em/reader-brought-by-foreign-process/DENG-YING-v2-qiao.txt",
         "verifier_now": "2026-11-27T09:00:00Z",
         "earliest_admissible_anchor": null,
+        "scope_effects": null,
         "break_at": {
           "artifact_id": "reader-original",
-          "path": "/tmp/external-review-05-dengying-swap-reader-to-v2-qiao-_lha8r3u/reader-brought-by-foreign-process/DENG-YING-v2-qiao.txt",
+          "path": "/tmp/external-review-05-dengying-swap-reader-to-v2-qiao-a2mn38em/reader-brought-by-foreign-process/DENG-YING-v2-qiao.txt",
           "reason": "SHA-256 mismatch with manifest"
         },
         "failure_count": 8,
@@ -897,7 +911,7 @@
           {
             "id": "trust-anchor-fingerprint",
             "status": "pass",
-            "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
           },
           {
             "id": "manifest-original-digest",
@@ -1075,13 +1089,14 @@
       "case": "06-qixia-owner-one-day-late",
       "zip": "qixia-late-delivery.zip",
       "reader_original": null,
+      "gazettes": [],
       "exit_code": 2,
       "expected_exit_code": 2,
       "report": {
         "ok": false,
         "summary": "NOT VERIFIED (1 failure(s)); first break is migration-2026.",
-        "bundle": "/tmp/external-review-06-qixia-owner-one-day-late-3klvd0yl/qixia-late-delivery",
-        "reader_original": "/tmp/external-review-06-qixia-owner-one-day-late-3klvd0yl/qixia-late-delivery/originals/QIXIA-KAO-v3.txt",
+        "bundle": "/tmp/external-review-06-qixia-owner-one-day-late-4bmpr4ms/qixia-late-delivery",
+        "reader_original": "/tmp/external-review-06-qixia-owner-one-day-late-4bmpr4ms/qixia-late-delivery/originals/QIXIA-KAO-v3.txt",
         "verifier_now": "2026-11-27T09:00:00Z",
         "earliest_admissible_anchor": {
           "artifact_id": "crosscheck-2025",
@@ -1089,6 +1104,7 @@
           "kind": "contemporaneous-crosscheck",
           "key_id": "clerk-li-2025"
         },
+        "scope_effects": null,
         "break_at": {
           "artifact_id": "migration-2026",
           "path": "artifacts/04-successor-migration-attestation.json",
@@ -1112,7 +1128,7 @@
           {
             "id": "trust-anchor-fingerprint",
             "status": "pass",
-            "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
           },
           {
             "id": "original-hash",
@@ -1195,13 +1211,14 @@
       "case": "07-qixia-stamp-after-trust-end",
       "zip": "qixia-post-trust-stamp.zip",
       "reader_original": null,
+      "gazettes": [],
       "exit_code": 2,
       "expected_exit_code": 2,
       "report": {
         "ok": false,
         "summary": "NOT VERIFIED (1 failure(s)); first break is migration-2026.",
-        "bundle": "/tmp/external-review-07-qixia-stamp-after-trust-end-np49jacu/qixia-post-trust-stamp",
-        "reader_original": "/tmp/external-review-07-qixia-stamp-after-trust-end-np49jacu/qixia-post-trust-stamp/originals/QIXIA-KAO-v3.txt",
+        "bundle": "/tmp/external-review-07-qixia-stamp-after-trust-end-uuobgxff/qixia-post-trust-stamp",
+        "reader_original": "/tmp/external-review-07-qixia-stamp-after-trust-end-uuobgxff/qixia-post-trust-stamp/originals/QIXIA-KAO-v3.txt",
         "verifier_now": "2026-11-27T09:00:00Z",
         "earliest_admissible_anchor": {
           "artifact_id": "crosscheck-2025",
@@ -1209,6 +1226,7 @@
           "kind": "contemporaneous-crosscheck",
           "key_id": "clerk-li-2025"
         },
+        "scope_effects": null,
         "break_at": {
           "artifact_id": "migration-2026",
           "path": "artifacts/04-successor-migration-attestation.json",
@@ -1232,7 +1250,7 @@
           {
             "id": "trust-anchor-fingerprint",
             "status": "pass",
-            "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
           },
           {
             "id": "original-hash",
@@ -1315,13 +1333,14 @@
       "case": "08-registry-closed-history-still-verifies",
       "zip": "dengying-registry-closed.zip",
       "reader_original": "DENG-YING-v1-tui.txt",
+      "gazettes": [],
       "exit_code": 0,
       "expected_exit_code": 0,
       "report": {
         "ok": true,
         "summary": "VERIFIED: signatures, digest bindings, sequence, and renewal links are intact.",
-        "bundle": "/tmp/external-review-08-registry-closed-history-still-verifies-ivr6eque/dengying-registry-closed",
-        "reader_original": "/tmp/external-review-08-registry-closed-history-still-verifies-ivr6eque/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
+        "bundle": "/tmp/external-review-08-registry-closed-history-still-verifies-wakdnsle/dengying-registry-closed",
+        "reader_original": "/tmp/external-review-08-registry-closed-history-still-verifies-wakdnsle/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
         "verifier_now": "2026-11-27T09:00:00Z",
         "earliest_admissible_anchor": {
           "artifact_id": "crosscheck-2025",
@@ -1329,6 +1348,7 @@
           "kind": "contemporaneous-crosscheck",
           "key_id": "clerk-li-2025"
         },
+        "scope_effects": null,
         "break_at": null,
         "failure_count": 0,
         "failures": [],
@@ -1341,7 +1361,7 @@
           {
             "id": "trust-anchor-fingerprint",
             "status": "pass",
-            "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
           },
           {
             "id": "original-hash",
@@ -1467,12 +1487,13 @@
       "case": "09-registry-today-statement-only",
       "zip": "registry-statement-only.zip",
       "reader_original": null,
+      "gazettes": [],
       "exit_code": 2,
       "expected_exit_code": 2,
       "report": {
         "ok": false,
         "summary": "NOT VERIFIED: registry's current statement alone cannot re-prove prior witnessing; original point-in-time credentials are required.",
-        "bundle": "/tmp/external-review-09-registry-today-statement-only-8nyxzgsj/registry-statement-only",
+        "bundle": "/tmp/external-review-09-registry-today-statement-only-4jn0y7bk/registry-statement-only",
         "reader_original": null,
         "verifier_now": "2026-11-27T09:00:00Z",
         "earliest_admissible_anchor": {
@@ -1481,6 +1502,7 @@
           "kind": "registry-statement",
           "key_id": "registry-2026"
         },
+        "scope_effects": null,
         "break_at": {
           "artifact_id": "registry-current-statement",
           "reason": "a new registry statement is not a substitute for original-time receipts"
@@ -1502,7 +1524,7 @@
           {
             "id": "trust-anchor-fingerprint",
             "status": "pass",
-            "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
           },
           {
             "id": "original-not-supplied",
@@ -1532,6 +1554,1017 @@
             "id": "history-required",
             "status": "fail",
             "message": "registry's current statement alone cannot re-prove prior witnessing; original point-in-time credentials are required."
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "10-yuekan-dual-source-A6-then-B9",
+      "zip": "yuekan-dual-source.zip",
+      "reader_original": "YUEKAN-QIXI-v1.txt",
+      "gazettes": [
+        "gaz-a6-strike.json"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "report": {
+        "ok": true,
+        "summary": "VERIFIED: after applying ['station-a-2023@2025-06-06'] strike(s), 1 independent basis/bases remain (station-b-2023@2025-06-09) and bind the exact reader bytes. Removing any single surviving basis still leaves an admissible path.",
+        "bundle": "/tmp/external-review-10-yuekan-dual-source-A6-then-B9-uq9jvvyt/yuekan-dual-source",
+        "reader_original": "/tmp/external-review-10-yuekan-dual-source-A6-then-B9-uq9jvvyt/reader-brought-by-foreign-process/YUEKAN-QIXI-v1.txt",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "earliest_admissible_anchor": {
+          "artifact_id": "station-b-2023@2025-06-09",
+          "time": "2025-06-09T11:00:00Z",
+          "kind": "station-basis",
+          "key_id": "station-b-2023"
+        },
+        "scope_effects": {
+          "material_form": "raw-copies",
+          "min_independent_bases": 2,
+          "sources": [
+            {
+              "basis_id": "station-a-2023@2025-06-06",
+              "artifact_id": "station-a-06",
+              "seat": "station-a-2023",
+              "work_date": "2025-06-06",
+              "issued_at": "2025-06-06T10:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "station-receipt",
+              "depends_on": null,
+              "state": "struck",
+              "struck_by": "GAZ-2026-0901-A6"
+            },
+            {
+              "basis_id": "station-b-2023@2025-06-09",
+              "artifact_id": "station-b-09",
+              "seat": "station-b-2023",
+              "work_date": "2025-06-09",
+              "issued_at": "2025-06-09T11:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "station-receipt",
+              "depends_on": null,
+              "state": "admit",
+              "single_strike_survives": false
+            }
+          ],
+          "struck": [
+            "station-a-2023@2025-06-06"
+          ],
+          "retained": [
+            "station-b-2023@2025-06-09"
+          ],
+          "surviving_independent_bases": 1
+        },
+        "break_at": null,
+        "failure_count": 0,
+        "failures": [],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "manifest lists 3 artifacts and all required files are readable"
+          },
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+          },
+          {
+            "id": "original-hash",
+            "status": "pass",
+            "message": "SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "policy: valid Ed25519 signature by coop-governance-2026",
+            "artifact_id": "policy",
+            "key_id": "coop-governance-2026"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "station-a-06: valid Ed25519 signature by station-a-2023",
+            "artifact_id": "station-a-06",
+            "key_id": "station-a-2023"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "station-b-09: valid Ed25519 signature by station-b-2023",
+            "artifact_id": "station-b-09",
+            "key_id": "station-b-2023"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "deposit: valid Ed25519 signature by owner-qixia",
+            "artifact_id": "deposit",
+            "key_id": "owner-qixia"
+          },
+          {
+            "id": "gazette-applied",
+            "status": "pass",
+            "message": "GAZ-2026-0901-A6: seat station-a-2023 interval 2025-06-06..2025-06-06 struck 1 basis/bases; other dates/seats unchanged",
+            "gazette_id": "GAZ-2026-0901-A6"
+          },
+          {
+            "id": "reduced-redundancy",
+            "status": "warn",
+            "message": "only 1 independent basis remains after corrections; the claim still holds but redundancy is gone"
+          },
+          {
+            "id": "surviving-basis-binds-bytes",
+            "status": "pass",
+            "message": "surviving basis binds SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "11-yuekan-dual-source-B9-then-A6",
+      "zip": "yuekan-dual-source.zip",
+      "reader_original": "YUEKAN-QIXI-v1.txt",
+      "gazettes": [
+        "gaz-b9-strike.json"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "report": {
+        "ok": true,
+        "summary": "VERIFIED: after applying ['station-b-2023@2025-06-09'] strike(s), 1 independent basis/bases remain (station-a-2023@2025-06-06) and bind the exact reader bytes. Removing any single surviving basis still leaves an admissible path.",
+        "bundle": "/tmp/external-review-11-yuekan-dual-source-B9-then-A6-zvqxe0at/yuekan-dual-source",
+        "reader_original": "/tmp/external-review-11-yuekan-dual-source-B9-then-A6-zvqxe0at/reader-brought-by-foreign-process/YUEKAN-QIXI-v1.txt",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "earliest_admissible_anchor": {
+          "artifact_id": "station-a-2023@2025-06-06",
+          "time": "2025-06-06T10:00:00Z",
+          "kind": "station-basis",
+          "key_id": "station-a-2023"
+        },
+        "scope_effects": {
+          "material_form": "raw-copies",
+          "min_independent_bases": 2,
+          "sources": [
+            {
+              "basis_id": "station-a-2023@2025-06-06",
+              "artifact_id": "station-a-06",
+              "seat": "station-a-2023",
+              "work_date": "2025-06-06",
+              "issued_at": "2025-06-06T10:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "station-receipt",
+              "depends_on": null,
+              "state": "admit",
+              "single_strike_survives": false
+            },
+            {
+              "basis_id": "station-b-2023@2025-06-09",
+              "artifact_id": "station-b-09",
+              "seat": "station-b-2023",
+              "work_date": "2025-06-09",
+              "issued_at": "2025-06-09T11:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "station-receipt",
+              "depends_on": null,
+              "state": "struck",
+              "struck_by": "GAZ-2026-0902-B9"
+            }
+          ],
+          "struck": [
+            "station-b-2023@2025-06-09"
+          ],
+          "retained": [
+            "station-a-2023@2025-06-06"
+          ],
+          "surviving_independent_bases": 1
+        },
+        "break_at": null,
+        "failure_count": 0,
+        "failures": [],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "manifest lists 3 artifacts and all required files are readable"
+          },
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+          },
+          {
+            "id": "original-hash",
+            "status": "pass",
+            "message": "SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "policy: valid Ed25519 signature by coop-governance-2026",
+            "artifact_id": "policy",
+            "key_id": "coop-governance-2026"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "station-a-06: valid Ed25519 signature by station-a-2023",
+            "artifact_id": "station-a-06",
+            "key_id": "station-a-2023"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "station-b-09: valid Ed25519 signature by station-b-2023",
+            "artifact_id": "station-b-09",
+            "key_id": "station-b-2023"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "deposit: valid Ed25519 signature by owner-qixia",
+            "artifact_id": "deposit",
+            "key_id": "owner-qixia"
+          },
+          {
+            "id": "gazette-applied",
+            "status": "pass",
+            "message": "GAZ-2026-0902-B9: seat station-b-2023 interval 2025-06-09..2025-06-09 struck 1 basis/bases; other dates/seats unchanged",
+            "gazette_id": "GAZ-2026-0902-B9"
+          },
+          {
+            "id": "reduced-redundancy",
+            "status": "warn",
+            "message": "only 1 independent basis remains after corrections; the claim still holds but redundancy is gone"
+          },
+          {
+            "id": "surviving-basis-binds-bytes",
+            "status": "pass",
+            "message": "surviving basis binds SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "12-yuekan-date-scoped-name-only-strike",
+      "zip": "yuekan-date-scoped.zip",
+      "reader_original": "YUEKAN-QIXI-v1.txt",
+      "gazettes": [
+        "gaz-a6-strike.json"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "report": {
+        "ok": true,
+        "summary": "VERIFIED: after applying ['station-a-2023@2025-06-06'] strike(s), 1 independent basis/bases remain (station-a-2023@2025-06-10) and bind the exact reader bytes. Removing any single surviving basis still leaves an admissible path.",
+        "bundle": "/tmp/external-review-12-yuekan-date-scoped-name-only-strike-voereu5r/yuekan-date-scoped",
+        "reader_original": "/tmp/external-review-12-yuekan-date-scoped-name-only-strike-voereu5r/reader-brought-by-foreign-process/YUEKAN-QIXI-v1.txt",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "earliest_admissible_anchor": {
+          "artifact_id": "station-a-2023@2025-06-10",
+          "time": "2025-06-10T10:00:00Z",
+          "kind": "station-basis",
+          "key_id": "station-a-2023"
+        },
+        "scope_effects": {
+          "material_form": "raw-copies",
+          "min_independent_bases": 2,
+          "sources": [
+            {
+              "basis_id": "station-a-2023@2025-06-06",
+              "artifact_id": "station-a-06",
+              "seat": "station-a-2023",
+              "work_date": "2025-06-06",
+              "issued_at": "2025-06-06T10:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "station-receipt",
+              "depends_on": null,
+              "state": "struck",
+              "struck_by": "GAZ-2026-0901-A6"
+            },
+            {
+              "basis_id": "station-a-2023@2025-06-10",
+              "artifact_id": "station-a-10",
+              "seat": "station-a-2023",
+              "work_date": "2025-06-10",
+              "issued_at": "2025-06-10T10:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "station-receipt",
+              "depends_on": null,
+              "state": "admit",
+              "single_strike_survives": false
+            }
+          ],
+          "struck": [
+            "station-a-2023@2025-06-06"
+          ],
+          "retained": [
+            "station-a-2023@2025-06-10"
+          ],
+          "surviving_independent_bases": 1
+        },
+        "break_at": null,
+        "failure_count": 0,
+        "failures": [],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "manifest lists 3 artifacts and all required files are readable"
+          },
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+          },
+          {
+            "id": "original-hash",
+            "status": "pass",
+            "message": "SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "policy: valid Ed25519 signature by coop-governance-2026",
+            "artifact_id": "policy",
+            "key_id": "coop-governance-2026"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "station-a-06: valid Ed25519 signature by station-a-2023",
+            "artifact_id": "station-a-06",
+            "key_id": "station-a-2023"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "station-a-10: valid Ed25519 signature by station-a-2023",
+            "artifact_id": "station-a-10",
+            "key_id": "station-a-2023"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "deposit: valid Ed25519 signature by owner-qixia",
+            "artifact_id": "deposit",
+            "key_id": "owner-qixia"
+          },
+          {
+            "id": "gazette-applied",
+            "status": "pass",
+            "message": "GAZ-2026-0901-A6: seat station-a-2023 interval 2025-06-06..2025-06-06 struck 1 basis/bases; other dates/seats unchanged",
+            "gazette_id": "GAZ-2026-0901-A6"
+          },
+          {
+            "id": "reduced-redundancy",
+            "status": "warn",
+            "message": "only 1 independent basis remains after corrections; the claim still holds but redundancy is gone"
+          },
+          {
+            "id": "surviving-basis-binds-bytes",
+            "status": "pass",
+            "message": "surviving basis binds SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "13-yuekan-transcript-collapses-to-A6",
+      "zip": "yuekan-transcript-dependent.zip",
+      "reader_original": "YUEKAN-QIXI-v1.txt",
+      "gazettes": [
+        "gaz-a6-strike.json"
+      ],
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "report": {
+        "ok": false,
+        "summary": "NOT VERIFIED: the sources collapse to too few independent bases; they are not truly independent.",
+        "bundle": "/tmp/external-review-13-yuekan-transcript-collapses-to-A6-9vo92qjd/yuekan-transcript-dependent",
+        "reader_original": "/tmp/external-review-13-yuekan-transcript-collapses-to-A6-9vo92qjd/reader-brought-by-foreign-process/YUEKAN-QIXI-v1.txt",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "earliest_admissible_anchor": null,
+        "scope_effects": {
+          "material_form": "raw-copies",
+          "min_independent_bases": 2,
+          "sources": [
+            {
+              "basis_id": "station-a-2023@2025-06-06",
+              "artifact_id": "station-a-06",
+              "seat": "station-a-2023",
+              "work_date": "2025-06-06",
+              "issued_at": "2025-06-06T10:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "station-receipt",
+              "depends_on": null,
+              "state": "struck",
+              "struck_by": "GAZ-2026-0901-A6"
+            },
+            {
+              "basis_id": "station-a-2023@2025-06-06",
+              "artifact_id": "transcript-b-09",
+              "seat": "station-a-2023",
+              "work_date": "2025-06-06",
+              "issued_at": "2025-06-20T10:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "transcript",
+              "depends_on": "station-a-06",
+              "state": "struck",
+              "collapsed_onto": "station-a-06",
+              "struck_by": "GAZ-2026-0901-A6"
+            }
+          ],
+          "struck": [
+            "station-a-2023@2025-06-06",
+            "station-a-2023@2025-06-06"
+          ],
+          "retained": [],
+          "surviving_independent_bases": 0
+        },
+        "break_at": {
+          "artifact_id": "station-a-2023@2025-06-06",
+          "reason": "sources are not independent enough (same basis)"
+        },
+        "failure_count": 1,
+        "failures": [
+          {
+            "id": "insufficient-independent-bases",
+            "status": "fail",
+            "message": "only 1 independent basis/bases; policy requires 2"
+          }
+        ],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "manifest lists 3 artifacts and all required files are readable"
+          },
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+          },
+          {
+            "id": "original-hash",
+            "status": "pass",
+            "message": "SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "policy: valid Ed25519 signature by coop-governance-2026",
+            "artifact_id": "policy",
+            "key_id": "coop-governance-2026"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "station-a-06: valid Ed25519 signature by station-a-2023",
+            "artifact_id": "station-a-06",
+            "key_id": "station-a-2023"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "transcript-b-09: valid Ed25519 signature by station-b-2023",
+            "artifact_id": "transcript-b-09",
+            "key_id": "station-b-2023"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "deposit: valid Ed25519 signature by owner-qixia",
+            "artifact_id": "deposit",
+            "key_id": "owner-qixia"
+          },
+          {
+            "id": "reference-hash",
+            "status": "pass",
+            "message": "transcript-b-09 -> station-a-06 matches"
+          },
+          {
+            "id": "gazette-applied",
+            "status": "pass",
+            "message": "GAZ-2026-0901-A6: seat station-a-2023 interval 2025-06-06..2025-06-06 struck 2 basis/bases; other dates/seats unchanged",
+            "gazette_id": "GAZ-2026-0901-A6"
+          },
+          {
+            "id": "insufficient-independent-bases",
+            "status": "fail",
+            "message": "only 1 independent basis/bases; policy requires 2"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "14-yuekan-cancel-B-and-strike-A6",
+      "zip": "yuekan-cancel-and-strike.zip",
+      "reader_original": "YUEKAN-QIXI-v1.txt",
+      "gazettes": [
+        "gaz-a6-strike.json",
+        "receiving-cancels-b-monthly.json"
+      ],
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "report": {
+        "ok": false,
+        "summary": "NOT VERIFIED: after applying the arriving corrections, no admissible independent basis remains for this edition.",
+        "bundle": "/tmp/external-review-14-yuekan-cancel-B-and-strike-A6-2j1kidj8/yuekan-cancel-and-strike",
+        "reader_original": "/tmp/external-review-14-yuekan-cancel-B-and-strike-A6-2j1kidj8/reader-brought-by-foreign-process/YUEKAN-QIXI-v1.txt",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "earliest_admissible_anchor": null,
+        "scope_effects": {
+          "material_form": "raw-copies",
+          "min_independent_bases": 2,
+          "sources": [
+            {
+              "basis_id": "station-a-2023@2025-06-06",
+              "artifact_id": "station-a-06",
+              "seat": "station-a-2023",
+              "work_date": "2025-06-06",
+              "issued_at": "2025-06-06T10:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "station-receipt",
+              "depends_on": null,
+              "state": "struck",
+              "struck_by": "GAZ-2026-0901-A6"
+            },
+            {
+              "basis_id": "station-b-2023@2025-06-09",
+              "artifact_id": "station-b-09",
+              "seat": "station-b-2023",
+              "work_date": "2025-06-09",
+              "issued_at": "2025-06-09T11:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "station-receipt",
+              "depends_on": null,
+              "state": "cancelled",
+              "cancelled_by": "RX-2026-CANCEL-B-MONTHLY"
+            }
+          ],
+          "struck": [
+            "station-a-2023@2025-06-06",
+            "station-b-2023@2025-06-09"
+          ],
+          "retained": [],
+          "surviving_independent_bases": 0
+        },
+        "break_at": {
+          "artifact_id": "station-a-2023@2025-06-06",
+          "reason": "all bases struck; the fixed pre-trip package cannot prove the claim"
+        },
+        "failure_count": 1,
+        "failures": [
+          {
+            "id": "no-basis-after-corrections",
+            "status": "fail",
+            "message": "every independent basis is struck or cancelled; no admissible path remains"
+          }
+        ],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "manifest lists 3 artifacts and all required files are readable"
+          },
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+          },
+          {
+            "id": "original-hash",
+            "status": "pass",
+            "message": "SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "policy: valid Ed25519 signature by coop-governance-2026",
+            "artifact_id": "policy",
+            "key_id": "coop-governance-2026"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "station-a-06: valid Ed25519 signature by station-a-2023",
+            "artifact_id": "station-a-06",
+            "key_id": "station-a-2023"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "station-b-09: valid Ed25519 signature by station-b-2023",
+            "artifact_id": "station-b-09",
+            "key_id": "station-b-2023"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "deposit: valid Ed25519 signature by owner-qixia",
+            "artifact_id": "deposit",
+            "key_id": "owner-qixia"
+          },
+          {
+            "id": "gazette-applied",
+            "status": "pass",
+            "message": "GAZ-2026-0901-A6: seat station-a-2023 interval 2025-06-06..2025-06-06 struck 1 basis/bases; other dates/seats unchanged",
+            "gazette_id": "GAZ-2026-0901-A6"
+          },
+          {
+            "id": "receiving-cancellation-applied",
+            "status": "pass",
+            "message": "RX-2026-CANCEL-B-MONTHLY: class-scoped cancellation of ['station-b-2023'] removed 1 basis/bases",
+            "cancellation_id": "RX-2026-CANCEL-B-MONTHLY"
+          },
+          {
+            "id": "no-basis-after-corrections",
+            "status": "fail",
+            "message": "every independent basis is struck or cancelled; no admissible path remains"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "15-yuekan-review-basis-detail-form",
+      "zip": "yuekan-basis-detail.zip",
+      "reader_original": "YUEKAN-QIXI-v1.txt",
+      "gazettes": [
+        "gaz-a6-strike.json"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "report": {
+        "ok": true,
+        "summary": "VERIFIED: after applying ['station-a-2023@2025-06-06'] strike(s), 1 independent basis/bases remain (station-b-2023@2025-06-09) and bind the exact reader bytes. Removing any single surviving basis still leaves an admissible path.",
+        "bundle": "/tmp/external-review-15-yuekan-review-basis-detail-form-nfxzn0ql/yuekan-basis-detail",
+        "reader_original": "/tmp/external-review-15-yuekan-review-basis-detail-form-nfxzn0ql/reader-brought-by-foreign-process/YUEKAN-QIXI-v1.txt",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "earliest_admissible_anchor": {
+          "artifact_id": "station-b-2023@2025-06-09",
+          "time": "2026-08-30T09:00:00Z",
+          "kind": "station-basis",
+          "key_id": "station-b-2023"
+        },
+        "scope_effects": {
+          "material_form": "review-basis-detail",
+          "min_independent_bases": 2,
+          "sources": [
+            {
+              "basis_id": "station-a-2023@2025-06-06",
+              "artifact_id": "basis-detail",
+              "seat": "station-a-2023",
+              "work_date": "2025-06-06",
+              "issued_at": "2026-08-30T09:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "review-basis-detail",
+              "depends_on": null,
+              "state": "struck",
+              "struck_by": "GAZ-2026-0901-A6"
+            },
+            {
+              "basis_id": "station-b-2023@2025-06-09",
+              "artifact_id": "basis-detail",
+              "seat": "station-b-2023",
+              "work_date": "2025-06-09",
+              "issued_at": "2026-08-30T09:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "review-basis-detail",
+              "depends_on": null,
+              "state": "admit",
+              "single_strike_survives": false
+            }
+          ],
+          "struck": [
+            "station-a-2023@2025-06-06"
+          ],
+          "retained": [
+            "station-b-2023@2025-06-09"
+          ],
+          "surviving_independent_bases": 1
+        },
+        "break_at": null,
+        "failure_count": 0,
+        "failures": [],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "manifest lists 2 artifacts and all required files are readable"
+          },
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+          },
+          {
+            "id": "original-hash",
+            "status": "pass",
+            "message": "SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "policy: valid Ed25519 signature by coop-governance-2026",
+            "artifact_id": "policy",
+            "key_id": "coop-governance-2026"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "basis-detail: valid Ed25519 signature by review-seat-2026",
+            "artifact_id": "basis-detail",
+            "key_id": "review-seat-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "deposit: valid Ed25519 signature by owner-qixia",
+            "artifact_id": "deposit",
+            "key_id": "owner-qixia"
+          },
+          {
+            "id": "gazette-applied",
+            "status": "pass",
+            "message": "GAZ-2026-0901-A6: seat station-a-2023 interval 2025-06-06..2025-06-06 struck 1 basis/bases; other dates/seats unchanged",
+            "gazette_id": "GAZ-2026-0901-A6"
+          },
+          {
+            "id": "reduced-redundancy",
+            "status": "warn",
+            "message": "only 1 independent basis remains after corrections; the claim still holds but redundancy is gone"
+          },
+          {
+            "id": "surviving-basis-binds-bytes",
+            "status": "pass",
+            "message": "surviving basis binds SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "16-yuekan-preflight-label-only",
+      "zip": "yuekan-preflight-qualified-only.zip",
+      "reader_original": "YUEKAN-QIXI-v1.txt",
+      "gazettes": [],
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "report": {
+        "ok": false,
+        "summary": "NOT VERIFIED: the supplied material does not meet the receiving policy for this claim.",
+        "bundle": "/tmp/external-review-16-yuekan-preflight-label-only-tlpefke0/yuekan-preflight-qualified-only",
+        "reader_original": "/tmp/external-review-16-yuekan-preflight-label-only-tlpefke0/reader-brought-by-foreign-process/YUEKAN-QIXI-v1.txt",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "earliest_admissible_anchor": null,
+        "scope_effects": {
+          "material_form": "raw-copies",
+          "min_independent_bases": 2,
+          "sources": [],
+          "struck": [],
+          "retained": [],
+          "surviving_independent_bases": 0
+        },
+        "break_at": {
+          "artifact_id": "raw-copies",
+          "reason": "pre-trip package has only a label, not historical material"
+        },
+        "failure_count": 1,
+        "failures": [
+          {
+            "id": "material-form-missing",
+            "status": "fail",
+            "message": "manifest declares raw copies but no raw historical receipt was supplied"
+          }
+        ],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "manifest lists 1 artifacts and all required files are readable"
+          },
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+          },
+          {
+            "id": "original-hash",
+            "status": "pass",
+            "message": "SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "policy: valid Ed25519 signature by coop-governance-2026",
+            "artifact_id": "policy",
+            "key_id": "coop-governance-2026"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "preflight-qualification: valid Ed25519 signature by review-seat-2026",
+            "artifact_id": "preflight-qualification",
+            "key_id": "review-seat-2026"
+          },
+          {
+            "id": "material-form-missing",
+            "status": "fail",
+            "message": "manifest declares raw copies but no raw historical receipt was supplied"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "17-yuekan-both-versions-struck",
+      "zip": "yuekan-dual-source.zip",
+      "reader_original": "YUEKAN-QIXI-v1.txt",
+      "gazettes": [
+        "gaz-a6-strike.json",
+        "gaz-b9-strike.json"
+      ],
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "report": {
+        "ok": false,
+        "summary": "NOT VERIFIED: after applying the arriving corrections, no admissible independent basis remains for this edition.",
+        "bundle": "/tmp/external-review-17-yuekan-both-versions-struck-78klrj7e/yuekan-dual-source",
+        "reader_original": "/tmp/external-review-17-yuekan-both-versions-struck-78klrj7e/reader-brought-by-foreign-process/YUEKAN-QIXI-v1.txt",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "earliest_admissible_anchor": null,
+        "scope_effects": {
+          "material_form": "raw-copies",
+          "min_independent_bases": 2,
+          "sources": [
+            {
+              "basis_id": "station-a-2023@2025-06-06",
+              "artifact_id": "station-a-06",
+              "seat": "station-a-2023",
+              "work_date": "2025-06-06",
+              "issued_at": "2025-06-06T10:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "station-receipt",
+              "depends_on": null,
+              "state": "struck",
+              "struck_by": "GAZ-2026-0901-A6"
+            },
+            {
+              "basis_id": "station-b-2023@2025-06-09",
+              "artifact_id": "station-b-09",
+              "seat": "station-b-2023",
+              "work_date": "2025-06-09",
+              "issued_at": "2025-06-09T11:00:00Z",
+              "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+              "origin": "station-receipt",
+              "depends_on": null,
+              "state": "struck",
+              "struck_by": "GAZ-2026-0902-B9"
+            }
+          ],
+          "struck": [
+            "station-a-2023@2025-06-06",
+            "station-b-2023@2025-06-09"
+          ],
+          "retained": [],
+          "surviving_independent_bases": 0
+        },
+        "break_at": {
+          "artifact_id": "station-a-2023@2025-06-06",
+          "reason": "all bases struck; the fixed pre-trip package cannot prove the claim"
+        },
+        "failure_count": 1,
+        "failures": [
+          {
+            "id": "no-basis-after-corrections",
+            "status": "fail",
+            "message": "every independent basis is struck or cancelled; no admissible path remains"
+          }
+        ],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "manifest lists 3 artifacts and all required files are readable"
+          },
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+          },
+          {
+            "id": "original-hash",
+            "status": "pass",
+            "message": "SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "policy: valid Ed25519 signature by coop-governance-2026",
+            "artifact_id": "policy",
+            "key_id": "coop-governance-2026"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "station-a-06: valid Ed25519 signature by station-a-2023",
+            "artifact_id": "station-a-06",
+            "key_id": "station-a-2023"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "station-b-09: valid Ed25519 signature by station-b-2023",
+            "artifact_id": "station-b-09",
+            "key_id": "station-b-2023"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "deposit: valid Ed25519 signature by owner-qixia",
+            "artifact_id": "deposit",
+            "key_id": "owner-qixia"
+          },
+          {
+            "id": "gazette-applied",
+            "status": "pass",
+            "message": "GAZ-2026-0901-A6: seat station-a-2023 interval 2025-06-06..2025-06-06 struck 1 basis/bases; other dates/seats unchanged",
+            "gazette_id": "GAZ-2026-0901-A6"
+          },
+          {
+            "id": "gazette-applied",
+            "status": "pass",
+            "message": "GAZ-2026-0902-B9: seat station-b-2023 interval 2025-06-09..2025-06-09 struck 1 basis/bases; other dates/seats unchanged",
+            "gazette_id": "GAZ-2026-0902-B9"
+          },
+          {
+            "id": "no-basis-after-corrections",
+            "status": "fail",
+            "message": "every independent basis is struck or cancelled; no admissible path remains"
           }
         ]
       },

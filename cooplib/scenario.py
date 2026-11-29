@@ -41,6 +41,19 @@ OLD_WITNESS_END = "2026-11-20T23:59:59Z"
 NEW_WITNESS_FROM = "2026-09-01T00:00:00Z"
 SUMMER_CUTOFF = "2026-06-30T23:59:59Z"
 
+# Scoped trust-correction exercise: a monthly journal deposited at two
+# independent archive stations.  The manuscript was registered before the 12th;
+# station A's independent receipt is on the 6th and station B's on the 9th.
+GAZETTE_DIR = DELIVERABLES / "gazettes"
+YUEKAN_ID = "YUEKAN-QIXI"
+YUEKAN_CLASS = "monthly-journal"
+YUEKAN_REFERENCE_DATE = "2025-06-05"   # predates the 12th
+STATION_A = "station-a-2023"
+STATION_B = "station-b-2023"
+GAZETTE = "joint-journal-gazette-2026"
+REVIEW_SEAT = "review-seat-2026"
+RECEIVING = "receiving-library-2026"
+
 AUTHORITIES: dict[str, dict[str, Any]] = {
     "coop-governance-2026": {
         "role": "policy-governance-key",
@@ -70,6 +83,32 @@ AUTHORITIES: dict[str, dict[str, Any]] = {
     },
     "owner-qixia": {
         "role": "manuscript-owner-custody-key",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    # --- scoped trust-correction exercise (monthly journal, two stations) ---
+    "station-a-2023": {
+        "role": "independent-station-witness",
+        "valid_from": "2023-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "station-b-2023": {
+        "role": "independent-station-witness",
+        "valid_from": "2023-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "joint-journal-gazette-2026": {
+        "role": "trust-scope-gazette-publisher",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "review-seat-2026": {
+        "role": "qualifying-review-seat",
+        "valid_from": "2026-05-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "receiving-library-2026": {
+        "role": "receiving-library-authority",
         "valid_from": "2025-01-01T00:00:00Z",
         "trust_not_after": None,
     },
@@ -103,7 +142,7 @@ DENG_YING_B = DENG_YING_A.replace("僧推月下门", "僧敲月下门")
 
 def clean_generated() -> None:
     """Remove generated public cases/bundles while preserving directories."""
-    for d in [BUNDLE_DIR, CASES_DIR, READER_DIR, TRUST_DIR]:
+    for d in [BUNDLE_DIR, CASES_DIR, READER_DIR, TRUST_DIR, GAZETTE_DIR]:
         if d.exists():
             for child in d.iterdir():
                 if child.is_dir():
@@ -677,8 +716,11 @@ def build_all(clean: bool = True) -> dict[str, Any]:
     closed = build_registry_closed_variant()
     qixia_closed = build_qixia_registry_closed_variant()
     statement_only = build_registry_statement_only()
+    # Local import avoids a module-load cycle: monthly imports helpers here.
+    from .monthly import build_all_monthly
+    monthly = build_all_monthly()
     publish_permissions()
-    return {
+    result = {
         "qixia_timely": qixia_ok,
         "qixia_late_delivery": qixia_late,
         "qixia_post_trust_stamp": qixia_post,
@@ -691,3 +733,5 @@ def build_all(clean: bool = True) -> dict[str, Any]:
         "qixia_registry_closed": qixia_closed,
         "statement_only": statement_only,
     }
+    result.update(monthly)
+    return result

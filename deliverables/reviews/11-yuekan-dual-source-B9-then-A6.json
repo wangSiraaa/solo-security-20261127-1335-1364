@@ -1,0 +1,132 @@
+{
+  "case": "11-yuekan-dual-source-B9-then-A6",
+  "zip": "yuekan-dual-source.zip",
+  "reader_original": "YUEKAN-QIXI-v1.txt",
+  "gazettes": [
+    "gaz-b9-strike.json"
+  ],
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "report": {
+    "ok": true,
+    "summary": "VERIFIED: after applying ['station-b-2023@2025-06-09'] strike(s), 1 independent basis/bases remain (station-a-2023@2025-06-06) and bind the exact reader bytes. Removing any single surviving basis still leaves an admissible path.",
+    "bundle": "/tmp/external-review-11-yuekan-dual-source-B9-then-A6-zvqxe0at/yuekan-dual-source",
+    "reader_original": "/tmp/external-review-11-yuekan-dual-source-B9-then-A6-zvqxe0at/reader-brought-by-foreign-process/YUEKAN-QIXI-v1.txt",
+    "verifier_now": "2026-11-27T09:00:00Z",
+    "earliest_admissible_anchor": {
+      "artifact_id": "station-a-2023@2025-06-06",
+      "time": "2025-06-06T10:00:00Z",
+      "kind": "station-basis",
+      "key_id": "station-a-2023"
+    },
+    "scope_effects": {
+      "material_form": "raw-copies",
+      "min_independent_bases": 2,
+      "sources": [
+        {
+          "basis_id": "station-a-2023@2025-06-06",
+          "artifact_id": "station-a-06",
+          "seat": "station-a-2023",
+          "work_date": "2025-06-06",
+          "issued_at": "2025-06-06T10:00:00Z",
+          "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+          "origin": "station-receipt",
+          "depends_on": null,
+          "state": "admit",
+          "single_strike_survives": false
+        },
+        {
+          "basis_id": "station-b-2023@2025-06-09",
+          "artifact_id": "station-b-09",
+          "seat": "station-b-2023",
+          "work_date": "2025-06-09",
+          "issued_at": "2025-06-09T11:00:00Z",
+          "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+          "origin": "station-receipt",
+          "depends_on": null,
+          "state": "struck",
+          "struck_by": "GAZ-2026-0902-B9"
+        }
+      ],
+      "struck": [
+        "station-b-2023@2025-06-09"
+      ],
+      "retained": [
+        "station-a-2023@2025-06-06"
+      ],
+      "surviving_independent_bases": 1
+    },
+    "break_at": null,
+    "failure_count": 0,
+    "failures": [],
+    "checks": [
+      {
+        "id": "bundle-shape",
+        "status": "pass",
+        "message": "manifest lists 3 artifacts and all required files are readable"
+      },
+      {
+        "id": "trust-anchor-fingerprint",
+        "status": "pass",
+        "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+      },
+      {
+        "id": "original-hash",
+        "status": "pass",
+        "message": "SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "policy: valid Ed25519 signature by coop-governance-2026",
+        "artifact_id": "policy",
+        "key_id": "coop-governance-2026"
+      },
+      {
+        "id": "policy-signature",
+        "status": "pass",
+        "message": "policy signed by coop-governance-2026"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "station-a-06: valid Ed25519 signature by station-a-2023",
+        "artifact_id": "station-a-06",
+        "key_id": "station-a-2023"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "station-b-09: valid Ed25519 signature by station-b-2023",
+        "artifact_id": "station-b-09",
+        "key_id": "station-b-2023"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "deposit: valid Ed25519 signature by owner-qixia",
+        "artifact_id": "deposit",
+        "key_id": "owner-qixia"
+      },
+      {
+        "id": "gazette-applied",
+        "status": "pass",
+        "message": "GAZ-2026-0902-B9: seat station-b-2023 interval 2025-06-09..2025-06-09 struck 1 basis/bases; other dates/seats unchanged",
+        "gazette_id": "GAZ-2026-0902-B9"
+      },
+      {
+        "id": "reduced-redundancy",
+        "status": "warn",
+        "message": "only 1 independent basis remains after corrections; the claim still holds but redundancy is gone"
+      },
+      {
+        "id": "surviving-basis-binds-bytes",
+        "status": "pass",
+        "message": "surviving basis binds SHA-256 11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd"
+      }
+    ]
+  },
+  "stderr": "",
+  "expectation_failures": [],
+  "passed": true
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "station-a-2023",
+  "data": {
+    "type": "station-receipt",
+    "receipt_id": "RC-A-2025-06-06",
+    "seat": "station-a-2023",
+    "work_date": "2025-06-06",
+    "issued_at": "2025-06-06T10:00:00Z",
+    "manuscript_id": "YUEKAN-QIXI",
+    "manuscript_class": "monthly-journal",
+    "edition": "v1",
+    "whole_item_digested": true,
+    "hash_algorithm": "sha-256",
+    "digest": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+    "simulated_public_receipt": true
+  },
+  "signature_b64": "MYcEJIip9g6CLdYCIu5dDJJ0MP/OQso4JjtN1QuRoxaFKVJ6RToN77xZWMW2r+n4y9ONdbHUCv7AeobykedNDg=="
+}

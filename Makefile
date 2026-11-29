@@ -1,4 +1,4 @@
-.PHONY: all demo build online review mutation verify clean
+.PHONY: all demo build online review mutation scoped verify clean
 
 all: demo
 
@@ -17,6 +17,9 @@ review:
 
 mutation:
 	python3 scripts/mutation_sequence.py
+
+scoped:
+	python3 scripts/scoped_flow.py
 
 verify:
 	@test -n "$(BUNDLE)" || (echo "usage: make verify BUNDLE=path [ORIGINAL=path]"; exit 2)

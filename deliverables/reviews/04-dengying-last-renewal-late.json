@@ -2,13 +2,14 @@
   "case": "04-dengying-last-renewal-late",
   "zip": "dengying-late-renewal-after-deadline.zip",
   "reader_original": "DENG-YING-v1-tui.txt",
+  "gazettes": [],
   "exit_code": 2,
   "expected_exit_code": 2,
   "report": {
     "ok": false,
     "summary": "NOT VERIFIED (1 failure(s)); first break is renewal-4.",
-    "bundle": "/tmp/external-review-04-dengying-last-renewal-late-s4398afy/dengying-late-renewal-after-deadline",
-    "reader_original": "/tmp/external-review-04-dengying-last-renewal-late-s4398afy/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
+    "bundle": "/tmp/external-review-04-dengying-last-renewal-late-tkt5k6oq/dengying-late-renewal-after-deadline",
+    "reader_original": "/tmp/external-review-04-dengying-last-renewal-late-tkt5k6oq/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
     "verifier_now": "2026-11-27T09:00:00Z",
     "earliest_admissible_anchor": {
       "artifact_id": "crosscheck-2025",
@@ -16,6 +17,7 @@
       "kind": "contemporaneous-crosscheck",
       "key_id": "clerk-li-2025"
     },
+    "scope_effects": null,
     "break_at": {
       "artifact_id": "renewal-4",
       "path": "artifacts/07-renewal-4-last.json",
@@ -41,7 +43,7 @@
       {
         "id": "trust-anchor-fingerprint",
         "status": "pass",
-        "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+        "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
       },
       {
         "id": "original-hash",

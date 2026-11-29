@@ -2,13 +2,14 @@
   "case": "08-registry-closed-history-still-verifies",
   "zip": "dengying-registry-closed.zip",
   "reader_original": "DENG-YING-v1-tui.txt",
+  "gazettes": [],
   "exit_code": 0,
   "expected_exit_code": 0,
   "report": {
     "ok": true,
     "summary": "VERIFIED: signatures, digest bindings, sequence, and renewal links are intact.",
-    "bundle": "/tmp/external-review-08-registry-closed-history-still-verifies-ivr6eque/dengying-registry-closed",
-    "reader_original": "/tmp/external-review-08-registry-closed-history-still-verifies-ivr6eque/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
+    "bundle": "/tmp/external-review-08-registry-closed-history-still-verifies-wakdnsle/dengying-registry-closed",
+    "reader_original": "/tmp/external-review-08-registry-closed-history-still-verifies-wakdnsle/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
     "verifier_now": "2026-11-27T09:00:00Z",
     "earliest_admissible_anchor": {
       "artifact_id": "crosscheck-2025",
@@ -16,6 +17,7 @@
       "kind": "contemporaneous-crosscheck",
       "key_id": "clerk-li-2025"
     },
+    "scope_effects": null,
     "break_at": null,
     "failure_count": 0,
     "failures": [],
@@ -28,7 +30,7 @@
       {
         "id": "trust-anchor-fingerprint",
         "status": "pass",
-        "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+        "message": "11 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
       },
       {
         "id": "original-hash",

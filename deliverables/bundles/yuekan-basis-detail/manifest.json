@@ -1,0 +1,56 @@
+{
+  "schema": "archive-coop-manifest/1",
+  "case_id": "YUEKAN-review-basis-detail-form",
+  "title": "Monthly journal with scoped trust corrections",
+  "claim": "scoped-redundant-witness",
+  "cutoff": "2025-06-12T00:00:00Z",
+  "simulated": true,
+  "manuscript_id": "YUEKAN-QIXI",
+  "manuscript_class": "monthly-journal",
+  "material_form": "review-basis-detail",
+  "registration_policy": {
+    "registration_reference": "2025-06-12T00:00:00Z",
+    "accepts_material_forms": [
+      "raw-copies",
+      "review-basis-detail"
+    ],
+    "min_independent_bases": 2,
+    "require_continuity_after_single_interval_strike": true,
+    "accepted_gazette_publishers": [
+      "joint-journal-gazette-2026"
+    ],
+    "accepted_authorities": [
+      "receiving-library-2026"
+    ],
+    "accepted_review_seats": [
+      "review-seat-2026"
+    ]
+  },
+  "custody_summary": {
+    "owner": "may retain the original; lodged identical bytes separately at stations A and B",
+    "journal": "the fixed pre-trip package carries either raw historical copies or a signed basis detail",
+    "foreign_reader": "feeds arriving gazettes into a separately opened verification process"
+  },
+  "original": {
+    "path": "originals/YUEKAN-QIXI-v1.txt",
+    "required": true,
+    "sha256": "11862f658f2ac062fb9552ccdbe7ba2205d2c8fee79920ea2284243234a161fd",
+    "manuscript_id": "YUEKAN-QIXI",
+    "edition": "v1"
+  },
+  "policy": "policy.json",
+  "trust_dir": "trust",
+  "artifacts": [
+    {
+      "id": "basis-detail",
+      "path": "artifacts/05-review-basis-detail.json",
+      "required": true
+    },
+    {
+      "id": "deposit",
+      "path": "artifacts/09-deposit-identity.json",
+      "required": true
+    }
+  ],
+  "basis_detail": "basis-detail"
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "joint-journal-gazette-2026",
+  "data": {
+    "type": "scope-correction-gazette",
+    "gazette_id": "GAZ-2026-0903-A5",
+    "published_at": "2026-09-03T06:00:00Z",
+    "corrects": {
+      "seat": "station-a-2023",
+      "work_date_from": "2025-05-01",
+      "work_date_to": "2025-05-31",
+      "reason": "Station A's May work interval is withdrawn with no June effect."
+    },
+    "institution_mentioned": "station-a-2023",
+    "independent_check_basis": "Published register reconciliation; the correction is scoped to the named seat and the named work-date interval only."
+  },
+  "signature_b64": "bll91MGH3Tx8vUqfYY3A0kREvf2Uh0DWQBZl0TSmGDj1r5/FVDpB2kLxNlyFoBQDcbLpN4c9OlPS3X1PuKX5DA=="
+}

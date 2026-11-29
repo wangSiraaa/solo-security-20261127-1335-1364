@@ -1,9 +1,14 @@
 # Archive Cooperative public-key fingerprints
 # Distribute this file through a second/out-of-band channel in a real deployment.
 
-6e0826edb2a494e9146bc2de7049d657e7d8205aa3de2206b33ee21cf130a012  coop-governance-2026.pub.pem  # coop-governance-2026
-58e69a7e495cd895703dde683224154c6c876646ff648297be1b474901f3862a  old-witness-2023.pub.pem  # old-witness-2023
-6c09c12b7020f49eadbf79a230b5a7e7e5d2ab1dac21666527442fca816e738f  new-witness-2026.pub.pem  # new-witness-2026
-be5612baf9bbb4fba8de25e13d1933d8e6b0da6b02f27a715be790c5b6d49e9c  registry-2026.pub.pem  # registry-2026
-f7ce8480d568f0786ccd78f46d422d56ed0e53183d2455ce8c57e6a1255bc244  clerk-li-2025.pub.pem  # clerk-li-2025
-d1b0313e1f7b5a8e2b9227d7849cf99647df27d927ad6964c855fee16ee18552  owner-qixia.pub.pem  # owner-qixia
+7a9ea697c7bc70eb188f84cf4b7d19160fd84d5075206722f88df6e83735c679  coop-governance-2026.pub.pem  # coop-governance-2026
+450bd7a0359d2ba8fe5c9c5c144ac05a593e0ab989455ac5b27cc970a369038e  old-witness-2023.pub.pem  # old-witness-2023
+381a66fde57b933cc40b001f0ecbfc8ab941f62a8191a8868533bb6362845564  new-witness-2026.pub.pem  # new-witness-2026
+883cdaf2bbc2fda465c0254f95ef671195d661c16edcc5d726808ab0c8e93349  registry-2026.pub.pem  # registry-2026
+64179113723d184c58487fc6361927f84731fbce968d73d80cba36cde341a7d1  clerk-li-2025.pub.pem  # clerk-li-2025
+8d0d30d149a817e484bb30a5c5529398ad3f439da04e12db3ea0a0c734458dfa  owner-qixia.pub.pem  # owner-qixia
+24197be3c8158d495e7a8b2eade18c2e4364bbce2d891d43b429a7ffb2aa3334  station-a-2023.pub.pem  # station-a-2023
+aac5675b9c30f7dac9a5b792c9fdf2525d51efcbf1fdc6690c5bcb2ec773818e  station-b-2023.pub.pem  # station-b-2023
+612c87836c4f4eb1668882a64245f5c18fa3f3e20f51bad744b2e4488a0e86f6  joint-journal-gazette-2026.pub.pem  # joint-journal-gazette-2026
+5cb14748f6097012832ce6da92a164cacef796bfbb4b4f4e3e60d41b3e943bf7  review-seat-2026.pub.pem  # review-seat-2026
+fc02af093a9232df20b96229268ba55523ca5f91c26f81c913c45f5d85cd7f56  receiving-library-2026.pub.pem  # receiving-library-2026

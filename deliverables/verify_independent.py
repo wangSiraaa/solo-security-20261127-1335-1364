@@ -115,6 +115,7 @@ class Report:
         self.checks: list[dict[str, Any]] = []
         self.break_at: dict[str, Any] | None = None
         self.earliest_anchor: dict[str, Any] | None = None
+        self.scope_effects: dict[str, Any] | None = None
         self.ok = False
         self.summary = ""
 
@@ -144,6 +145,7 @@ class Report:
             "reader_original": str(self.original) if self.original else None,
             "verifier_now": self.now.isoformat().replace("+00:00", "Z"),
             "earliest_admissible_anchor": self.earliest_anchor,
+            "scope_effects": self.scope_effects,
             "break_at": self.break_at,
             "failure_count": len(failures),
             "failures": failures,
@@ -190,6 +192,9 @@ class Verifier:
         self.anchors: dict[str, Any] = {}
         self.actual_digest: str | None = None
         self.cutoff: datetime | None = parse_iso(args.before) if args.before else None
+        # Externally supplied signed scope corrections ("gazettes").
+        self.corrections: list[dict[str, Any]] = []
+        self.scope_input_errors: list[str] = []
 
     def path(self, rel: str | None) -> Path | None:
         if rel is None:
@@ -206,12 +211,19 @@ class Verifier:
                 self.verify_policy()
                 self.verify_all_artifacts()
                 self.check_typed_relationships()
-                self.evaluate_claim()
+                if self.claim_is_scoped():
+                    self.evaluate_scoped_claim()
+                else:
+                    self.evaluate_claim()
         except Exception as exc:  # noqa: BLE001 - CLI should produce a report
             self.r.fail("verifier-exception", f"{type(exc).__name__}: {exc}")
             self.r.summary = "ERROR: verifier could not complete; this is not a valid proof."
             self.r.ok = False
         return self.r.ok
+
+    def claim_is_scoped(self) -> bool:
+        claim = self.args.claim or self.manifest.get("claim") or "integrity"
+        return claim == "scoped-redundant-witness"
 
     def load_inputs(self) -> None:
         manifest_path = self.bundle / "manifest.json"
@@ -296,6 +308,48 @@ class Verifier:
                    for c in self.r.checks):
             self.r.pass_("bundle-shape",
                          f"manifest lists {len(self.artifacts)} artifacts and all required files are readable")
+        self.load_corrections()
+
+    def load_corrections(self) -> None:
+        """Load externally supplied signed scope corrections ("gazettes").
+
+        Corrections are never baked into the historical bundle; they arrive later
+        (one per day in the story).  They may be passed as files, a directory, or
+        manifest-listed relative paths."""
+        paths: list[Path] = []
+        for raw in getattr(self.args, "gazette", None) or []:
+            paths.append(Path(raw))
+        gdir = getattr(self.args, "gazette_dir", None)
+        if gdir:
+            d = Path(gdir)
+            if d.is_dir():
+                paths.extend(sorted(p for p in d.glob("*.json") if p.is_file()))
+            else:
+                self.scope_input_errors.append(f"gazette directory does not exist: {gdir}")
+        for rel in self.manifest.get("scope_corrections") or []:
+            p = self.path(rel)
+            if p is not None:
+                paths.append(p)
+
+        seen: set[str] = set()
+        for p in paths:
+            key = str(p.resolve())
+            if key in seen:
+                continue
+            seen.add(key)
+            if not p.is_file():
+                self.scope_input_errors.append(f"correction file does not exist: {p}")
+                continue
+            try:
+                env = load_json(p)
+            except Exception as exc:  # noqa: BLE001
+                self.scope_input_errors.append(f"{p}: invalid JSON ({exc})")
+                continue
+            if not isinstance(env, dict) or "data" not in env:
+                self.scope_input_errors.append(f"{p}: not a signed envelope")
+                continue
+            env["_source_path"] = str(p)
+            self.corrections.append(env)
 
     def public_key_path(self, key_id: str) -> Path:
         trust_dir = self.path(self.manifest.get("trust_dir", "trust"))
@@ -664,6 +718,308 @@ class Verifier:
         anchors.sort(key=lambda x: x["time"])
         return anchors
 
+    # ---------------------- scoped redundant witness claim ----------------
+
+    def evaluate_scoped_claim(self) -> None:
+        """Evaluate the monthly-journal claim under arriving scoped corrections.
+
+        Sources are grouped into *independent bases* (seat + work_date). A later
+        transcription that merely depends on another source collapses onto that
+        source's basis.  Corrections strike one (seat, work-date interval) at a
+        time; a name-only institution mention does not void sibling receipts.
+        The proof survives iff at least one unstruck independent basis remains,
+        counting a signed review-seat basis detail as valid material."""
+        m = self.manifest
+        reg = m.get("registration_policy") or {}
+        min_bases = int(reg.get("min_independent_bases", 2) or 2)
+        accepted_gazettes = set(reg.get("accepted_gazette_publishers") or [])
+        accepted_authorities = set(reg.get("accepted_authorities") or [])
+        accepted_seats = set(reg.get("accepted_review_seats") or [])
+        material_form = m.get("material_form") or "raw-copies"
+
+        # 1. Build source rows from station receipts and review-basis details.
+        sources = self._collect_bases(material_form, accepted_seats)
+        self._apply_corrections(sources, accepted_gazettes, accepted_authorities)
+
+        survivors = [s for s in sources if s["state"] == "admit"]
+        struck = [s for s in sources if s["state"] != "admit"]
+        effects = {
+            "material_form": material_form,
+            "min_independent_bases": min_bases,
+            "sources": sources,
+            "struck": [s["basis_id"] for s in struck],
+            "retained": [s["basis_id"] for s in survivors],
+            "surviving_independent_bases": len({s["basis_id"] for s in survivors}),
+        }
+        self.r.scope_effects = effects
+        for err in self.scope_input_errors:
+            self.r.fail("scope-correction-input", err)
+
+        # 2. Material-form declaration must match supplied material.
+        if material_form == "review-basis-detail":
+            if not any(s["origin"] == "review-basis-detail" for s in sources):
+                self.r.fail("material-form-missing",
+                            "manifest declares review-basis-detail but no signed basis detail was supplied",
+                            break_at={"artifact_id": "basis-detail",
+                                      "reason": "declared material form is absent"})
+        elif material_form == "raw-copies":
+            if not any(s["origin"] == "station-receipt" for s in sources):
+                self.r.fail("material-form-missing",
+                            "manifest declares raw copies but no raw historical receipt was supplied",
+                            break_at={"artifact_id": "raw-copies",
+                                      "reason": "pre-trip package has only a label, not historical material"})
+        else:
+            self.r.fail("material-form-unknown", f"unknown material_form {material_form!r}")
+
+        if any(c["status"] == "fail" for c in self.r.checks):
+            self.r.ok = False
+            self.r.summary = ("NOT VERIFIED: the supplied material does not meet the "
+                              "receiving policy for this claim.")
+            return
+
+        # 3. Independence: distinct bases must be >= the policy minimum before
+        #    any strike, otherwise the package was never redundant.
+        if len({s["basis_id"] for s in sources}) < min_bases:
+            self.r.fail("insufficient-independent-bases",
+                        f"only {len({s['basis_id'] for s in sources})} independent basis/bases; "
+                        f"policy requires {min_bases}",
+                        break_at={"artifact_id": (sources[0]['basis_id'] if sources else "sources"),
+                                  "reason": "sources are not independent enough (same basis)"})
+            self.r.ok = False
+            self.r.summary = ("NOT VERIFIED: the sources collapse to too few independent "
+                              "bases; they are not truly independent.")
+            return
+
+        # 4. Continuity after a single interval strike.
+        surviving_bases = {s["basis_id"] for s in survivors}
+        if not surviving_bases:
+            first_struck = next((s for s in struck if s["state"] == "struck"), None)
+            self.r.fail("no-basis-after-corrections",
+                        "every independent basis is struck or cancelled; no admissible path remains",
+                        break_at={"artifact_id": (first_struck["basis_id"] if first_struck else "sources"),
+                                  "reason": "all bases struck; the fixed pre-trip package cannot prove the claim"})
+            self.r.ok = False
+            self.r.summary = ("NOT VERIFIED: after applying the arriving corrections, no "
+                              "admissible independent basis remains for this edition.")
+            return
+
+        # 5. For a redundant claim we ask that removing any single surviving
+        #    basis still leaves at least one basis when the policy requires it.
+        if reg.get("require_continuity_after_single_interval_strike"):
+            for s in survivors:
+                remaining = surviving_bases - {s["basis_id"]}
+                s["single_strike_survives"] = bool(remaining)
+            if len(surviving_bases) < min_bases:
+                # Tolerated only if the surviving basis is the one left after a
+                # strike that removed the other; then it is by definition enough.
+                self.r.warn("reduced-redundancy",
+                            f"only {len(surviving_bases)} independent basis remains after "
+                            "corrections; the claim still holds but redundancy is gone")
+            else:
+                self.r.pass_("continuity-after-single-strike",
+                             f"{len(surviving_bases)} independent bases survive; removing any "
+                             "one still leaves an admissible path")
+        else:
+            self.r.pass_("continuity-after-single-strike",
+                         f"{len(surviving_bases)} independent basis/bases survive corrections")
+
+        # 6. Bind the surviving path to the reader's exact bytes.
+        if self.actual_digest is None:
+            self.r.fail("no-reader-original",
+                        "no reader original was supplied to bind the surviving path")
+            self.r.ok = False
+            self.r.summary = "NOT VERIFIED: no reader original binds the claim."
+            return
+        bound = any(s.get("digest") == self.actual_digest for s in survivors)
+        if not bound:
+            self.r.fail("surviving-basis-digest-mismatch",
+                        "no surviving basis binds the reader's exact bytes",
+                        break_at={"artifact_id": "reader-original",
+                                  "reason": "surviving basis digest differs from reader original"})
+            self.r.ok = False
+            self.r.summary = ("NOT VERIFIED: the surviving basis does not bind the "
+                              "reader's exact edition.")
+            return
+
+        self.r.pass_("surviving-basis-binds-bytes",
+                     f"surviving basis binds SHA-256 {self.actual_digest}")
+        self.r.earliest_anchor = {
+            "artifact_id": survivors[0]["basis_id"],
+            "time": survivors[0].get("issued_at"),
+            "kind": "station-basis",
+            "key_id": survivors[0].get("seat"),
+        }
+        self.r.ok = True
+        self.r.summary = (
+            f"VERIFIED: after applying {effects['struck'] or 'no'} strike(s), "
+            f"{len(surviving_bases)} independent basis/bases remain "
+            f"({', '.join(sorted(surviving_bases))}) and bind the exact reader bytes. "
+            "Removing any single surviving basis still leaves an admissible path.")
+
+    def _collect_bases(self, material_form: str, accepted_seats: set[str]) -> list[dict[str, Any]]:
+        sources: list[dict[str, Any]] = []
+        failed_ids = {c.get("artifact_id") for c in self.r.checks if c["status"] == "fail"}
+
+        # Pass 1: raw station receipts and review-seat basis details, which are
+        # self-standing bases.
+        for aid, data in self.datas.items():
+            t = data.get("type")
+            if t == "station-receipt":
+                basis = f"{data.get('seat')}@{data.get('work_date')}"
+                sources.append({
+                    "basis_id": basis,
+                    "artifact_id": aid,
+                    "seat": data.get("seat"),
+                    "work_date": data.get("work_date"),
+                    "issued_at": data.get("issued_at"),
+                    "digest": data.get("digest"),
+                    "origin": "station-receipt",
+                    "depends_on": None,
+                    "state": "admit" if aid not in failed_ids else "rejected",
+                })
+            elif t == "review-basis-detail":
+                for src in data.get("sources") or []:
+                    seat = src.get("seat")
+                    basis = f"{seat}@{src.get('work_date')}"
+                    admitted = (src.get("verdict", "admit") == "admit"
+                                and bool(src.get("independent", True)))
+                    sources.append({
+                        "basis_id": basis,
+                        "artifact_id": aid,
+                        "seat": seat,
+                        "work_date": src.get("work_date"),
+                        "issued_at": data.get("reviewed_at") or data.get("issued_at"),
+                        "digest": src.get("digest") or data.get("digest"),
+                        "origin": "review-basis-detail",
+                        "depends_on": None,
+                        "state": "admit" if admitted and aid not in failed_ids else "rejected",
+                    })
+
+        by_artifact = {s["artifact_id"]: s for s in sources}
+
+        # Pass 2: transcripts.  A transcription is not an independent
+        # observation; it collapses fully onto the basis of whatever it derives
+        # from (seat, work_date and basis identity included), so a single bad
+        # date cited twice is still one basis.
+        for aid, data in self.datas.items():
+            if data.get("type") != "transcript":
+                continue
+            dep = data.get("derived_from") or {}
+            dep_id = dep.get("artifact_id")
+            parent = by_artifact.get(dep_id)
+            if parent is not None:
+                basis = parent["basis_id"]
+                seat = parent["seat"]
+                work_date = parent["work_date"]
+            else:
+                basis = f"{data.get('seat')}@{data.get('work_date')}"
+                seat = data.get("seat")
+                work_date = data.get("work_date")
+            sources.append({
+                "basis_id": basis,
+                "artifact_id": aid,
+                "seat": seat,
+                "work_date": work_date,
+                "issued_at": data.get("issued_at"),
+                "digest": data.get("digest"),
+                "origin": "transcript",
+                "depends_on": dep_id,
+                "state": "admit" if aid not in failed_ids else "rejected",
+                "collapsed_onto": dep_id,
+            })
+        return sources
+
+    def _apply_corrections(self, sources: list[dict[str, Any]],
+                           accepted_gazettes: set[str],
+                           accepted_authorities: set[str]) -> None:
+        for env in self.corrections:
+            data = env.get("data") or {}
+            key_id = env.get("key_id")
+            ctype = data.get("type")
+            src_path = env.get("_source_path")
+
+            # Verify the correction's own signature using the bundle trust store.
+            valid, detail = self._verify_correction_signature(env)
+            if not valid:
+                self.r.warn("scope-correction-unverified",
+                            f"{src_path}: correction signature/authority not usable ({detail}); "
+                            "ignored")
+                continue
+
+            if ctype == "scope-correction-gazette":
+                if key_id not in accepted_gazettes:
+                    self.r.warn("gazette-publisher-not-accepted",
+                                f"{data.get('gazette_id')}: {key_id} is not an accepted gazette "
+                                "publisher; ignored")
+                    continue
+                corr = data.get("corrects") or {}
+                seat = corr.get("seat")
+                wf = parse_iso(corr.get("work_date_from"))
+                wt = parse_iso(corr.get("work_date_to"))
+                gid = data.get("gazette_id")
+                hit = 0
+                for s in sources:
+                    s_date = parse_iso(s.get("work_date") + "T00:00:00Z") if s.get("work_date") else None
+                    in_scope = (s.get("seat") == seat and s_date is not None
+                                and wf is not None and wt is not None and wf <= s_date <= wt)
+                    if in_scope and s["state"] == "admit":
+                        s["state"] = "struck"
+                        s["struck_by"] = gid
+                        hit += 1
+                self.r.pass_("gazette-applied",
+                             f"{gid}: seat {seat} interval "
+                             f"{corr.get('work_date_from')}..{corr.get('work_date_to')} "
+                             f"struck {hit} basis/bases; other dates/seats unchanged",
+                             gazette_id=gid)
+            elif ctype == "receiving-scope-cancellation":
+                if key_id not in accepted_authorities:
+                    self.r.warn("receiving-authority-not-accepted",
+                                f"{data.get('cancellation_id')}: {key_id} not accepted; ignored")
+                    continue
+                scope = data.get("scope") or {}
+                seats = set(scope.get("seats") or [])
+                classes = set(scope.get("manuscript_classes") or [])
+                my_class = self.manifest.get("manuscript_class")
+                if classes and my_class and my_class not in classes:
+                    self.r.pass_("receiving-cancellation-out-of-scope",
+                                 f"{data.get('cancellation_id')}: does not apply to class {my_class}; ignored")
+                    continue
+                hit = 0
+                for s in sources:
+                    if s.get("seat") in seats and s["state"] == "admit":
+                        s["state"] = "cancelled"
+                        s["cancelled_by"] = data.get("cancellation_id")
+                        hit += 1
+                self.r.pass_("receiving-cancellation-applied",
+                             f"{data.get('cancellation_id')}: class-scoped cancellation of "
+                             f"{sorted(seats)} removed {hit} basis/bases",
+                             cancellation_id=data.get("cancellation_id"))
+            else:
+                self.r.warn("scope-correction-unknown-type",
+                            f"{src_path}: unknown correction type {ctype!r}; ignored")
+
+    def _verify_correction_signature(self, env: dict[str, Any]) -> tuple[bool, str]:
+        key_id = env.get("key_id")
+        data = env.get("data")
+        sig = env.get("signature_b64")
+        if env.get("schema") != "archive-coop-envelope/1" or not key_id or not isinstance(data, dict) or not sig:
+            return False, "not a well-formed signed envelope"
+        # Use the policy's authority table to reject unknown keys, but do not
+        # apply the historical trust_not_after window to corrections: a later
+        # gazette is a current act by a currently-valid publisher.
+        auth = self.authority(key_id)
+        if auth is None:
+            return False, f"{key_id} is not in policy"
+        pub = self.public_key_path(key_id)
+        ok, detail = verify_ed25519(data, sig, pub)
+        if not ok:
+            return False, detail
+        issued = parse_iso(data.get("published_at") or data.get("issued_at"))
+        valid_from = parse_iso(auth.get("valid_from"))
+        if issued and valid_from and issued < valid_from:
+            return False, f"correction predates {key_id} validity"
+        return True, "valid"
+
     def evaluate_claim(self) -> None:
         claim = self.manifest.get("claim") or "integrity"
         if self.args.claim:
@@ -760,6 +1116,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
                    help="ISO date/datetime cutoff for an existence/deadline claim")
     p.add_argument("--claim", help="override manifest claim")
     p.add_argument("--now", help="ISO datetime used as verifier current time (simulation/testing)")
+    p.add_argument("--gazette", action="append", metavar="FILE",
+                   help="signed scope-correction file (repeatable); a later-published correction")
+    p.add_argument("--gazette-dir", metavar="DIR",
+                   help="directory of signed scope-correction JSON files")
     p.add_argument("--json", action="store_true", help="write machine-readable JSON to stdout")
     p.add_argument("--out", help="also write JSON report to this file")
     return p

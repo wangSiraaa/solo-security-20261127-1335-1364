@@ -41,6 +41,31 @@
         "role": "manuscript-owner-custody-key",
         "valid_from": "2025-01-01T00:00:00Z",
         "trust_not_after": null
+      },
+      "station-a-2023": {
+        "role": "independent-station-witness",
+        "valid_from": "2023-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "station-b-2023": {
+        "role": "independent-station-witness",
+        "valid_from": "2023-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "joint-journal-gazette-2026": {
+        "role": "trust-scope-gazette-publisher",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "review-seat-2026": {
+        "role": "qualifying-review-seat",
+        "valid_from": "2026-05-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "receiving-library-2026": {
+        "role": "receiving-library-authority",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": null
       }
     },
     "rules": {
@@ -50,5 +75,5 @@
       "hash_algorithm": "sha-256"
     }
   },
-  "signature_b64": "PEmNEdevM94byIMfhkW6RmEUfnKTUWQDcL4ei3ClMVqSuX9y+3EJ26Xw+bFZNhV5nwQBsn5Z184RHcvFUcqMBQ=="
+  "signature_b64": "KBoqUyXyIufED8iTYsZoCOUbQ+j6+K0pilzDD7o5sJ1PH48WJ22xAJAfYXu74kYbb4sgUTLpJjAV69doy82ICQ=="
 }

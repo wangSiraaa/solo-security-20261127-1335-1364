@@ -80,6 +80,34 @@ python3 verify_independent.py bundles/registry-statement-only
 
 预期退出码 `2`。当前说明即使有登记处签名，也不能替代历次原时点回条。
 
+## 有范围的可信更正（月刊双站）
+
+这批包的 `manifest.json` 声明 `claim: "scoped-redundant-witness"`。原件是
+`reader-originals/YUEKAN-QIXI-v1.txt`，更正公报在 `gazettes/`。公报是后来发布的，
+**不进**历史包，需按天分别传入：
+
+```bash
+# 甲 6 日被作废；乙 9 日仍足够 -> 退出码 0
+python3 verify_independent.py bundles/yuekan-dual-source \
+  --original reader-originals/YUEKAN-QIXI-v1.txt \
+  --gazette gazettes/gaz-a6-strike.json
+
+# 依赖甲 6 日的转录塌缩到同一依据 -> 独立依据不足，退出码 2
+python3 verify_independent.py bundles/yuekan-transcript-dependent \
+  --original reader-originals/YUEKAN-QIXI-v1.txt \
+  --gazette gazettes/gaz-a6-strike.json
+
+# 接收馆按月刊类别取消乙，同时公报作废甲 6 日 -> 无依据，退出码 2
+python3 verify_independent.py bundles/yuekan-cancel-and-strike \
+  --original reader-originals/YUEKAN-QIXI-v1.txt \
+  --gazette gazettes/gaz-a6-strike.json \
+  --gazette gazettes/receiving-cancels-b-monthly.json
+```
+
+`--gazette-dir DIR` 可一次装入目录内全部公报；`--json` 报告里的
+`scope_effects` 会列出每个来源的依据、`struck`（被剔除）与 `retained`（仍采信）。
+只有行前“合格”字样、没有历史依据的 `yuekan-preflight-qualified-only` 必然退出码 2。
+
 ## 签名与摘要协议
 
 每个 JSON 凭据都是 envelope：

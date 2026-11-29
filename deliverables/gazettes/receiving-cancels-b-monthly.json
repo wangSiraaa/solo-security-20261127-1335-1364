@@ -1,0 +1,20 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "receiving-library-2026",
+  "data": {
+    "type": "receiving-scope-cancellation",
+    "cancellation_id": "RX-2026-CANCEL-B-MONTHLY",
+    "issued_at": "2026-09-04T07:00:00Z",
+    "scope": {
+      "seats": [
+        "station-b-2023"
+      ],
+      "manuscript_classes": [
+        "monthly-journal"
+      ]
+    },
+    "reason": "The receiving library withdraws station B's qualification for this class of monthly journal only; station B's other classes and other seats are unaffected."
+  },
+  "signature_b64": "QKv25Dj1VuFzaPZ3I+Vp5e+2m0EKOWZKW4H8FDqxfzlVy1RT5+lZ2tjiPm/Hb4fssL0rAEWD4Ku6dAgaeDmyBQ=="
+}
