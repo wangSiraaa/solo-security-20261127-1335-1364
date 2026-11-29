@@ -1,0 +1,22 @@
+{
+  "class": "standard",
+  "complete": true,
+  "entries": {
+    "SEG-ARCHIVE": {
+      "attested": true,
+      "digest": "sha256:d7d8d1d6158affb2bce9873f0daf76ce7464a4e00f0a230eb03b2bf76728a525",
+      "text": "档案室位于二层东侧，可乘无障碍电梯抵达。"
+    },
+    "SEG-CLOSING": {
+      "attested": true,
+      "digest": "sha256:5f300cdb6c580b88f2f1fd2c75e6908d713153dbfe6d2a2bd0e5fdb15a1a2085",
+      "text": "本馆每日下午五点闭馆，请预留借阅时间。"
+    },
+    "SEG-WELCOME": {
+      "attested": true,
+      "digest": "sha256:164fc00212db8baf69ed94b1fb772d0f83edde5b8389fdd04a1d8f97d7eb65b9",
+      "text": "欢迎使用本馆无障碍阅览服务。"
+    }
+  },
+  "schema": "museum-reading-lexicon/v1"
+}

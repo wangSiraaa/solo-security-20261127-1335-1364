@@ -14,6 +14,58 @@ from museum_update.security import canonical_json, set_digest, sha256_bytes, sha
 PACKAGE = ROOT / "packages" / "gen6"
 PAYLOAD = PACKAGE / "files"
 
+def _entry_digest(text: str) -> str:
+    return "sha256:" + __import__("hashlib").sha256(text.encode("utf-8")).hexdigest()
+
+
+def _lexicon_bytes(payload: dict) -> bytes:
+    """Serialize a lexicon, filling each entry's text digest from its text.
+
+    The digest is computed here so the approved lexicon file *is* the trusted
+    word list: a tester cannot change the spoken text without changing the
+    approved byte set.
+    """
+    entries = {}
+    for seg, entry in payload["entries"].items():
+        item = dict(entry)
+        item["digest"] = _entry_digest(item["text"])
+        entries[seg] = item
+    payload = {**payload, "entries": entries}
+    return json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8") + b"\n"
+
+
+# Two real word lists shipped inside the approved byte set.  They model the
+# reading-service dependency: the standard list is fully attested, while the
+# custom list carries a special place name whose entry is attested but whose
+# complete provenance ("整套依赖") is not.
+STANDARD_LEXICON = {
+    "schema": "museum-reading-lexicon/v1",
+    "class": "standard",
+    "complete": True,
+    "entries": {
+        "SEG-WELCOME": {"text": "欢迎使用本馆无障碍阅览服务。", "attested": True},
+        "SEG-ARCHIVE": {"text": "档案室位于二层东侧，可乘无障碍电梯抵达。", "attested": True},
+        "SEG-CLOSING": {"text": "本馆每日下午五点闭馆，请预留借阅时间。", "attested": True},
+    },
+}
+
+CUSTOM_LEXICON = {
+    "schema": "museum-reading-lexicon/v1",
+    "class": "custom_special",
+    "complete": False,
+    "note": "特制地名条目缺少完整来源依赖认证；仅逐条现场评校，不能据一条担保其余。",
+    "entries": {
+        "SEG-PLACE-OLD": {
+            "text": "旧读音特制地名：漷县（huǒ xiàn）。",
+            "attested": True,
+        },
+        "SEG-PLACE-ALT": {
+            "text": "备用读音：漷县（kuò xiàn）。",
+            "attested": False,
+        },
+    },
+}
+
 FILES: dict[str, bytes] = {
     "system/core.bin": (
         "Museum terminal core, generation 6\n"
@@ -27,14 +79,18 @@ FILES: dict[str, bytes] = {
     "components/reader.pack": "gen6 reader component; approved companion\n".encode("utf-8"),
     "components/index.pack": "gen6 archive index component; approved companion\n".encode("utf-8"),
     "components/fonts.pack": "gen6 font component; approved companion\n".encode("utf-8"),
+    "components/lexicon.standard.json": _lexicon_bytes(STANDARD_LEXICON),
+    "components/lexicon.custom.json": _lexicon_bytes(CUSTOM_LEXICON),
 }
 
 COMPONENTS = [
     {"name": "core", "path": "system/core.bin", "role": "system"},
     {"name": "selftest", "path": "system/selftest.bin", "role": "system"},
-    {"name": "reader", "path": "components/reader.pack", "role": "companion"},
+    {"name": "reader", "path": "components/reader.pack", "role": "output"},
     {"name": "archive-index", "path": "components/index.pack", "role": "companion"},
     {"name": "fonts", "path": "components/fonts.pack", "role": "companion"},
+    {"name": "lexicon-standard", "path": "components/lexicon.standard.json", "role": "lexicon"},
+    {"name": "lexicon-custom", "path": "components/lexicon.custom.json", "role": "lexicon"},
 ]
 
 

@@ -175,6 +175,8 @@ def format_machine_report(state: Dict[str, Any], machine_id: str) -> str:
         for op in m["field_operations"]:
             lines.append(f"  - 班{op['shift']} {op['operator']}: {op['operation']}（{op['contract']}）")
 
+    _append_reading_section(lines, state, machine_id)
+
     lines.append("")
     lines.append("## 历次试启动/恢复回执")
     if not m.get("receipts"):
@@ -192,6 +194,49 @@ def format_machine_report(state: Dict[str, Any], machine_id: str) -> str:
         lines.append(f"- 班{row['shift']} #{row['seq']} [{row['kind']}] {row['message']}")
     lines.append("")
     return "\n".join(lines)
+
+
+def _append_reading_section(
+    lines: List[str], state: Dict[str, Any], machine_id: str
+) -> None:
+    rd = (state.get("reading") or {})
+    proof = (rd.get("proofs", {}).get(machine_id, {}) or {}).get(
+        state["machines"][machine_id]["active_slot"]
+    )
+    output = rd.get("output", {}).get(machine_id)
+    lines.append("")
+    lines.append("## 朗读服务能力与交付")
+    lines.append(f"- 当前输出装置摘要: {str(output)[:24]}…")
+    if proof:
+        lines.append(
+            f"- 现役 {proof['slot']} 槽能力证明: 整套摘要={str(proof['slot_set_digest'])[:24]}…"
+            f"（独立于开机自检）"
+        )
+        for cls, lex in proof["lexicons"].items():
+            segs = ", ".join(lex["segments"].keys())
+            lines.append(
+                f"  - [{cls}] complete={lex['complete']} digest={lex['digest'][:20]}… 段={segs}"
+            )
+    else:
+        lines.append("- 现役槽没有当前能力证明（发卡/交付不能签出可兑现服务）。")
+
+    cards = [
+        c
+        for c in rd.get("cards", {}).values()
+        if c.get("machine") == machine_id
+    ]
+    if cards:
+        lines.append("- 阅览卡:")
+        for card in cards:
+            seg_states = []
+            for seg, info in card.get("delivered", {}).items():
+                seg_states.append(f"{seg}={info['status']}")
+            if not seg_states:
+                seg_states.append("尚未交付")
+            lines.append(
+                f"  - {card['card_id']}（{card['holder']}，绑定 {card['slot']} 槽）: "
+                + "；".join(seg_states)
+            )
 
 
 def format_all_markdown(state: Dict[str, Any]) -> str:

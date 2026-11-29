@@ -257,6 +257,53 @@ python3 scripts/build_package.py
 
 修改任意字节但不更新 `approval.json`，控制器都会以摘要不符拒绝。
 
+## 朗读服务：从现役槽到词表的能力证明
+
+字节层面的控制器只证明“某个获准包启动成功”。但**第六代自检成功，不能证明任何一段一听就对**：
+朗读能力取决于**当场现役槽里的真实词表**、**真实输出装置**，以及**一次现场试读**。
+`museum_update/reading.py` 把这条内容层的证据链单独建模：
+
+```bash
+# 1) 从现役槽自身字节独立证明词表能力（不依赖开机回执）
+python3 -m museum_update --state-dir /tmp/mu prove M1
+
+# 2) 发卡窗结合值守、领用人、卡用途，签出可兑现服务
+python3 -m museum_update --state-dir /tmp/mu issue-card M1 \
+  --holder "读者甲" --purpose "无障碍借阅" --duty "值守-林"
+
+# 3) 借用本班唯一一次现场读音复核，确认某一段实际读对
+python3 -m museum_update --state-dir /tmp/mu live-recheck CARD-M1-0001 \
+  custom_special:SEG-PLACE-OLD --witness "评校-周"
+
+# 4) 逐段交付（delivered / pending / reissued），或明确挂起并点名缺证
+python3 -m museum_update --state-dir /tmp/mu deliver CARD-M1-0001 standard:SEG-ARCHIVE
+python3 -m museum_update --state-dir /tmp/mu card CARD-M1-0001
+
+# 5) 按持卡人受阅范围出具读卡单；越权段不得泄露声音
+python3 -m museum_update --state-dir /tmp/mu slip CARD-M1-0001 --scope standard:SEG-CLOSING
+
+# 6) 更换输出部件；旧标准评校不再自动有效
+python3 -m museum_update --state-dir /tmp/mu set-output M1 sha256:new-output-device
+
+# 7) 重启后按单号核对每段到底来自哪个真实词表
+python3 -m museum_update --state-dir /tmp/mu verify-receipts --card CARD-M1-0001
+```
+
+关键规则：
+
+- **能力证明独立于开机**：`prove` 重新哈希槽内两份获准词表字节（`components/lexicon.standard.json`、
+  `components/lexicon.custom.json`），逐条校验条目文本摘要，并与整套摘要一致；第五代槽没有词表字节就证明不了。
+- **每班一次现场复核，两展点共用**：`live-recheck` 每班只能借一次；用过的名额不能再借。
+- **逐段证据，不许一段担保另一段**：一次现场复核只认证它读过的那一段；未读词条不因此获证。
+- **按依赖做选择性重核**：已证明的**标准词表**在**输出装置摘要未变**时可凭兼容证明交付；
+  **特制（custom_special）段**依赖不完整，必须本段现场复核，不能被别的段或标准词表担保。
+- **旧凭据不沿用**：更换输出部件后，标准词表旧评校失效，同一段转为待复核；名额已用不得重借。
+- **旧证不覆盖新槽**：卡绑定签发时的槽（及整套摘要）；换到另一现役槽后，同名旧卡不会自动覆盖。
+- **重启可核**：每份交付回执由设备密钥签名，记录两份词表的真实摘要；重启后 `verify-receipts` 重新哈希
+  现役槽字节，证明“哪个交付来自哪个真实词表”。
+
+完整实际执行见 [`records/reading-acceptance.md`](records/reading-acceptance.md)。
+
 ## 边界说明
 
 这里的 HMAC、设备密钥和“自检”都是本地模拟，用来把状态机和审计记录做完整；

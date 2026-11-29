@@ -51,6 +51,13 @@ def _machine(state: Dict[str, Any], machine_id: str) -> Dict[str, Any]:
         raise StateError(f"未知机器号: {machine_id}") from exc
 
 
+def _factory_output_digest(machine_id: str) -> str:
+    """Deterministic factory output-device digest per machine (simulation)."""
+    from .security import sha256_bytes
+
+    return sha256_bytes(f"factory-output-device/{machine_id}".encode("utf-8"))
+
+
 def boot_block_reason(
     state: Dict[str, Any],
     machine: Dict[str, Any],
@@ -244,6 +251,16 @@ def initialize_state(
     m1["rollback_slot"] = "a"
     m1["state"] = "gen6_active_uncommitted"
     m1["consecutive_good"] = 1
+
+    # Reading-service state: every machine starts with its factory output
+    # device digest.  M1's active b slot already holds the approved lexicon
+    # bytes, so the reading module can prove its capability independently.
+    from .reading import ensure_reading_state, seed_output_digest
+
+    ensure_reading_state(state)
+    for machine_id in state["machines"]:
+        seed_output_digest(state, machine_id, _factory_output_digest(machine_id))
+
     receipt = _new_receipt(
         store,
         state,

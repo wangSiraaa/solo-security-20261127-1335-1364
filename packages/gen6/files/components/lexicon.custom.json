@@ -1,0 +1,18 @@
+{
+  "class": "custom_special",
+  "complete": false,
+  "entries": {
+    "SEG-PLACE-ALT": {
+      "attested": false,
+      "digest": "sha256:ab1f8e76e08640c395e0a1c58fe1f898d0bedd68c96740d8d337d3e57834f2b4",
+      "text": "备用读音：漷县（kuò xiàn）。"
+    },
+    "SEG-PLACE-OLD": {
+      "attested": true,
+      "digest": "sha256:dfff9731f055032e3208b221c6290964d940ffc510bf0228e0101fb2f591cc5f",
+      "text": "旧读音特制地名：漷县（huǒ xiàn）。"
+    }
+  },
+  "note": "特制地名条目缺少完整来源依赖认证；仅逐条现场评校，不能据一条担保其余。",
+  "schema": "museum-reading-lexicon/v1"
+}

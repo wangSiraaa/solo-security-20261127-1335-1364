@@ -43,7 +43,7 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
 - 班点: 第 0 班；距第 3 班停用点还有 3 个计数单位
 - 启动槽: active=b, trial=-, rollback=a
   - a: 第5代, status=good, last_result=pass, set=sha256:c7a665b226ace8ac3…
-  - b: 第6代, status=good, last_result=pass, set=sha256:c168f6d09fc1ba243…
+  - b: 第6代, status=good, last_result=pass, set=sha256:a88188a5728fa79d3…
 - 最低可启动代次: 6（单调上升）；回旧版桥: 已烧毁/不可逆
 - 第 5 代在当前班点是否还能启动: 否
 - 连续合格自检: 1
@@ -53,8 +53,12 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
 - 不可逆承诺记录:
   - 班0 由 maintainer-zhao 执行；5→6；理由: 资料室要求尽早终止第五代能力，凭甲机第一次回执提前烧桥
 
+## 朗读服务能力与交付
+- 当前输出装置摘要: sha256:19747072bf0fac5de…
+- 现役槽没有当前能力证明（发卡/交付不能签出可兑现服务）。
+
 ## 历次试启动/恢复回执
-- R-M1-0001 班0 b槽 第6代 trial=pass (sig 89bcf58dd629…)；起点前已见到的甲机第一次试启合格回执
+- R-M1-0001 班0 b槽 第6代 trial=pass (sig ed8e7c571deb…)；起点前已见到的甲机第一次试启合格回执
 
 ## 班次时间线
 - 班0 #2 [trial_pass] 甲机第六代第一次试启自检通过，已登记接班；回旧版的桥仍在。
@@ -88,7 +92,7 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
 - 班点: 第 1 班；距第 3 班停用点还有 2 个计数单位
 - 启动槽: active=b, trial=-, rollback=a
   - a: 第5代, status=good, last_result=pass, set=sha256:c7a665b226ace8ac3…
-  - b: 第6代, status=failed, last_result=fail, set=sha256:c168f6d09fc1ba243…
+  - b: 第6代, status=failed, last_result=fail, set=sha256:a88188a5728fa79d3…
 - 最低可启动代次: 6（单调上升）；回旧版桥: 已烧毁/不可逆
 - 第 5 代在当前班点是否还能启动: 否
 - 连续合格自检: 0
@@ -99,9 +103,13 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
 - 不可逆承诺记录:
   - 班0 由 maintainer-zhao 执行；5→6；理由: 资料室要求尽早终止第五代能力，凭甲机第一次回执提前烧桥
 
+## 朗读服务能力与交付
+- 当前输出装置摘要: sha256:19747072bf0fac5de…
+- 现役槽没有当前能力证明（发卡/交付不能签出可兑现服务）。
+
 ## 历次试启动/恢复回执
-- R-M1-0001 班0 b槽 第6代 trial=pass (sig 89bcf58dd629…)；起点前已见到的甲机第一次试启合格回执
-- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 100ce219d5b8…)；提前烧桥后的第二次自检失败
+- R-M1-0001 班0 b槽 第6代 trial=pass (sig ed8e7c571deb…)；起点前已见到的甲机第一次试启合格回执
+- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 37e878de14e1…)；提前烧桥后的第二次自检失败
 
 ## 班次时间线
 - 班0 #2 [trial_pass] 甲机第六代第一次试启自检通过，已登记接班；回旧版的桥仍在。
@@ -135,7 +143,7 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
 - 班点: 第 1 班；距第 3 班停用点还有 2 个计数单位
 - 启动槽: active=b, trial=-, rollback=a
   - a: 第5代, status=good, last_result=pass, set=sha256:c7a665b226ace8ac3…
-  - b: 第6代, status=good, last_result=pass, set=sha256:c168f6d09fc1ba243…
+  - b: 第6代, status=good, last_result=pass, set=sha256:a88188a5728fa79d3…
 - 最低可启动代次: 5（单调上升）；回旧版桥: 仍在
 - 第 5 代在当前班点是否还能启动: 是
 - 连续合格自检: 1
@@ -143,8 +151,12 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
   - 仅当 a 槽第五代摘要完好、自检为 good、最低代次 <=5，且未到第 3 班停用点时，才允许原地回退。
 - 已经见到的失败: 无
 
+## 朗读服务能力与交付
+- 当前输出装置摘要: sha256:de4be81fb8b04705f…
+- 现役槽没有当前能力证明（发卡/交付不能签出可兑现服务）。
+
 ## 历次试启动/恢复回执
-- R-M2-0003 班1 b槽 第6代 boot_self_check=pass (sig 73ea790d1bb4…)；乙机第一次试启成功
+- R-M2-0003 班1 b槽 第6代 boot_self_check=pass (sig 678cce0b163d…)；乙机第一次试启成功
 
 ## 班次时间线
 - 班1 #7 [install_verified] 安装单 TICKET-M2-G6-001 的字节、代次、组件清单和批准摘要核对通过。
@@ -167,7 +179,7 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
 - 班点: 第 1 班；距第 3 班停用点还有 2 个计数单位
 - 启动槽: active=b, trial=-, rollback=a
   - a: 第5代, status=good, last_result=pass, set=sha256:c7a665b226ace8ac3…
-  - b: 第6代, status=good, last_result=pass, set=sha256:c168f6d09fc1ba243…
+  - b: 第6代, status=good, last_result=pass, set=sha256:a88188a5728fa79d3…
 - 最低可启动代次: 6（单调上升）；回旧版桥: 已烧毁/不可逆
 - 第 5 代在当前班点是否还能启动: 否
 - 连续合格自检: 1
@@ -177,8 +189,12 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
 - 不可逆承诺记录:
   - 班1 由 maintainer-zhao 执行；5→6；理由: 缩短旧版可启动窗口
 
+## 朗读服务能力与交付
+- 当前输出装置摘要: sha256:de4be81fb8b04705f…
+- 现役槽没有当前能力证明（发卡/交付不能签出可兑现服务）。
+
 ## 历次试启动/恢复回执
-- R-M2-0003 班1 b槽 第6代 boot_self_check=pass (sig 73ea790d1bb4…)；乙机第一次试启成功
+- R-M2-0003 班1 b槽 第6代 boot_self_check=pass (sig 678cce0b163d…)；乙机第一次试启成功
 
 ## 班次时间线
 - 班1 #7 [install_verified] 安装单 TICKET-M2-G6-001 的字节、代次、组件清单和批准摘要核对通过。
@@ -214,7 +230,7 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
 - 班点: 第 2 班；距第 3 班停用点还有 1 个计数单位
 - 启动槽: active=b, trial=-, rollback=a
   - a: 第5代, status=good, last_result=pass, set=sha256:c7a665b226ace8ac3…
-  - b: 第6代, status=failed, last_result=fail, set=sha256:c168f6d09fc1ba243…
+  - b: 第6代, status=failed, last_result=fail, set=sha256:a88188a5728fa79d3…
 - 最低可启动代次: 6（单调上升）；回旧版桥: 已烧毁/不可逆
 - 第 5 代在当前班点是否还能启动: 否
 - 连续合格自检: 0
@@ -225,9 +241,13 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
 - 不可逆承诺记录:
   - 班1 由 maintainer-zhao 执行；5→6；理由: 缩短旧版可启动窗口
 
+## 朗读服务能力与交付
+- 当前输出装置摘要: sha256:de4be81fb8b04705f…
+- 现役槽没有当前能力证明（发卡/交付不能签出可兑现服务）。
+
 ## 历次试启动/恢复回执
-- R-M2-0003 班1 b槽 第6代 boot_self_check=pass (sig 73ea790d1bb4…)；乙机第一次试启成功
-- R-M2-0004 班2 b槽 第6代 boot_self_check=fail (sig 42b254ef4749…)；乙机第二次自检失败
+- R-M2-0003 班1 b槽 第6代 boot_self_check=pass (sig 678cce0b163d…)；乙机第一次试启成功
+- R-M2-0004 班2 b槽 第6代 boot_self_check=fail (sig fd47ddb3f500…)；乙机第二次自检失败
 
 ## 班次时间线
 - 班1 #7 [install_verified] 安装单 TICKET-M2-G6-001 的字节、代次、组件清单和批准摘要核对通过。
@@ -265,7 +285,7 @@ M3  丙机  第六代已切为试启槽，等待开机自检  a:5代  b  5  未�
 - 班点: 第 2 班；距第 3 班停用点还有 1 个计数单位
 - 启动槽: active=b, trial=-, rollback=a
   - a: 第5代, status=good, last_result=pass, set=sha256:c7a665b226ace8ac3…
-  - b: 第6代, status=good, last_result=pass, set=sha256:c168f6d09fc1ba243…
+  - b: 第6代, status=good, last_result=pass, set=sha256:a88188a5728fa79d3…
 - 最低可启动代次: 5（单调上升）；回旧版桥: 仍在
 - 第 5 代在当前班点是否还能启动: 是
 - 连续合格自检: 1
@@ -273,8 +293,12 @@ M3  丙机  第六代已切为试启槽，等待开机自检  a:5代  b  5  未�
   - 仅当 a 槽第五代摘要完好、自检为 good、最低代次 <=5，且未到第 3 班停用点时，才允许原地回退。
 - 已经见到的失败: 无
 
+## 朗读服务能力与交付
+- 当前输出装置摘要: sha256:cf65ab76c231ec8d2…
+- 现役槽没有当前能力证明（发卡/交付不能签出可兑现服务）。
+
 ## 历次试启动/恢复回执
-- R-M3-0005 班2 b槽 第6代 boot_self_check=pass (sig 1146c6bcc7e1…)；丙机第一次试启成功
+- R-M3-0005 班2 b槽 第6代 boot_self_check=pass (sig 6e13c988234c…)；丙机第一次试启成功
 
 ## 班次时间线
 - 班2 #16 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
@@ -295,7 +319,7 @@ M3  丙机  第六代已切为试启槽，等待开机自检  a:5代  b  5  未�
 - 班点: 第 2 班；距第 3 班停用点还有 1 个计数单位
 - 启动槽: active=b, trial=-, rollback=a
   - a: 第5代, status=good, last_result=pass, set=sha256:c7a665b226ace8ac3…
-  - b: 第6代, status=good, last_result=pass, set=sha256:c168f6d09fc1ba243…
+  - b: 第6代, status=good, last_result=pass, set=sha256:a88188a5728fa79d3…
 - 最低可启动代次: 6（单调上升）；回旧版桥: 已烧毁/不可逆
 - 第 5 代在当前班点是否还能启动: 否
 - 连续合格自检: 1
@@ -305,8 +329,12 @@ M3  丙机  第六代已切为试启槽，等待开机自检  a:5代  b  5  未�
 - 不可逆承诺记录:
   - 班2 由 maintainer-zhao 执行；5→6；理由: 统一提前承诺
 
+## 朗读服务能力与交付
+- 当前输出装置摘要: sha256:cf65ab76c231ec8d2…
+- 现役槽没有当前能力证明（发卡/交付不能签出可兑现服务）。
+
 ## 历次试启动/恢复回执
-- R-M3-0005 班2 b槽 第6代 boot_self_check=pass (sig 1146c6bcc7e1…)；丙机第一次试启成功
+- R-M3-0005 班2 b槽 第6代 boot_self_check=pass (sig 6e13c988234c…)；丙机第一次试启成功
 
 ## 班次时间线
 - 班2 #16 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
@@ -342,7 +370,7 @@ M3  丙机  第六代已永久承诺；最低代次已提高，不能回第五�
 - 班点: 第 3 班；距第 3 班停用点还有 0 个计数单位
 - 启动槽: active=b, trial=-, rollback=a
   - a: 第5代, status=good, last_result=pass, set=sha256:c7a665b226ace8ac3…
-  - b: 第6代, status=failed, last_result=fail, set=sha256:c168f6d09fc1ba243…
+  - b: 第6代, status=failed, last_result=fail, set=sha256:a88188a5728fa79d3…
 - 最低可启动代次: 6（单调上升）；回旧版桥: 已烧毁/不可逆
 - 第 5 代在当前班点是否还能启动: 否
 - 连续合格自检: 0
@@ -353,9 +381,13 @@ M3  丙机  第六代已永久承诺；最低代次已提高，不能回第五�
 - 不可逆承诺记录:
   - 班2 由 maintainer-zhao 执行；5→6；理由: 统一提前承诺
 
+## 朗读服务能力与交付
+- 当前输出装置摘要: sha256:cf65ab76c231ec8d2…
+- 现役槽没有当前能力证明（发卡/交付不能签出可兑现服务）。
+
 ## 历次试启动/恢复回执
-- R-M3-0005 班2 b槽 第6代 boot_self_check=pass (sig 1146c6bcc7e1…)；丙机第一次试启成功
-- R-M3-0006 班3 b槽 第6代 boot_self_check=fail (sig 2c5ee13ec752…)；丙机第二次自检失败
+- R-M3-0005 班2 b槽 第6代 boot_self_check=pass (sig 6e13c988234c…)；丙机第一次试启成功
+- R-M3-0006 班3 b槽 第6代 boot_self_check=fail (sig 32878f173cd0…)；丙机第二次自检失败
 
 ## 班次时间线
 - 班2 #16 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
@@ -409,7 +441,7 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  6  已�
 - 班点: 第 3 班；距第 3 班停用点还有 0 个计数单位
 - 启动槽: active=b, trial=-, rollback=a
   - a: 第5代, status=good, last_result=pass, set=sha256:c7a665b226ace8ac3…
-  - b: 第6代, status=failed, last_result=fail, set=sha256:c168f6d09fc1ba243…
+  - b: 第6代, status=failed, last_result=fail, set=sha256:a88188a5728fa79d3…
 - 最低可启动代次: 6（单调上升）；回旧版桥: 已烧毁/不可逆
 - 第 5 代在当前班点是否还能启动: 否
 - 连续合格自检: 0
@@ -420,9 +452,13 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  6  已�
 - 不可逆承诺记录:
   - 班0 由 maintainer-zhao 执行；5→6；理由: 资料室要求尽早终止第五代能力，凭甲机第一次回执提前烧桥
 
+## 朗读服务能力与交付
+- 当前输出装置摘要: sha256:19747072bf0fac5de…
+- 现役槽没有当前能力证明（发卡/交付不能签出可兑现服务）。
+
 ## 历次试启动/恢复回执
-- R-M1-0001 班0 b槽 第6代 trial=pass (sig 89bcf58dd629…)；起点前已见到的甲机第一次试启合格回执
-- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 100ce219d5b8…)；提前烧桥后的第二次自检失败
+- R-M1-0001 班0 b槽 第6代 trial=pass (sig ed8e7c571deb…)；起点前已见到的甲机第一次试启合格回执
+- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 37e878de14e1…)；提前烧桥后的第二次自检失败
 
 ## 班次时间线
 - 班0 #2 [trial_pass] 甲机第六代第一次试启自检通过，已登记接班；回旧版的桥仍在。
@@ -437,7 +473,7 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  6  已�
 - 班点: 第 3 班；距第 3 班停用点还有 0 个计数单位
 - 启动槽: active=b, trial=-, rollback=a
   - a: 第5代, status=good, last_result=pass, set=sha256:c7a665b226ace8ac3…
-  - b: 第6代, status=failed, last_result=fail, set=sha256:c168f6d09fc1ba243…
+  - b: 第6代, status=failed, last_result=fail, set=sha256:a88188a5728fa79d3…
 - 最低可启动代次: 6（单调上升）；回旧版桥: 已烧毁/不可逆
 - 第 5 代在当前班点是否还能启动: 否
 - 连续合格自检: 0
@@ -448,9 +484,13 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  6  已�
 - 不可逆承诺记录:
   - 班1 由 maintainer-zhao 执行；5→6；理由: 缩短旧版可启动窗口
 
+## 朗读服务能力与交付
+- 当前输出装置摘要: sha256:de4be81fb8b04705f…
+- 现役槽没有当前能力证明（发卡/交付不能签出可兑现服务）。
+
 ## 历次试启动/恢复回执
-- R-M2-0003 班1 b槽 第6代 boot_self_check=pass (sig 73ea790d1bb4…)；乙机第一次试启成功
-- R-M2-0004 班2 b槽 第6代 boot_self_check=fail (sig 42b254ef4749…)；乙机第二次自检失败
+- R-M2-0003 班1 b槽 第6代 boot_self_check=pass (sig 678cce0b163d…)；乙机第一次试启成功
+- R-M2-0004 班2 b槽 第6代 boot_self_check=fail (sig fd47ddb3f500…)；乙机第二次自检失败
 
 ## 班次时间线
 - 班1 #7 [install_verified] 安装单 TICKET-M2-G6-001 的字节、代次、组件清单和批准摘要核对通过。
@@ -469,7 +509,7 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  6  已�
 - 班点: 第 3 班；距第 3 班停用点还有 0 个计数单位
 - 启动槽: active=b, trial=-, rollback=a
   - a: 第5代, status=good, last_result=pass, set=sha256:c7a665b226ace8ac3…
-  - b: 第6代, status=failed, last_result=fail, set=sha256:c168f6d09fc1ba243…
+  - b: 第6代, status=failed, last_result=fail, set=sha256:a88188a5728fa79d3…
 - 最低可启动代次: 6（单调上升）；回旧版桥: 已烧毁/不可逆
 - 第 5 代在当前班点是否还能启动: 否
 - 连续合格自检: 0
@@ -480,9 +520,13 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  6  已�
 - 不可逆承诺记录:
   - 班2 由 maintainer-zhao 执行；5→6；理由: 统一提前承诺
 
+## 朗读服务能力与交付
+- 当前输出装置摘要: sha256:cf65ab76c231ec8d2…
+- 现役槽没有当前能力证明（发卡/交付不能签出可兑现服务）。
+
 ## 历次试启动/恢复回执
-- R-M3-0005 班2 b槽 第6代 boot_self_check=pass (sig 1146c6bcc7e1…)；丙机第一次试启成功
-- R-M3-0006 班3 b槽 第6代 boot_self_check=fail (sig 2c5ee13ec752…)；丙机第二次自检失败
+- R-M3-0005 班2 b槽 第6代 boot_self_check=pass (sig 6e13c988234c…)；丙机第一次试启成功
+- R-M3-0006 班3 b槽 第6代 boot_self_check=fail (sig 32878f173cd0…)；丙机第二次自检失败
 
 ## 班次时间线
 - 班2 #16 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。

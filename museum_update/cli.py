@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from . import controller
+from . import reading
 from .errors import CtlError, PowerCut
 from .packages import verify_package
 from .report import (
@@ -239,6 +240,179 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- #
+# Reading-service commands
+# --------------------------------------------------------------------------- #
+def _parse_segments(value: Optional[str]) -> Optional[list[str]]:
+    if value is None:
+        return None
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def cmd_prove(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    proof = reading.prove_capability(store, state, args.machine, slot=args.slot)
+    if args.json:
+        _print_json(proof)
+    else:
+        print(f"🔎 {proof['machine']} {proof['slot']} 槽能力证明（独立于开机回执）")
+        print(f"   整套摘要={proof['slot_set_digest']}")
+        for cls, lex in proof["lexicons"].items():
+            segs = ", ".join(lex["segments"].keys())
+            print(
+                f"   [{cls}] class={lex['class']} complete={lex['complete']} "
+                f"digest={lex['digest'][:24]}… 段={segs}"
+            )
+    return 0
+
+
+def cmd_issue_card(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    card = reading.issue_card(
+        store,
+        state,
+        machine_id=args.machine,
+        holder=args.holder,
+        purpose=args.purpose,
+        duty_officer=args.duty,
+        segment_keys=_parse_segments(args.segments),
+        scope=_parse_segments(args.scope),
+    )
+    if args.json:
+        _print_json(card)
+    else:
+        print(
+            f"🎫 已发卡 {card['card_id']}：领用人={card['holder']} 用途={card['purpose']} "
+            f"值守={card['duty_officer']} 绑定={card['machine']}/{card['slot']} 槽"
+        )
+        print(f"   可交付段：{', '.join(card['segments'])}")
+    return 0
+
+
+def cmd_live_recheck(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    record = reading.live_recheck_segment(
+        store,
+        state,
+        args.card,
+        args.segment,
+        witness=args.witness,
+        heard_text=args.heard,
+    )
+    if args.json:
+        _print_json(record)
+    else:
+        print(
+            f"👂 {args.witness} 现场复核通过：{args.card} 的 {args.segment} "
+            f"（{record['lexicon_class']}，输出={str(record['output_digest'])[:16]}…）"
+        )
+        print(f"   朗读内容：{record['spoken_text']}")
+    return 0
+
+
+def cmd_deliver(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    outcome = reading.deliver_segment(store, state, args.card, args.segment, actor=args.by)
+    card = state["reading"]["cards"][args.card]
+    info = card["delivered"][args.segment]
+    if args.json:
+        _print_json(outcome)
+    else:
+        print(f"📖 {args.card} 的 {args.segment}: {info['status']}（凭据={info['evidence'].get('witness')}）")
+        if info["status"] != "delivered":
+            print(f"   挂起原因：{'；'.join(info['evidence'].get('missing', []))}")
+        else:
+            print(f"   朗读内容：{info['evidence']['spoken_text']}")
+    return 0
+
+
+def cmd_reissue(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    card = reading.reissue_card(
+        store,
+        state,
+        args.card,
+        duty_officer=args.duty,
+        reason=args.reason,
+    )
+    if args.json:
+        _print_json(card)
+    else:
+        print(
+            f"🆕 已重新发卡 {card['card_id']}（源自 {card.get('reissued_from')}），"
+            f"段初始为待复核；旧卡保留原槽绑定。"
+        )
+    return 0
+
+
+def cmd_card(args: argparse.Namespace) -> int:
+    state = _load_state(_store(args))
+    decisions = reading.card_decisions(state, args.card)
+    card = state["reading"]["cards"][args.card]
+    if args.json:
+        _print_json({"card": card, "decisions": decisions})
+    else:
+        print(f"# 阅览卡 {card['card_id']}")
+        print(
+            f"- 领用人={card['holder']} 用途={card['purpose']} 值守={card['duty_officer']}"
+        )
+        print(f"- 绑定槽={card['machine']}/{card['slot']} 整套摘要={str(card['slot_set_digest'])[:24]}…")
+        print(f"- 可借复核状态：本班剩余 {reading.checks_remaining(state)} 次")
+        for seg, info in decisions.items():
+            extra = f" 缺：{'；'.join(info['missing'])}" if info.get("missing") else ""
+            print(f"  - {seg}: {info['state']}（{info.get('via')}）{extra}")
+    return 0
+
+
+def cmd_slip(args: argparse.Namespace) -> int:
+    state = _load_state(_store(args))
+    slip = reading.issue_read_slip(state, args.card, reader_scope=_parse_segments(args.scope))
+    if args.json:
+        _print_json(slip)
+    else:
+        print(f"# 读卡单 {slip['card_id']}（读者受阅范围={','.join(slip['reader_scope'])}）")
+        for seg, info in slip["segments"].items():
+            if info["state"] == "delivered":
+                print(f"  - {seg}: {info['audio']}")
+            else:
+                print(f"  - {seg}: [{info['state']}] 不提供声音内容")
+    return 0
+
+
+def cmd_set_output(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    reading.set_output_digest(store, state, args.machine, args.digest)
+    print(f"🔧 {args.machine} 输出装置摘要已改为 {args.digest[:24]}…；旧标准评校不再自动有效。")
+    return 0
+
+
+def cmd_verify_receipts(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    result = reading.verify_receipts(
+        state, card_id=args.card, machine_id=args.machine, store=store
+    )
+    if args.json:
+        _print_json(result)
+    else:
+        print("🧾 交付凭据重启复核（按单号，对照现役槽真实词表字节）")
+        for r in result["receipts"]:
+            mark = "✅" if r["verified"] else "❌"
+            print(
+                f"  {mark} {r['card_id']} {r['segment_key']} @{r['slot']} 槽 "
+                f"{r['status']} 标准={str(r['lexicon_standard_digest'])[:16]}… "
+                f"特制={str(r['lexicon_custom_digest'])[:16]}…"
+            )
+        print(f"   全部可核：{'是' if result['all_verified'] else '否'}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="museum_update",
@@ -335,6 +509,67 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("report", help="输出全部 Markdown 记录")
     p.set_defaults(func=cmd_report)
+
+    # ---- Reading-service commands -----------------------------------------
+    p = sub.add_parser("prove", help="从槽内获准字节独立证明词表朗读能力")
+    p.add_argument("machine")
+    p.add_argument("--slot", choices=["a", "b"], default=None)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_prove)
+
+    p = sub.add_parser("issue-card", help="发卡窗按现场值守/领用人/用途签出可兑现服务")
+    p.add_argument("machine")
+    p.add_argument("--holder", required=True)
+    p.add_argument("--purpose", required=True)
+    p.add_argument("--duty", dest="duty", required=True)
+    p.add_argument("--segments", default=None, help="逗号分隔的段键，如 standard:SEG-ARCHIVE")
+    p.add_argument("--scope", default=None, help="逗号分隔的卡受阅范围")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_issue_card)
+
+    p = sub.add_parser("live-recheck", help="借本班唯一一次现场读音复核确认一段")
+    p.add_argument("card")
+    p.add_argument("segment")
+    p.add_argument("--witness", required=True, help="现场评校者")
+    p.add_argument("--heard", default=None, help="评校者实际听到的文本；不符则复核失败")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_live_recheck)
+
+    p = sub.add_parser("deliver", help="按现有证据交付某段，或明确挂起待复核")
+    p.add_argument("card")
+    p.add_argument("segment")
+    p.add_argument("--by", default="reading-desk")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_deliver)
+
+    p = sub.add_parser("reissue-card", help="在现役槽重新发卡；旧卡保留原槽绑定")
+    p.add_argument("card")
+    p.add_argument("--duty", dest="duty", required=True)
+    p.add_argument("--reason", required=True)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_reissue)
+
+    p = sub.add_parser("card", help="查看一张卡每段的交付/待复核/重新发卡决定")
+    p.add_argument("card")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_card)
+
+    p = sub.add_parser("slip", help="按持卡人受阅范围出具读卡单（越权段不泄露声音）")
+    p.add_argument("card")
+    p.add_argument("--scope", default=None, help="读者受阅范围，逗号分隔；省略=用卡范围")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_slip)
+
+    p = sub.add_parser("set-output", help="更换输出部件并记录新摘要")
+    p.add_argument("machine")
+    p.add_argument("digest")
+    p.set_defaults(func=cmd_set_output)
+
+    p = sub.add_parser("verify-receipts", help="重启后按单号对照真实词表字节复核交付凭据")
+    p.add_argument("--card", default=None)
+    p.add_argument("--machine", default=None)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_verify_receipts)
     return parser
 
 

@@ -17,7 +17,7 @@
     {
       "name": "reader",
       "path": "components/reader.pack",
-      "role": "companion"
+      "role": "output"
     },
     {
       "name": "archive-index",
@@ -28,6 +28,16 @@
       "name": "fonts",
       "path": "components/fonts.pack",
       "role": "companion"
+    },
+    {
+      "name": "lexicon-standard",
+      "path": "components/lexicon.standard.json",
+      "role": "lexicon"
+    },
+    {
+      "name": "lexicon-custom",
+      "path": "components/lexicon.custom.json",
+      "role": "lexicon"
     }
   ],
   "files": {
@@ -35,6 +45,8 @@
     "system/selftest.bin": "sha256:76818d6b838e73fdc82b3f1a4dc1f5350ff347180ff32477e4210ed6b7853380",
     "components/reader.pack": "sha256:3cd4bbcf18c7155619a2eebd55db1f6692934ab1f338c01566dca803f982b329",
     "components/index.pack": "sha256:c180f41fd896e3a72aa0c818be54d91eb65e7cd69be2e8e8b876e196f2370c7f",
-    "components/fonts.pack": "sha256:f0dba7aed75e0bb6f2829239dd2e8bd48668095cbd017d4b0eff039377899202"
+    "components/fonts.pack": "sha256:f0dba7aed75e0bb6f2829239dd2e8bd48668095cbd017d4b0eff039377899202",
+    "components/lexicon.standard.json": "sha256:b1241d357da0eb1a0b8ba7e47cbf061829ae124b987ca44418fabc17dda3ddaa",
+    "components/lexicon.custom.json": "sha256:5c6ddaa53687319b71d02c0de62469e7ba5c23c7b172446d6f1ff7ad1f263c76"
   }
 }
