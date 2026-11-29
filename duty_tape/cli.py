@@ -9,10 +9,26 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List
 
-from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifact, write_tape
+from .protocol import (
+    ProtocolError,
+    build_artifact,
+    dependency_pin,
+    read_tape_artifacts,
+    seal_artifact,
+    verify_artifact,
+    write_tape,
+)
 from .query import QueryEndpoint, QueryError
 from .receiver import RecoveryError, RecoveryTerminal
 from .sealer import ReceiptError, TestSealer, new_revocation
+from .excerpt import (
+    ExcerptError,
+    build_excerpt_package,
+    positions_for_shift,
+    reverse_check_package,
+    verify_excerpt_package,
+)
+from .mediation import MediationDesk, countersign
 
 
 def _print_json(obj: Any) -> None:
@@ -232,6 +248,225 @@ def cmd_revoke(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------ excerpt / mediation
+
+
+def _parse_pairs(spec: str | None) -> Dict[str, str]:
+    if not spec:
+        return {}
+    out: Dict[str, str] = {}
+    for item in spec.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        key, sep, value = item.partition("=")
+        if not sep:
+            raise SystemExit(f"bad pair {item!r}; expected key=value")
+        out[key.strip()] = value.strip()
+    return out
+
+
+def _parse_csv_list(spec: str | None) -> List[str]:
+    if not spec:
+        return []
+    return [x.strip() for x in spec.split(",") if x.strip()]
+
+
+def _parse_deps(spec: str | None) -> Dict[str, str]:
+    return _parse_pairs(spec)
+
+
+def _load_duty_artifact(args: argparse.Namespace):
+    sealer = _sealer(args)
+    artifacts = read_tape_artifacts(args.tape)
+    duties = [a for a in artifacts if a["header"].get("kind") == "duty"]
+    if args.batch:
+        duties = [a for a in duties if a["header"].get("batch") == args.batch]
+    if not duties:
+        raise SystemExit("no duty artifact found on the tape for the requested batch")
+    artifact = duties[-1]
+    verify_artifact(artifact, sealer)
+    return artifact, sealer
+
+
+def cmd_excerpt(args: argparse.Namespace) -> int:
+    artifact, sealer = _load_duty_artifact(args)
+    shift = _parse_pairs(args.shift)
+    positions = _parse_csv_list(args.positions)
+    if positions:
+        row_positions = [int(p) for p in positions]
+    else:
+        if not shift:
+            raise SystemExit("provide --shift (e.g. date=...,shift=...) or --positions")
+        row_positions = positions_for_shift(artifact["body"], shift)
+        if not row_positions:
+            raise SystemExit("no duty row matches the requested shift")
+    columns = _parse_csv_list(args.columns)
+    approved = _parse_csv_list(args.approved_columns) or columns
+    now = args.now or "2026-01-01T00:00:00+00:00"
+    package = build_excerpt_package(
+        artifact,
+        sealer,
+        case_id=args.case,
+        positions=row_positions,
+        columns=columns,
+        approved_columns=approved,
+        issued_at=now,
+        mode=args.mode,
+        mediator=args.mediator,
+        dependencies=artifact["header"].get("dependencies", ()),
+    )
+    Path(args.out).write_text(
+        json.dumps(package, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    _print_json(
+        {
+            "wrote": args.out,
+            "case": args.case,
+            "positions": row_positions,
+            "columns": columns,
+            "source_digest": artifact["digest"],
+            "volume_root": package["witness"].get("volume_root"),
+        }
+    )
+    return 0
+
+
+def cmd_excerpt_verify(args: argparse.Namespace) -> int:
+    sealer = _sealer(args)
+    package = json.loads(Path(args.package).read_text(encoding="utf-8"))
+    request_columns = _parse_csv_list(args.columns) or None
+    approved = _parse_csv_list(args.approved_columns) or None
+    verification = verify_excerpt_package(
+        package,
+        sealer,
+        request_columns=request_columns,
+        approved_columns=approved,
+        expected_case_id=args.case,
+        expected_batch=args.batch,
+        expected_source_digest=args.source_digest,
+        dependency_digests=_parse_deps(args.dep) or None,
+    )
+    _print_json(
+        {
+            "verdict": verification.verdict,
+            "columns": verification.columns,
+            "rows": verification.rows,
+            "positions": verification.positions,
+            "reasons": verification.reasons,
+        }
+    )
+    return 0 if verification.complete else 2
+
+
+def cmd_excerpt_reverse(args: argparse.Namespace) -> int:
+    artifact, sealer = _load_duty_artifact(args)
+    package = json.loads(Path(args.package).read_text(encoding="utf-8"))
+    result = reverse_check_package(package, artifact, sealer)
+    _print_json(result)
+    return 0 if result["ok"] else 2
+
+
+def _desk(args: argparse.Namespace) -> MediationDesk:
+    root = Path(args.root) / "mediation" if args.root else None
+    return MediationDesk(_sealer(args), root=root, clock=lambda: args.now or _now())
+
+
+def _now() -> str:
+    from .receiver import utc_now
+
+    return utc_now()
+
+
+def cmd_med_accept(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    request = desk.accept(
+        case_id=args.case,
+        batch=args.batch,
+        shift=_parse_pairs(args.shift),
+        approved_columns=_parse_csv_list(args.columns),
+        intake_at=args.now,
+        source_artifact_id=args.source_artifact_id,
+        source_digest=args.source_digest,
+        expected_positions=[int(p) for p in _parse_csv_list(args.positions)] or None,
+        dependency_digests=_parse_deps(args.dep),
+        checked_columns=_parse_csv_list(args.checked_columns) or None,
+    )
+    _print_json({"accepted": request})
+    return 0
+
+
+def cmd_med_shrink(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    request = desk.shrink_scope(
+        args.case,
+        approved_columns=_parse_csv_list(args.columns),
+        checked_columns=_parse_csv_list(args.checked_columns) or None,
+    )
+    _print_json({"narrowed": request})
+    return 0
+
+
+def cmd_med_decide(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    package = json.loads(Path(args.package).read_text(encoding="utf-8"))
+    result = desk.adjudicate(
+        args.case,
+        package,
+        request_columns=_parse_csv_list(args.columns) or None,
+        expected_dependency_digests=_parse_deps(args.dep) or None,
+        require_ruling=not args.no_ruling,
+    )
+    _print_json(result)
+    return 0 if result["verdict"] == "verified_source" else 2
+
+
+def cmd_med_open(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    _print_json(desk.open_for_reader(args.case, _parse_csv_list(args.columns) or None))
+    return 0
+
+
+def cmd_countersign(args: argparse.Namespace) -> int:
+    artifact, sealer = _load_duty_artifact(args)
+    shift = _parse_pairs(args.shift)
+    positions = [int(p) for p in _parse_csv_list(args.positions)]
+    if not positions:
+        positions = positions_for_shift(artifact["body"], shift)
+    if not positions:
+        raise SystemExit("no duty row matches the requested shift")
+
+    # Persistent once-per-volume signing boundary (survives restarts).
+    reg_path = Path(args.root) / "countersign-registry.json"
+    registry: Dict[str, Any] = {}
+    if reg_path.exists():
+        registry = json.loads(reg_path.read_text(encoding="utf-8"))
+
+    package = countersign(
+        artifact,
+        sealer,
+        case_id=args.case,
+        positions=positions,
+        columns=_parse_csv_list(args.columns),
+        issued_at=args.now or "2026-01-01T00:00:00+00:00",
+        batch=args.batch,
+        mediator=args.mediator,
+        registry=registry,
+    )
+    reg_path.parent.mkdir(parents=True, exist_ok=True)
+    reg_path.write_text(
+        json.dumps(registry, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    Path(args.out).write_text(
+        json.dumps(package, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    _print_json({"wrote": args.out, "case": args.case, "positions": positions})
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     endpoint = QueryEndpoint(
         args.root,
@@ -380,6 +615,85 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--file", required=True)
     sp.set_defaults(func=cmd_revoke)
 
+    # ---- excerpt (issuing desk): produce/verify a position-bound page ----
+    sp = sub.add_parser("excerpt", help="issue a position-bound excerpt package")
+    sp.add_argument("--tape", required=True, help="sealed duty tape containing the real volume")
+    sp.add_argument("--batch")
+    sp.add_argument("--case", required=True, help="mediation case id")
+    sp.add_argument("--shift", help="key=value,... identifying the duty row(s)")
+    sp.add_argument("--positions", help="explicit data-row positions (overrides --shift)")
+    sp.add_argument("--columns", required=True, help="columns this package may disclose")
+    sp.add_argument("--approved-columns", help="mandate at signing time (defaults to --columns)")
+    sp.add_argument("--mode", default="offline-package")
+    sp.add_argument("--mediator")
+    sp.add_argument("--now")
+    sp.add_argument("--out", required=True)
+    sp.set_defaults(func=cmd_excerpt)
+
+    sp = sub.add_parser("excerpt-verify", help="verify an excerpt package offline")
+    sp.add_argument("--package", required=True)
+    sp.add_argument("--case")
+    sp.add_argument("--batch")
+    sp.add_argument("--source-digest")
+    sp.add_argument("--columns", help="columns requested for this presentation")
+    sp.add_argument("--approved-columns", help="columns the viewer may see")
+    sp.add_argument("--dep", help="kind=digest,... expected dependency digests")
+    sp.set_defaults(func=cmd_excerpt_verify)
+
+    sp = sub.add_parser("excerpt-reverse", help="reverse-check an excerpt against a real volume")
+    sp.add_argument("--tape", required=True)
+    sp.add_argument("--batch")
+    sp.add_argument("--package", required=True)
+    sp.set_defaults(func=cmd_excerpt_reverse)
+
+    # ---- mediation desk ----
+    sp = sub.add_parser("med-accept", help="accept a dispute case with a fixed viewing scope")
+    sp.add_argument("--case", required=True)
+    sp.add_argument("--batch", required=True)
+    sp.add_argument("--shift", required=True, help="key=value,... the disputed shift")
+    sp.add_argument("--columns", required=True, help="columns approved to view")
+    sp.add_argument("--checked-columns", help="columns this adjudication asks to prove")
+    sp.add_argument("--source-artifact-id")
+    sp.add_argument("--source-digest")
+    sp.add_argument("--positions", help="expected data-row positions")
+    sp.add_argument("--dep", help="kind=digest,... expected dependency digests")
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_med_accept)
+
+    sp = sub.add_parser("med-shrink", help="narrow a case's viewing scope")
+    sp.add_argument("--case", required=True)
+    sp.add_argument("--columns", required=True)
+    sp.add_argument("--checked-columns")
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_med_shrink)
+
+    sp = sub.add_parser("med-decide", help="adjudicate an excerpt/package for a case")
+    sp.add_argument("--case", required=True)
+    sp.add_argument("--package", required=True)
+    sp.add_argument("--columns", help="columns requested for this adjudication")
+    sp.add_argument("--dep", help="kind=digest,... expected dependency digests")
+    sp.add_argument("--no-ruling", action="store_true", help="do not emit a formal certificate")
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_med_decide)
+
+    sp = sub.add_parser("med-open", help="open a decided case for the deciding party")
+    sp.add_argument("--case", required=True)
+    sp.add_argument("--columns")
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_med_open)
+
+    sp = sub.add_parser("countersign", help="issuing desk signs back the allowed columns")
+    sp.add_argument("--tape", required=True)
+    sp.add_argument("--batch")
+    sp.add_argument("--case", required=True)
+    sp.add_argument("--shift")
+    sp.add_argument("--positions")
+    sp.add_argument("--columns", required=True)
+    sp.add_argument("--mediator")
+    sp.add_argument("--now")
+    sp.add_argument("--out", required=True)
+    sp.set_defaults(func=cmd_countersign)
+
     sp = sub.add_parser("serve")
     sp.add_argument("--host", default="127.0.0.1")
     sp.add_argument("--port", type=int, default=8765)
@@ -393,7 +707,7 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+    except (RecoveryError, QueryError, ReceiptError, ProtocolError, ExcerptError, OSError) as e:
         _print_json({"error": str(e)})
         return 1
 

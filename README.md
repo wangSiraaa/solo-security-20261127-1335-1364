@@ -66,7 +66,12 @@ python3 demo.py
 - 另一批次同名记录/篡改记录不能作为本批依赖；
 - 柜号目录锁旧代时，已验证新值班表保持阻塞；
 - 完整且可切换的普通卷能挂上并返回缩写与新柜号；
-- 复制事件和导出的副本在撤销后仍存在，撤销只对本终端后续读取产生效力。
+- 复制事件和导出的副本在撤销后仍存在，撤销只对本终端后续读取产生效力；
+- 单页摘页按位置证明来源（Merkle 位置见证），另一批次/另一位置/越权列/篡改/换依赖均被拒；
+- 授权收窄后，旧宽包仍能证明窄范围且不泄露剩余列，索要被收窄的列判为委托不符；
+- 离线核验无需整卷，整卷恢复后可反查摘页确实来自该卷，相似伪造卷反查失败；
+- 断联无回签保持“可阅未证”，正常可达时两条路线均出认证判单；
+- 调解席案件可持久化重开，读者视图只含获准列。
 
 ## CLI 速览
 
@@ -129,3 +134,70 @@ OLD_DIGEST=$(./duty-tape --root /tmp/duty-old status |
 ```
 
 撤销令是后续效力控制和追加审计事件，不是历史橡皮擦：已复制到其他值班台的文件不会被本程序删除，`table_copied/external_copy_noticed` 事件也仍在哈希链账本中。
+
+## 单页摘页与位置见证（调解席）
+
+调解席常常只被准许看争议班次的**一页摘页**，且只准看受理单列出的字段。核心问题是：**这张页能不能被证明来自整卷中的那个真实位置，而不暴露其他行、其他列？**
+
+`duty_tape/excerpt.py` 对真实卷的正文建立**两层 Merkle 承诺**：
+
+- `column_leaf(name, value)`：单元格哈希；
+- 每行数据把所有单元格（完整列序）链成 `row_root`；
+- `volume_root` 按正文行序把每行 `row_root` 链成一棵树。
+
+叶子来自真实正文，因此**另做一份“内容刚好相似”的审计专用目录无法重现 `volume_root`**。摘页只披露所请求列的叶子及其证明，调解席看不到其余单元格；签发时用受托封条器封住位置、可披露列上限、受理单号与依赖钉。于是：
+
+- 换成另一批次的同文字摘页 → 批次/签名不符；
+- 换成同班次另一行位置 → 证明的行位置不符；
+- 取未授权列 → 签发端拒绝，或验签时判为委托不符；
+- 柜号依赖摘要被换 → 依赖钉不符。
+
+**离线成立**：`verify_excerpt_package` 不需要网络或整卷即可裁定。**反查**：`reverse_check_package` 用整卷正文重算承诺，证明摘页确实来自该真实卷，而伪造的“审计专用目录”过不了。
+
+### 两条服务路线
+
+本届同一台核验设备既能读**独立摘页包**，也能向发行席请求**最小回签**：
+
+1. **离线包（默认）**：发行时把获准摘页与位置证明随包交付，审计离线成立。签发后授权收窄时，旧包仍可在**不给剩余列泄露**的前提下证明新范围（只披露 `request_columns` ∩ 现有授权），一旦请求超出当前授权即判为“内容或委托不符”。
+2. **回签**：发案时由仍有授权的发行席在原卷对照实际位置，只签回当次准许列；断联时无回签，案件保持“摘页可阅但尚不能证明来源”，留件待补。
+
+### 调解席裁定与读者视图
+
+`duty_tape/mediation.py` 独立受理争议单，保存争议班次、受理时间与被准看的列，按当前核验合同把真实摘件接入，返回三种处置：
+
+| 处置 | 含义 |
+|---|---|
+| `verified_source` / 已核为本案来源 | 位置与内容均成立；证据齐时出具正式判单（封条证书） |
+| `readable_unproven` / 摘页可阅但尚不能证明来源 | 只有裸页、无位置见证，或断联未获回签 |
+| `mismatch` / 内容或委托不符 | 换批次、换位置、篡改内容、依赖被换或越权取列 |
+
+查决定的一方通过 `open_for_reader` 只打开其获准列，看到处置、原单与（如有）证书，**拿不到其他行或其他列**。一次失败的尝试不会抹掉已经签发的判单；读者视图仍保留上次已核结果。
+
+### CLI
+
+```bash
+# 发行席：按班次位置签发离线摘页包（只含获准列）
+./duty-tape --root state excerpt --tape vol.jsonl --batch B-2026-11-27 \
+  --case CASE-4 --shift date=2026-11-27,shift=night \
+  --columns date,shift,person_id,locker_id --out excerpt.json
+
+# 独立离线核验
+./duty-tape --root state excerpt-verify --package excerpt.json --case CASE-4 --batch B-2026-11-27
+
+# 整卷恢复后反查该摘页确实来自本卷
+./duty-tape --root state excerpt-reverse --tape vol.jsonl --package excerpt.json
+
+# 调解席：受理 → 裁定 → 读者视图
+./duty-tape --root state med-accept --case CASE-4 --batch B-2026-11-27 \
+  --shift date=2026-11-27,shift=night --columns date,shift,person_id,locker_id \
+  --source-digest sha256:... --positions 1
+./duty-tape --root state med-decide --case CASE-4 --package excerpt.json
+./duty-tape --root state med-shrink --case CASE-4 --columns date,shift
+./duty-tape --root state med-open --case CASE-4
+
+# 另一路线：发行席实时最小回签
+./duty-tape --root state countersign --tape vol.jsonl --batch B-2026-11-27 \
+  --case CASE-4 --shift date=2026-11-27,shift=night --columns shift --out signed.json
+```
+
+已有逐表封条但没有位置授权的旧卷，今天附一行并重签只会得到一个“现在签署、内容相似”的新包；`excerpt-reverse` 拿它对照真实旧卷时会失败，因此不得把今天附的一行当作旧位置证明。

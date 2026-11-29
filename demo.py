@@ -21,6 +21,13 @@ from duty_tape.protocol import (
 from duty_tape.query import QueryEndpoint
 from duty_tape.receiver import RecoveryTerminal
 from duty_tape.sealer import TestSealer, new_revocation
+from duty_tape.excerpt import (
+    build_excerpt_package,
+    positions_for_shift,
+    reverse_check_package,
+    verify_excerpt_package,
+)
+from duty_tape.mediation import MediationDesk, countersign
 
 ROOT = Path(__file__).resolve().parent
 EXAMPLES = ROOT / "examples"
@@ -170,6 +177,67 @@ def main() -> None:
     feed_artifacts(mixed_state, [a_lockers])
     p2 = QueryEndpoint(mixed_state).person("p2", "2026-11-27")
     print("After exact A locker arrives, p2 =>", p2["locker_number"])
+
+    print_header("7. Mediation desk: a one-page excerpt proved from a real position")
+    duty = new[2]
+    night = {"date": "2026-11-27", "shift": "night"}
+    night_pos = positions_for_shift(duty["body"], night)
+    desk = MediationDesk(SEALER, clock=lambda: NOW)
+    desk.accept(
+        case_id="CASE-4",
+        batch="B-2026-11-27",
+        shift=night,
+        approved_columns=["date", "shift", "person_id", "locker_id"],
+        intake_at=NOW,
+        source_digest=duty["digest"],
+        expected_positions=night_pos,
+        dependency_digests={"lockers": new[1]["digest"]},
+    )
+    package = build_excerpt_package(
+        duty,
+        SEALER,
+        case_id="CASE-4",
+        positions=night_pos,
+        columns=["date", "shift", "person_id", "locker_id"],
+        issued_at=NOW,
+    )
+    decided = desk.adjudicate("CASE-4", package)
+    print("Verdict:", decided["verdict"], "/", decided["disposition"])
+    print("Formal certificate issued?", decided["certificate"] is not None)
+    print("Reverse-check against the real volume:", reverse_check_package(package, duty, SEALER)["ok"])
+
+    # The same text from another batch, or another row position, is refused.
+    forged = build_excerpt_package(
+        new[2], SEALER, case_id="CASE-4", positions=[0],
+        columns=["date", "shift", "person_id", "locker_id"], issued_at=NOW,
+    )
+    print("Other-position page:", desk.adjudicate("CASE-4", forged)["disposition"])
+    bare = desk.adjudicate("CASE-4", "date,shift\n2026-11-27,night\n")
+    print("Bare page (no witness):", bare["disposition"])
+
+    print_header("8. Authorization narrows to shift only; old broader page cannot leak locker")
+    desk.shrink_scope("CASE-4", approved_columns=["date", "shift"])
+    narrowed = desk.adjudicate("CASE-4", package)
+    print("Same old package, narrowed scope =>", narrowed["view_columns"])
+    print("Rows now visible:", narrowed["rows"])
+    smuggle = desk.adjudicate("CASE-4", package, request_columns=["locker_id"])
+    print("Asking for locker_id after shrink:", smuggle["disposition"])
+    opened = desk.open_for_reader("CASE-4")
+    print("Reader columns:", opened["reader_columns"], "| excerpt:", repr(opened["excerpt"]))
+
+    print_header("9. Live countersign route (issuer still reachable)")
+    live = countersign(
+        duty, SEALER, case_id="CASE-4", positions=night_pos,
+        columns=["date", "shift"], issued_at=NOW, batch="B-2026-11-27",
+    )
+    live_desk = MediationDesk(SEALER, clock=lambda: NOW)
+    live_desk.accept(
+        case_id="CASE-4", batch="B-2026-11-27", shift=night,
+        approved_columns=["date", "shift"], intake_at=NOW,
+        source_digest=duty["digest"], expected_positions=night_pos,
+    )
+    live_result = live_desk.adjudicate("CASE-4", live)
+    print("Countersign verdict:", live_result["verdict"], "| certificate:", live_result["certificate"] is not None)
 
     print("\nAll demo assertions/queries completed. Run `python3 -m unittest discover -s tests -v`.")
 

@@ -245,6 +245,60 @@ def read_jsonl_records(path: str | Path) -> List[Dict[str, Any]]:
     return records
 
 
+def read_tape_artifacts(path: str | Path) -> List[Dict[str, Any]]:
+    """Reconstruct sealed artifacts from a tape file without a terminal.
+
+    Returns artifacts in tape order.  Each artifact carries its header, body,
+    digest, artifact_id and receipt exactly as written by the issuer; callers
+    should still run :func:`verify_artifact` before trusting one.
+    """
+    grouped: Dict[str, Dict[str, Any]] = {}
+    order: List[str] = []
+    for record in read_jsonl_records(path):
+        kind = record.get("record")
+        digest = record.get("digest")
+        if not isinstance(digest, str):
+            raise ProtocolError("tape record lacks a digest")
+        if kind == "head":
+            if digest not in grouped:
+                order.append(digest)
+            grouped[digest] = {
+                "schema": (record.get("header") or {}).get("schema"),
+                "header": record.get("header"),
+                "lines": {},
+                "artifact_id": record.get("artifact_id"),
+                "receipt": None,
+            }
+        elif kind in ("line", "receipt"):
+            state = grouped.get(digest)
+            if state is None:
+                raise ProtocolError(f"{kind} record without a preceding head")
+            if kind == "line":
+                state["lines"][int(record["index"])] = record["text"]
+            else:
+                state["receipt"] = record.get("receipt")
+
+    artifacts: List[Dict[str, Any]] = []
+    for digest in order:
+        state = grouped[digest]
+        header = state["header"]
+        count = int(header.get("line_count", -1))
+        texts = [state["lines"].get(i) for i in range(count)]
+        if any(t is None for t in texts):
+            raise ProtocolError(f"tape artifact {digest} is incomplete")
+        artifacts.append(
+            {
+                "schema": state["schema"],
+                "header": header,
+                "body": "\n".join(texts) + ("\n" if count else ""),
+                "digest": digest,
+                "artifact_id": state["artifact_id"],
+                "receipt": state["receipt"],
+            }
+        )
+    return artifacts
+
+
 def split_jsonl_file(
     tape_path: str | Path,
     segment_paths: Iterable[str | Path],
