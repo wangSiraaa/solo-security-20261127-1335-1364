@@ -14,11 +14,21 @@ import traceback
 def main() -> int:
     from tests import test_suite
 
-    tests = [
-        (name, fn)
-        for name, fn in sorted(vars(test_suite).items())
-        if name.startswith("test_") and callable(fn)
-    ]
+    modules = [test_suite]
+    try:
+        from tests import test_handover
+
+        modules.append(test_handover)
+    except ImportError:  # pragma: no cover
+        pass
+
+    tests = []
+    for mod in modules:
+        tests.extend(
+            (name, fn)
+            for name, fn in sorted(vars(mod).items())
+            if name.startswith("test_") and callable(fn)
+        )
     failures = []
     for name, fn in tests:
         try:
