@@ -1,4 +1,5 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-exec python3 -m subtitle_studio acceptance "$@"
+python3 -m subtitle_studio acceptance "$@"
+python3 -m subtitle_studio badge-selftest "$@"

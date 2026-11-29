@@ -1,0 +1,117 @@
+{
+  "schema": "grid-font-pack/1",
+  "id": "unit-ghost",
+  "name": "幻名单位徽样包",
+  "version": "1.0.0",
+  "fallback": "?",
+  "glyphs": {
+    "甲": {
+      "primitive": "ghost_family",
+      "advance": 4
+    },
+    "幻": {
+      "primitive": "ghost_flourish",
+      "advance": 4
+    },
+    "?": {
+      "primitive": "ghost_ask",
+      "advance": 4
+    }
+  },
+  "primitives": {
+    "ghost_family": [
+      {
+        "op": "square",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 3
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 4
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 4
+      }
+    ],
+    "ghost_flourish": [
+      {
+        "op": "square",
+        "x": 2,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 4
+      }
+    ],
+    "ghost_ask": [
+      {
+        "op": "square",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 4
+      }
+    ]
+  },
+  "badge_unit": {
+    "holder_label": "幻名单位"
+  }
+}

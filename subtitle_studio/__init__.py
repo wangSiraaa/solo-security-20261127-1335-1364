@@ -15,6 +15,16 @@ from .studio import FontStudio
 FontImporter = FontStudio
 SubtitleCompositor = FontStudio
 from .profiles import LayoutProfile, MachinePolicy
+from .badge import (
+    BadgeError,
+    BadgeRegistry,
+    DeviceContract,
+    FontBadgeRegistrar,
+    GateService,
+    MachineConfig,
+    VenueAuthority,
+    build_contract,
+)
 
 __all__ = [
     "FontStudio",
@@ -29,6 +39,14 @@ __all__ = [
     "BudgetExceeded",
     "CanvasOverflow",
     "CycleDetected",
+    "BadgeRegistry",
+    "BadgeError",
+    "DeviceContract",
+    "FontBadgeRegistrar",
+    "GateService",
+    "MachineConfig",
+    "VenueAuthority",
+    "build_contract",
 ]
 
 __version__ = "1.0.0"

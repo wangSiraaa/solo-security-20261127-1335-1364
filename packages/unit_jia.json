@@ -1,0 +1,132 @@
+{
+  "schema": "grid-font-pack/1",
+  "id": "unit-jia",
+  "name": "甲单位徽样包",
+  "version": "1.0.0",
+  "fallback": "?",
+  "glyphs": {
+    "甲": {
+      "primitive": "jia_family",
+      "advance": 4
+    },
+    "嘉": {
+      "primitive": "jia_flourish",
+      "advance": 4
+    },
+    "?": {
+      "primitive": "jia_ask",
+      "advance": 4
+    }
+  },
+  "primitives": {
+    "jia_family": [
+      {
+        "op": "square",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 3
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 4
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 4
+      }
+    ],
+    "jia_flourish": [
+      {
+        "op": "square",
+        "x": 2,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 3
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 4
+      }
+    ],
+    "jia_ask": [
+      {
+        "op": "square",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 4
+      }
+    ]
+  },
+  "badge_unit": {
+    "holder_label": "甲单位"
+  }
+}

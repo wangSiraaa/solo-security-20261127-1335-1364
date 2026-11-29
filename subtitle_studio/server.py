@@ -15,9 +15,25 @@ def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
     return int(query[key][0])
 
 
-def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
+def make_handler(
+    studio: FontStudio,
+    badge_registry=None,
+    badge_registrar=None,
+    badge_gates=None,
+) -> type[BaseHTTPRequestHandler]:
+    _registry = badge_registry
+    _registrar = badge_registrar
+    _gates = badge_gates or {}
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "SubtitleStudio/1.0"
+
+        # Badge plumbing is injected by run_server; the gate objects hold their
+        # own authority + machine setting, so verification stays independent of
+        # the registration endpoint.
+        badge_registry = _registry
+        badge_registrar = _registrar
+        badge_masks = _gates
 
         def log_message(self, fmt: str, *args: Any) -> None:
             # Keep acceptance terminals clean; errors are returned as JSON.
@@ -56,6 +72,9 @@ def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
                             "POST /api/layouts/lock",
                             "GET /api/locks/<id>",
                             "GET /api/locks/<id>/canvas",
+                            "POST /api/badges/register",
+                            "POST /api/badges/verify",
+                            "POST /api/badges/return",
                         ],
                     })
                     return
@@ -119,6 +138,49 @@ def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
                     )
                     self._json(201, lock)
                     return
+                if path == "api/badges/register":
+                    # Submit a unit package + requested size; the server composes
+                    # the real face and registers its actual read-back strip.
+                    body = self._read_json(64_000)
+                    if not isinstance(body, dict):
+                        raise StudioError("badge body must be an object")
+                    supplement = body.get("supplement")
+                    result = self.badge_registrar.submit(
+                        body,
+                        supplement=tuple(supplement) if supplement is not None else None,
+                        scope=body.get("scope"),
+                    )
+                    self._json(201 if result.get("accepted") else 409, result)
+                    return
+                if path == "api/badges/verify":
+                    # The gate holds its own authority + machine setting; this
+                    # endpoint only feeds it one real face plus a shift.
+                    body = self._read_json(64_000)
+                    if not isinstance(body, dict):
+                        raise StudioError("verify body must be an object")
+                    mask = self.badge_masks.get(body.get("gate"))
+                    if mask is None:
+                        raise StudioError(f"unknown gate {body.get('gate')!r}")
+                    matrix = body.get("matrix")
+                    if not isinstance(matrix, list):
+                        raise StudioError("verify body needs a matrix")
+                    result = mask.verify(
+                        matrix,
+                        shift_id=body.get("shift_id"),
+                        presenter=body.get("presenter"),
+                    )
+                    self._json(200, result)
+                    return
+                if path == "api/badges/return":
+                    body = self._read_json(16_000)
+                    if not isinstance(body, dict):
+                        raise StudioError("return body must be an object")
+                    result = self.badge_registry.return_badge(
+                        body["registration_id"],
+                        confirmation=body.get("confirmation", ""),
+                    )
+                    self._json(200, result)
+                    return
                 self._json(404, {"error": "not_found", "path": self.path})
             except StaleAdmissionError as exc:
                 self._json(409, {"valid": False, "error": "stale_admission", "message": str(exc)})
@@ -129,8 +191,30 @@ def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
 
 
 def run_server(host: str = "127.0.0.1", port: int = 8765, store_dir: str = ".subtitle_studio") -> None:
+    from .badge import (
+        BadgeRegistry,
+        FontBadgeRegistrar,
+        GateService,
+        MachineConfig,
+        VenueAuthority,
+        build_contract,
+    )
+
     studio = FontStudio(store_dir=store_dir)
-    httpd = ThreadingHTTPServer((host, port), make_handler(studio))
+    badge_registry = BadgeRegistry(build_contract("full_hall"))
+    badge_registrar = FontBadgeRegistrar(studio, badge_registry)
+    # A demo hall gate; real deployments inject their own authority/roster.
+    badge_gates = {
+        "一号馆": GateService(
+            badge_registry,
+            VenueAuthority(),
+            MachineConfig(venue="一号馆", view="venue_machine", contract_kind="full_hall"),
+        )
+    }
+    httpd = ThreadingHTTPServer(
+        (host, port),
+        make_handler(studio, badge_registry, badge_registrar, badge_gates),
+    )
     print(f"subtitle-studio API on http://{host}:{port} (store {store_dir})")
     try:
         httpd.serve_forever()

@@ -174,6 +174,15 @@ def cmd_selftest(args: argparse.Namespace) -> int:
     return 0 if result["ok"] else 1
 
 
+def cmd_badge_selftest(args: argparse.Namespace) -> int:
+    from .badge_acceptance import run_badge_acceptance
+
+    result = run_badge_acceptance(verbose=not args.quiet)
+    if args.format == "json":
+        _print_json(result)
+    return 0 if result["ok"] else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m subtitle_studio",
@@ -250,6 +259,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_test.add_argument("--quiet", action="store_true")
     p_test.add_argument("--format", choices=["text", "json"], default="text")
     p_test.set_defaults(func=cmd_selftest)
+
+    p_badge = add_parser(
+        "badge-selftest",
+        aliases=["badge-acceptance"],
+        help="run the badge registration / gate / rotation acceptance narrative",
+    )
+    p_badge.add_argument("--quiet", action="store_true")
+    p_badge.add_argument("--format", choices=["text", "json"], default="text")
+    p_badge.set_defaults(func=cmd_badge_selftest)
 
     return parser
 
