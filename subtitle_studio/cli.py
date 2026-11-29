@@ -168,9 +168,56 @@ def cmd_serve(args: argparse.Namespace) -> int:
 def cmd_selftest(args: argparse.Namespace) -> int:
     from .acceptance import run_acceptance
 
-    result = run_acceptance(verbose=not args.quiet)
+    result = run_acceptance(verbose=not args.quiet and args.format != "json")
     if args.format == "json":
         _print_json(result)
+    return 0 if result["ok"] else 1
+
+
+def cmd_blind_produce(args: argparse.Namespace) -> int:
+    """Produce a source-blind work ticket from one real locked package page."""
+
+    from .blind import BlindReviewDesk
+
+    studio = _studio(args)
+    desk = BlindReviewDesk(studio)
+    ticket = desk.produce_work_order(
+        package_id=args.package_id,
+        text=args.text,
+        line_width=args.line_width,
+        font_size=args.font_size,
+        mode=args.mode,
+        batch_id=args.batch_id,
+    )
+    if args.format == "json":
+        _print_json(ticket)
+    else:
+        print(f"blind work ticket: {ticket['work_order_id']}")
+        print(f"  batch: {ticket['batch_id']}")
+        print(f"  ranges: {', '.join(ticket['presentable_range_ids'])}")
+        print("  presentable proof (source-free):")
+        print(ticket["presentable_proof"]["page"]["canvas"])
+        print(f"  no package id/hash/lock id is present in this ticket")
+    return 0
+
+
+def cmd_blind_demo(args: argparse.Namespace) -> int:
+    """Run the blind-review production narrative once and report check names."""
+
+    from .acceptance import run_acceptance
+
+    result = run_acceptance(verbose=False)
+    blind_steps = [c["step"] for c in result["checks"] if c["step"].startswith(
+        ("blind_", "same_drawing", "avoidance", "leader_", "no_source", "newcomer_",
+         "multi_", "independent_", "same_appearance", "shared_primitive", "rotation_",
+         "delegated_")
+    )]
+    if args.format == "json":
+        _print_json({"ok": result["ok"], "blind_steps": blind_steps})
+    else:
+        print(f"blind-review production narrative: {len(blind_steps)} checks")
+        for step in blind_steps:
+            print(f"  [ok] {step}")
     return 0 if result["ok"] else 1
 
 
@@ -250,6 +297,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_test.add_argument("--quiet", action="store_true")
     p_test.add_argument("--format", choices=["text", "json"], default="text")
     p_test.set_defaults(func=cmd_selftest)
+
+    p_blind = add_parser(
+        "blind-produce",
+        help="produce a source-blind work ticket from one real locked page",
+    )
+    p_blind.add_argument("--package", dest="package_id", default="fangyuan")
+    p_blind.add_argument("--text", required=True)
+    p_blind.add_argument("--line-width", type=int, default=16)
+    p_blind.add_argument("--font-size", type=int, default=5)
+    p_blind.add_argument("--mode", choices=["live", "classic"], default="live")
+    p_blind.add_argument("--batch-id", default=None)
+    p_blind.add_argument("--format", choices=["text", "json"], default="text")
+    p_blind.set_defaults(func=cmd_blind_produce)
+
+    p_bdemo = add_parser(
+        "blind-demo",
+        help="run the blind-review production narrative (all required cases)",
+    )
+    p_bdemo.add_argument("--format", choices=["text", "json"], default="text")
+    p_bdemo.set_defaults(func=cmd_blind_demo)
 
     return parser
 

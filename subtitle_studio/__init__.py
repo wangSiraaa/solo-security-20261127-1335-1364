@@ -10,6 +10,12 @@ from .errors import (
     StudioError,
 )
 from .studio import FontStudio
+from .blind import (
+    BlindPolicy,
+    BlindReviewDesk,
+    BlindReviewError,
+    SealTamperedError,
+)
 
 # Descriptive aliases for integrators looking for an importer/compositor.
 FontImporter = FontStudio
@@ -29,6 +35,10 @@ __all__ = [
     "BudgetExceeded",
     "CanvasOverflow",
     "CycleDetected",
+    "BlindReviewDesk",
+    "BlindPolicy",
+    "BlindReviewError",
+    "SealTamperedError",
 ]
 
 __version__ = "1.0.0"
