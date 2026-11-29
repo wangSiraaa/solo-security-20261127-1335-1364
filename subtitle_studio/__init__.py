@@ -10,6 +10,21 @@ from .errors import (
     StudioError,
 )
 from .studio import FontStudio
+from .program import Commission, ProgramProof, build_program_proof
+from .screening import (
+    CONTRACTS,
+    OFFLINE_HANDOFF,
+    ONLINE_RESERVE,
+    ScreeningDesk,
+)
+from .errors import (
+    EntitlementConflict,
+    ProgramNotPlayable,
+    ScreeningError,
+    SlotUnavailable,
+    TicketStateError,
+    VenueOffline,
+)
 
 # Descriptive aliases for integrators looking for an importer/compositor.
 FontImporter = FontStudio
@@ -20,9 +35,22 @@ __all__ = [
     "FontStudio",
     "FontImporter",
     "SubtitleCompositor",
+    "ScreeningDesk",
+    "Commission",
+    "ProgramProof",
+    "build_program_proof",
+    "OFFLINE_HANDOFF",
+    "ONLINE_RESERVE",
+    "CONTRACTS",
     "LayoutProfile",
     "MachinePolicy",
     "StudioError",
+    "ScreeningError",
+    "ProgramNotPlayable",
+    "SlotUnavailable",
+    "TicketStateError",
+    "VenueOffline",
+    "EntitlementConflict",
     "PackageFormatError",
     "PackageQuotaError",
     "StaleAdmissionError",

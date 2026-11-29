@@ -422,3 +422,27 @@ class FontStudio:
 
     read_virtual_canvas = read_canvas
     read_back_canvas = read_canvas
+
+    # ---------- program certification for ticketing ----------
+
+    def certify_program(
+        self,
+        lock_id_or_path: str,
+        *,
+        must_be_whole_chars: list[str] | None = None,
+        must_be_whole_positions: list[int] | None = None,
+        allowed_substitution_chars: list[str] | None = None,
+        allowed_substitution_positions: list[int] | None = None,
+    ) -> dict[str, Any]:
+        """Turn one sealed lock into a portable, re-verifiable program proof."""
+
+        from .program import Commission, build_program_proof
+
+        lock = self.get_lock(lock_id_or_path)
+        commission = Commission(
+            must_be_whole_chars=frozenset(must_be_whole_chars or ()),
+            must_be_whole_positions=frozenset(must_be_whole_positions or ()),
+            allowed_substitution_chars=frozenset(allowed_substitution_chars or ()),
+            allowed_substitution_positions=frozenset(allowed_substitution_positions or ()),
+        )
+        return build_program_proof(lock, commission).to_dict()

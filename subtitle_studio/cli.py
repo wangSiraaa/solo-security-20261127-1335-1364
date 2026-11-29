@@ -165,6 +165,106 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _desk(args: argparse.Namespace):
+    from .screening import ScreeningDesk
+
+    store = getattr(args, "desk_store", None) or (getattr(args, "store", None) or ".subtitle_studio")
+    return ScreeningDesk(store_dir=f"{store}/screening")
+
+
+def cmd_certify(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    proof = studio.certify_program(
+        args.lock_id,
+        must_be_whole_chars=args.must_whole or None,
+        allowed_substitution_chars=args.allow_sub or None,
+    )
+    if args.output:
+        Path(args.output).write_text(
+            json.dumps(proof, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
+        )
+    if args.format == "json":
+        _print_json(proof)
+    else:
+        state = "playable" if proof["playable"] else "NOT playable"
+        print(f"program {proof['program_id']}: {state}")
+        for v in proof["violations"]:
+            print(f"  illegal: index {v['index']} {v['char']} -> {v['rendered']} ({v['reason']})")
+        if args.output:
+            print(f"wrote proof to {Path(args.output).resolve()}")
+    return 0 if proof["playable"] else 4
+
+
+def cmd_desk_venue(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    view = desk.register_venue(
+        args.venue_id,
+        slots=args.slot or None,
+        online=not args.offline,
+        on_duty=not args.off_duty,
+    )
+    _print_json(view)
+    return 0
+
+
+def cmd_desk_intake(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    proof = json.loads(Path(args.proof).read_text(encoding="utf-8"))
+    accepted = desk.accept_intake(proof)
+    _print_json(accepted)
+    return 0 if accepted["playable"] else 4
+
+
+def cmd_desk_issue(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    if args.contract == "offline_handoff":
+        ticket = desk.issue_offline_handoff(args.program_id, args.venue_id)
+    else:
+        if not args.slot:
+            raise ValueError("online_reserve requires --slot")
+        ticket = desk.issue_online_reserve(args.program_id, args.venue_id, args.slot)
+    _print_json(ticket)
+    return 0
+
+
+def cmd_desk_change_venue(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    _print_json(desk.change_venue(args.ticket_id, args.venue_id, args.slot))
+    return 0
+
+
+def cmd_desk_start(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    start = desk.start_ticket(
+        args.ticket_id,
+        venue_id=args.venue_id,
+        self_start=True if args.self_start else None,
+    )
+    _print_json(start)
+    return 0
+
+
+def cmd_desk_receipt(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    start = desk.start_credential(args.ticket_id)
+    if start is None:
+        _print_json({"ticket_id": args.ticket_id, "start": None, "state": desk.get_ticket(args.ticket_id)["state"]})
+        return 4
+    _print_json(start)
+    return 0
+
+
+def cmd_desk_status(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    _print_json(
+        {
+            "ticket": desk.get_ticket(args.ticket_id),
+            "entitlement": desk.entitlement_status(args.ticket_id),
+        }
+    )
+    return 0
+
+
 def cmd_selftest(args: argparse.Namespace) -> int:
     from .acceptance import run_acceptance
 
@@ -245,6 +345,52 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8765)
     p_serve.set_defaults(func=cmd_serve)
+
+    p_cert = add_parser("certify", help="certify a sealed lock as a portable program proof")
+    p_cert.add_argument("lock_id")
+    p_cert.add_argument("--must-whole", nargs="*", help="chars that must render whole")
+    p_cert.add_argument("--allow-sub", nargs="*", help="chars where substitution is permitted")
+    p_cert.add_argument("--output", help="write the proof JSON here")
+    p_cert.add_argument("--format", choices=["text", "json"], default="text")
+    p_cert.set_defaults(func=cmd_certify)
+
+    p_venue = add_parser("desk-venue", help="register a venue and its slots with the screening desk")
+    p_venue.add_argument("venue_id")
+    p_venue.add_argument("--slot", action="append", help="slot id (repeatable)")
+    p_venue.add_argument("--offline", action="store_true")
+    p_venue.add_argument("--off-duty", action="store_true")
+    p_venue.set_defaults(func=cmd_desk_venue)
+
+    p_intake = add_parser("desk-intake", help="accept a stranger program proof (playability is re-derived)")
+    p_intake.add_argument("proof")
+    p_intake.set_defaults(func=cmd_desk_intake)
+
+    p_issue = add_parser("desk-issue", help="sell an offline-handoff or online-reserve ticket")
+    p_issue.add_argument("program_id")
+    p_issue.add_argument("venue_id")
+    p_issue.add_argument("--contract", choices=["offline_handoff", "online_reserve"], required=True)
+    p_issue.add_argument("--slot", help="required for online_reserve")
+    p_issue.set_defaults(func=cmd_desk_issue)
+
+    p_chg = add_parser("desk-change-venue", help="move an online-reserve ticket to another venue before start")
+    p_chg.add_argument("ticket_id")
+    p_chg.add_argument("venue_id")
+    p_chg.add_argument("slot")
+    p_chg.set_defaults(func=cmd_desk_change_venue)
+
+    p_start = add_parser("desk-start", help="start a ticket at most once")
+    p_start.add_argument("ticket_id")
+    p_start.add_argument("--venue-id", default=None)
+    p_start.add_argument("--self-start", action="store_true", help="offline handoff self-start")
+    p_start.set_defaults(func=cmd_desk_start)
+
+    p_receipt = add_parser("desk-receipt", help="look up the start credential for a ticket")
+    p_receipt.add_argument("ticket_id")
+    p_receipt.set_defaults(func=cmd_desk_receipt)
+
+    p_dstatus = add_parser("desk-status", help="show a ticket and who occupies its entitlement")
+    p_dstatus.add_argument("ticket_id")
+    p_dstatus.set_defaults(func=cmd_desk_status)
 
     p_test = add_parser("selftest", aliases=["acceptance"], help="run the built-in acceptance narrative")
     p_test.add_argument("--quiet", action="store_true")

@@ -197,6 +197,59 @@ python3 -m subtitle_studio --store /tmp/sub import /tmp/fangyuan-classic.json
    - 别名包括 `min_font_size`、`max_font_size`、`max_line_width`、`width` 等；
    - 条件对象是纯数据。相同规范条件在一次 lock 中只评估一次。
 
+## 排片售票：一张票只办一次演示
+
+`FontStudio`（发行台）负责把一次真实锁定读回成 **节目证明**；`ScreeningDesk`
+（配给台）不画字，只持有馆方时隙、在线/值班资格和真实启播流水，并决定一场票
+能否开、在哪开。
+
+- **发行台出证明**：`studio.certify_program(lock_id, must_be_whole_chars=[...])`
+  把锁好的整页、修订、字号、成品完整字样和逐字整字/替代结论封成可重验的
+  `ProgramProof`。整字写死要求的字若被替代，证明 `playable=false`，配给台不得为它
+  出票。只有委托明确允许的位置才可替代。
+- **一场演示只办一次**：每个节目在配给台只有一个 `entitlement`。某馆占用后，另一
+  馆不能再拿到同一权益，直到原票退款释放。
+- **离线交付合同**（`offline_handoff`）：出票时把锁好的可播页交给指定离线端；该端
+  断联仍能 `self_start`；重试/重开进程/换新会话都读回**同一个** `start_id`，不会
+  多领一次启播件。旧票未退款前不能把同一权益再许给邻馆。
+- **开演前预留合同**（`online_reserve`）：权益留在发放台。开演前可把甲馆时隙换成
+  乙馆（`change_venue`），票随人移站；任何场馆断联时只能等（`VenueOffline`），
+  不能凭早先申请单自启；被取消的时隙无法开演。
+
+```python
+from subtitle_studio import FontStudio, ScreeningDesk
+
+studio = FontStudio(store_dir="/tmp/sub/studio")
+studio.import_path("packages/fangyuan.json")
+desk = ScreeningDesk(store_dir="/tmp/sub/desk")
+desk.register_venue("A", slots=["s1"])
+desk.register_venue("B", slots=["s1"])
+
+lock = studio.lock_layout("启明学校", package_id="fangyuan", line_width=16)
+proof = studio.certify_program(lock["lock_id"], must_be_whole_chars=list("启明学校"))
+desk.accept_intake(proof)                       # 陌生节目也在此重算 playable
+
+ticket = desk.issue_offline_handoff(proof["program_id"], "A")
+desk.set_venue_online("A", False)               # A 断联
+start = desk.start_ticket(ticket["ticket_id"], self_start=True)
+assert desk.start_ticket(ticket["ticket_id"], self_start=True)["start_id"] == start["start_id"]
+
+# 同一节目已被离线票占用；开演前预留合同需换一个节目：
+lock2 = studio.lock_layout("王", package_id="fangyuan", line_width=16)
+proof2 = studio.certify_program(lock2["lock_id"], must_be_whole_chars=["王"])
+desk.accept_intake(proof2)
+reserve = desk.issue_online_reserve(proof2["program_id"], "A", "s1")
+desk.cancel_slot("A", "s1")
+desk.change_venue(reserve["ticket_id"], "B", "s1")                   # 开演前换馆
+desk.start_ticket(reserve["ticket_id"])                              # 值班台现场承认
+
+print(desk.start_credential(ticket["ticket_id"]))    # 按票查回启播凭据
+print(desk.venue_report("B"))                        # 各馆可查询的真实结果
+```
+
+命令行对应入口：`certify`、`desk-venue`、`desk-intake`、`desk-issue`、
+`desk-change-venue`、`desk-start`、`desk-receipt`、`desk-status`；HTTP API 见下。
+
 ## 本地 JSON API（可选）
 
 ```bash
@@ -216,6 +269,23 @@ curl http://127.0.0.1:8765/api/locks/<lock_id>/canvas
 
 # 旧准入令牌是否仍对当前包修订有效；失效时返回 409
 curl http://127.0.0.1:8765/api/admissions/<admission_id>/verify
+
+# 排片：把锁定页封成节目证明，再登记/出票/开演/查回
+curl -X POST http://127.0.0.1:8765/api/layouts/certify \
+  -H 'Content-Type: application/json' \
+  -d '{"lock_id":"<lock_id>","must_be_whole_chars":["启","明","学","校"]}'
+
+curl -X POST http://127.0.0.1:8765/api/screening/venues \
+  -H 'Content-Type: application/json' -d '{"venue_id":"A","slots":["s1"]}'
+
+curl -X POST http://127.0.0.1:8765/api/screening/tickets \
+  -H 'Content-Type: application/json' \
+  -d '{"program_id":"<prog_id>","venue_id":"A","contract":"offline_handoff"}'
+
+curl -X POST http://127.0.0.1:8765/api/screening/tickets/<ticket_id>/start \
+  -H 'Content-Type: application/json' -d '{"self_start":true}'
+
+curl http://127.0.0.1:8765/api/screening/tickets/<ticket_id>/start
 ```
 
 ## 测试

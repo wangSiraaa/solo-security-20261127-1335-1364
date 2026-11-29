@@ -192,6 +192,86 @@ def run_acceptance(verbose: bool = True) -> dict[str, Any]:
         assert "梦" not in classic["promised_chars"]
         _step(checks, "live_preserves_actually_cheap_conditional_glyph", {})
 
+        # 7. One show, one demo: the offline-handoff contract self-starts while
+        # offline and never mints a second start; a neighbour cannot be given
+        # the same entitlement until the held ticket is refunded.
+        from .program import ProgramProof
+        from .errors import EntitlementConflict
+        from .screening import ScreeningDesk
+
+        desk = ScreeningDesk(store_dir=Path(tmp) / "desk")
+        desk.register_venue("A", slots=["s1"])
+        desk.register_venue("B", slots=["s1", "s2"])
+
+        legal_lock = studio.lock_layout("启明学校", package_id="fangyuan", line_width=16)
+        legal = studio.certify_program(
+            legal_lock["lock_id"], must_be_whole_chars=["启", "明", "学", "校"]
+        )
+        assert legal["playable"]
+        desk.accept_intake(legal)
+        offline = desk.issue_offline_handoff(legal["program_id"], "A")
+        desk.set_venue_online("A", False)
+        start1 = desk.start_ticket(offline["ticket_id"], self_start=True)
+        start2 = desk.start_ticket(offline["ticket_id"], self_start=True)
+        assert start1["start_id"] == start2["start_id"]
+        assert len(desk.list_starts()) == 1
+        blocked = False
+        try:
+            desk.issue_offline_handoff(legal["program_id"], "B")
+        except EntitlementConflict:
+            blocked = True
+        assert blocked
+        _step(
+            checks,
+            "offline_handoff_single_start_and_neighbour_blocked",
+            {"start_id": start1["start_id"], "venue": start1["venue_id"]},
+        )
+
+        # 8. Online-reserve: venue can be swapped before start; an offline
+        # venue must wait, and a cancelled slot cannot start.
+        legal2_lock = studio.lock_layout("王", package_id="fangyuan", line_width=16)
+        legal2 = studio.certify_program(legal2_lock["lock_id"], must_be_whole_chars=["王"])
+        desk.accept_intake(legal2)
+        reserve = desk.issue_online_reserve(legal2["program_id"], "A", "s1")
+        desk.cancel_slot("A", "s1")
+        moved = desk.change_venue(reserve["ticket_id"], "B", "s1")
+        assert (moved["venue_id"], moved["slot_id"]) == ("B", "s1")
+        online_start = desk.start_ticket(reserve["ticket_id"])
+        assert online_start["venue_id"] == "B"
+        assert desk.entitlement_status(reserve["ticket_id"])["occupant_venue_id"] == "B"
+        _step(
+            checks,
+            "online_reserve_reassigns_venue_and_reports_occupant",
+            {"start_id": online_start["start_id"], "occupant": "B"},
+        )
+
+        # 9. A required-whole glyph narrowed into a substitution, or a venue
+        # that merely squats its own slot, can never back a legal ticket.
+        from .errors import ProgramNotPlayable, SlotUnavailable
+
+        narrow = studio.lock_layout("永", package_id="fangyuan", line_width=15)
+        illegal = studio.certify_program(narrow["lock_id"], must_be_whole_chars=["永"])
+        assert not illegal["playable"]
+        rejected = False
+        try:
+            desk.accept_intake(illegal)
+            desk.issue_online_reserve(illegal["program_id"], "B", "s2")
+        except ProgramNotPlayable:
+            rejected = True
+        assert rejected
+        desk.venue_occupy_slot("B", "s2")
+        squat_rejected = False
+        try:
+            desk.issue_online_reserve(legal2["program_id"], "B", "s2")
+        except SlotUnavailable:
+            squat_rejected = True
+        assert squat_rejected
+        _step(
+            checks,
+            "forced_substitution_and_bare_slot_never_make_a_legal_ticket",
+            {"violations": illegal["violations"]},
+        )
+
     return {"ok": True, "checks": checks}
 
 
