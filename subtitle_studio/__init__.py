@@ -10,6 +10,14 @@ from .errors import (
     StudioError,
 )
 from .studio import FontStudio
+from .ratecard import INK_CELL_CARD, WORK_POINT_CARD, RateCard, rate_card_fingerprint
+from .sponsorship import (
+    CONTRACT_BEARER,
+    CONTRACT_METERED,
+    SCOPE_ANONYMOUS_SPONSOR,
+    SCOPE_PER_JOB_DISCLOSURE,
+    SponsorshipService,
+)
 
 # Descriptive aliases for integrators looking for an importer/compositor.
 FontImporter = FontStudio
@@ -22,6 +30,15 @@ __all__ = [
     "SubtitleCompositor",
     "LayoutProfile",
     "MachinePolicy",
+    "SponsorshipService",
+    "RateCard",
+    "WORK_POINT_CARD",
+    "INK_CELL_CARD",
+    "rate_card_fingerprint",
+    "CONTRACT_BEARER",
+    "CONTRACT_METERED",
+    "SCOPE_ANONYMOUS_SPONSOR",
+    "SCOPE_PER_JOB_DISCLOSURE",
     "StudioError",
     "PackageFormatError",
     "PackageQuotaError",

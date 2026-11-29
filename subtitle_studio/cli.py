@@ -165,13 +165,156 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------------ sponsorship desk
+
+def _desk(args: argparse.Namespace):
+    from .sponsorship import SponsorshipService
+    from .ratecard import WORK_POINT_CARD, INK_CELL_CARD
+
+    studio = _studio(args)
+    card = INK_CELL_CARD if getattr(args, "ink_card", False) else WORK_POINT_CARD
+    store = Path(args.store or ".subtitle_studio")
+    return SponsorshipService(studio, rate_card=card, store_path=store / "sponsorship.json")
+
+
+def cmd_account_open(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    scopes = []
+    if args.anonymous:
+        scopes.append("anonymous_sponsor")
+    if args.disclosure:
+        scopes.append("per_job_disclosure")
+    result = desk.open_account(
+        args.account_id, args.title, scopes=scopes, opening_balance=args.balance
+    )
+    _print_json(result)
+    return 0
+
+
+def cmd_deposit(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    result = desk.deposit(args.account_id, args.amount, request_id=args.request_id)
+    _print_json(result)
+    return 0
+
+
+def cmd_order_open(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    result = desk.open_public_order(
+        args.order_id,
+        package_id=args.package_id,
+        line_width=args.line_width,
+        font_size=args.font_size,
+        public_price=args.public_price,
+        work_budget=args.work_budget,
+        cell_budget=args.cell_budget,
+    )
+    _print_json(result)
+    return 0
+
+
+def cmd_pack_buy(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    result = desk.buy_bearer_pack(
+        buyer_id=args.buyer, face_units=args.face, request_id=args.request_id
+    )
+    _print_json(result)
+    return 0
+
+
+def cmd_voucher_view(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    result = desk.sponsor_voucher_view(args.voucher_id, viewer_id=args.viewer)
+    _print_json(result)
+    return 0
+
+
+def cmd_voucher_transfer(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    result = desk.transfer_voucher(
+        voucher_id=args.voucher_id, from_id=args.from_account, to_id=args.to_account
+    )
+    _print_json(result)
+    return 0
+
+
+def cmd_voucher_redeem(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    result = desk.redeem_voucher(
+        voucher_id=args.voucher_id,
+        order_id=args.order_id,
+        manuscript_text=args.text,
+        bearer_id=args.bearer,
+        request_id=args.request_id,
+    )
+    _print_json(result)
+    return 0
+
+
+def cmd_voucher_refund(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    result = desk.refund_voucher_remainder(
+        voucher_id=args.voucher_id, bearer_id=args.bearer, request_id=args.request_id
+    )
+    _print_json(result)
+    return 0
+
+
+def cmd_metered_submit(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    result = desk.submit_metered(
+        payer_id=args.payer,
+        order_id=args.order_id,
+        manuscript_text=args.text,
+        request_id=args.request_id,
+        estimated_units=args.estimate,
+    )
+    _print_json(result)
+    return 0
+
+
+def cmd_bill_view(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    result = desk.get_bill(args.bill_id, viewer_id=args.viewer)
+    _print_json(result)
+    return 0
+
+
+def cmd_bill_reconcile(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    result = desk.reconcile_bill(args.bill_id, viewer_id=args.viewer)
+    _print_json(result)
+    return 0
+
+
+def cmd_seat(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    result = desk.set_render_seat(args.state == "open")
+    _print_json(result)
+    return 0
+
+
+def cmd_sponsor_records(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    result = desk.sponsor_visible_records(args.account_id)
+    _print_json(result)
+    return 0
+
+
 def cmd_selftest(args: argparse.Namespace) -> int:
     from .acceptance import run_acceptance
 
     result = run_acceptance(verbose=not args.quiet)
+    payload = {"compositor": result}
+    try:
+        from .sponsor_acceptance import run_sponsorship_acceptance
+
+        payload["sponsorship"] = run_sponsorship_acceptance(verbose=not args.quiet)
+    except ImportError:  # pragma: no cover - sponsorship module is always present
+        pass
     if args.format == "json":
-        _print_json(result)
-    return 0 if result["ok"] else 1
+        _print_json(payload)
+    return 0 if result["ok"] and payload.get("sponsorship", {"ok": True})["ok"] else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -245,6 +388,89 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8765)
     p_serve.set_defaults(func=cmd_serve)
+
+    # -------------------------------- sponsorship / voucher desk ----------
+    p_acct = add_parser("account-open", help="open a sponsor/settlement account")
+    p_acct.add_argument("account_id")
+    p_acct.add_argument("title")
+    p_acct.add_argument("--balance", type=int, default=0)
+    p_acct.add_argument("--anonymous", action="store_true", help="grant anonymous_sponsor scope")
+    p_acct.add_argument("--disclosure", action="store_true", help="grant per_job_disclosure scope")
+    p_acct.set_defaults(func=cmd_account_open)
+
+    p_dep = add_parser("deposit", help="top up an account balance (idempotent per request id)")
+    p_dep.add_argument("account_id")
+    p_dep.add_argument("amount", type=int)
+    p_dep.add_argument("--request-id", required=True)
+    p_dep.set_defaults(func=cmd_deposit)
+
+    p_order = add_parser("order-open", help="open a public order with a fixed public price")
+    p_order.add_argument("order_id")
+    p_order.add_argument("--package", dest="package_id", default="trial-ink")
+    p_order.add_argument("--line-width", type=int, default=16)
+    p_order.add_argument("--font-size", type=int, default=5)
+    p_order.add_argument("--public-price", type=int, required=True)
+    p_order.add_argument("--work-budget", type=int, default=None)
+    p_order.add_argument("--cell-budget", type=int, default=None)
+    p_order.set_defaults(func=cmd_order_open)
+
+    p_buy = add_parser("pack-buy", help="buy a transferable fixed-face bearer pack")
+    p_buy.add_argument("--buyer", required=True)
+    p_buy.add_argument("--face", type=int, required=True)
+    p_buy.add_argument("--request-id", required=True)
+    p_buy.set_defaults(func=cmd_pack_buy)
+
+    p_vview = add_parser("voucher-view", help="read a sponsor-visible voucher record")
+    p_vview.add_argument("voucher_id")
+    p_vview.add_argument("--viewer", required=True)
+    p_vview.set_defaults(func=cmd_voucher_view)
+
+    p_xfer = add_parser("voucher-transfer", help="hand a bearer voucher to another account")
+    p_xfer.add_argument("voucher_id")
+    p_xfer.add_argument("--from", dest="from_account", required=True)
+    p_xfer.add_argument("--to", dest="to_account", required=True)
+    p_xfer.set_defaults(func=cmd_voucher_transfer)
+
+    p_redeem = add_parser("voucher-redeem", help="settle one order against a bearer voucher")
+    p_redeem.add_argument("voucher_id")
+    p_redeem.add_argument("--order", dest="order_id", required=True)
+    p_redeem.add_argument("--text", required=True, help="private manuscript text (never on ticket)")
+    p_redeem.add_argument("--bearer", required=True)
+    p_redeem.add_argument("--request-id", required=True)
+    p_redeem.set_defaults(func=cmd_voucher_redeem)
+
+    p_refund = add_parser("voucher-refund", help="refund only the anonymous remaining balance")
+    p_refund.add_argument("voucher_id")
+    p_refund.add_argument("--bearer", required=True)
+    p_refund.add_argument("--request-id", required=True)
+    p_refund.set_defaults(func=cmd_voucher_refund)
+
+    p_meter = add_parser("metered-submit", help="submit one exact metered settlement")
+    p_meter.add_argument("--payer", required=True)
+    p_meter.add_argument("--order", dest="order_id", required=True)
+    p_meter.add_argument("--text", required=True)
+    p_meter.add_argument("--request-id", required=True)
+    p_meter.add_argument("--estimate", type=int, default=None)
+    p_meter.add_argument("--ink-card", action="store_true", help="price under the ink-cell card")
+    p_meter.set_defaults(func=cmd_metered_submit)
+
+    p_bill = add_parser("bill-view", help="read a named payer's metered bill")
+    p_bill.add_argument("bill_id")
+    p_bill.add_argument("--viewer", required=True)
+    p_bill.set_defaults(func=cmd_bill_view)
+
+    p_recon = add_parser("bill-reconcile", help="recompute a bill from stored meters and branches")
+    p_recon.add_argument("bill_id")
+    p_recon.add_argument("--viewer", required=True)
+    p_recon.set_defaults(func=cmd_bill_reconcile)
+
+    p_seat = add_parser("render-seat", help="open or close the internal render seat")
+    p_seat.add_argument("state", choices=["open", "closed"])
+    p_seat.set_defaults(func=cmd_seat)
+
+    p_recs = add_parser("sponsor-records", help="everything one sponsor is allowed to read")
+    p_recs.add_argument("account_id")
+    p_recs.set_defaults(func=cmd_sponsor_records)
 
     p_test = add_parser("selftest", aliases=["acceptance"], help="run the built-in acceptance narrative")
     p_test.add_argument("--quiet", action="store_true")

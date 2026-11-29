@@ -197,6 +197,68 @@ python3 -m subtitle_studio --store /tmp/sub import /tmp/fangyuan-classic.json
    - 别名包括 `min_font_size`、`max_font_size`、`max_line_width`、`width` 等；
    - 条件对象是纯数据。相同规范条件在一次 lock 中只评估一次。
 
+## 机时赞助与扣券（两种合同，选定一份办到底）
+
+排字室的每次试画都真实占用耗材：连最终被丢弃的失败试画、以及随后获准替代字的
+绘制，都按引擎整数计量收费。赞助台在 `subtitle_studio.sponsorship` 中提供两份
+互斥的合同，购券时由客户签定票面公开度、可转让性与是否允许逐稿披露。
+
+计量办法写成可读的“小字包”费率卡（`ratecard.py`），默认
+`smallprint-work-v1`：`单位 = Σ work_used`（每次声明派发 1、每画一格再 1），
+失败试画与替代字绘制一并计入；另有按格计费的 `smallprint-ink-v1`。同一锁版换
+费率卡或换字模包即可复算出不同账单。验收用的 `trial-ink` 字包里，等尺寸的
+`廉`/`贵` 两稿在默认卡下分别折算 **3** 与 **7** 单位。
+
+### 合同 A：可转赠定额包（`bearer_package`，不记稿）
+
+赞助人先按整包面值付清，得到一张可转赠的不记名券。兑付公开订单时**始终按该订单
+的公开价扣券**，与私下排了哪份稿、真实耗了多少无关；赞助人能读到的余额、找零、
+错误与票号关系，对同一公开订单下的不同私稿完全一致，未兑付余额只按匿名余额退、
+绝不按稿退款。
+
+### 合同 B：私下实名精确清算（`metered_settlement`，逐稿披露）
+
+仅持 `per_job_disclosure` 权限的承办者可开。每稿用同一台引擎真实锁版，按实测单位
+精确收费——预估只用于事前资金预检，**错误预估不会多收**；付款人可核对这单实际触发
+的分支与每次试画计量，账单不可转让，匿名赞助第三方无权读取。
+
+两合同都遵守：同一 `request_id` 重送只返回原单据、资金不再移动；关席期间拒绝一切
+新锁版且不产生任何可被赞助人读到的新记录。
+
+```python
+from subtitle_studio import (
+    FontStudio, SponsorshipService, WORK_POINT_CARD,
+    SCOPE_ANONYMOUS_SPONSOR, SCOPE_PER_JOB_DISCLOSURE,
+)
+from subtitle_studio.sponsor_acceptance import trial_ink_package
+
+studio = FontStudio(store_dir="/tmp/sponsor")
+studio.import_dict(trial_ink_package())
+desk = SponsorshipService(studio, rate_card=WORK_POINT_CARD,
+                          store_path="/tmp/sponsor/sponsorship.json")
+
+desk.open_account("jia", "甲", scopes=[SCOPE_ANONYMOUS_SPONSOR], opening_balance=7)
+desk.open_account("yi", "乙", scopes=[SCOPE_PER_JOB_DISCLOSURE], opening_balance=3)
+desk.open_public_order("order-O", package_id="trial-ink", line_width=16, public_price=7)
+
+# 合同 A：甲的 7 单位整包券，私稿“廉”实测 3，但票面只见公开价 7。
+pack = desk.buy_bearer_pack(buyer_id="jia", face_units=7, request_id="pay-1")
+ticket = desk.redeem_voucher(voucher_id=pack["voucher_id"], order_id="order-O",
+                             manuscript_text="廉", bearer_id="jia", request_id="red-1")
+assert ticket["charged_units"] == 7 and "measured" not in ticket
+
+# 合同 B：乙持逐稿披露，按真实 3 单位付费；预估填 2 也不会多收。
+bill = desk.submit_metered(payer_id="yi", order_id="order-O", manuscript_text="廉",
+                           request_id="m-1", estimated_units=2)
+assert bill["charged_units"] == 3 and bill["overcharged"] is False
+desk.reconcile_bill(bill["bill_id"], viewer_id="yi")  # 核对分支与逐次试画
+```
+
+完整叙事见 `python -m subtitle_studio.sponsor_acceptance`（14 项检查，覆盖两种合同、
+不可区分性、失败试画计费、幂等、资金三池守恒、关席冻结与字包/费率卡复算）。CLI 与
+HTTP API 提供 `pack-buy / voucher-redeem / metered-submit / bill-reconcile /
+render-seat` 等命令与 `/api/sponsorship/...` 端点。
+
 ## 本地 JSON API（可选）
 
 ```bash
