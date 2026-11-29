@@ -171,6 +171,71 @@ def main() -> None:
     p2 = QueryEndpoint(mixed_state).person("p2", "2026-11-27")
     print("After exact A locker arrives, p2 =>", p2["locker_number"])
 
+    print_header("7. Temporary dispatch for the pinned old catalog (by physical asset)")
+    from duty_tape.desk import DispatchRejected, OpeningDesk
+    from duty_tape.dispatch import DispatchError, issue_dispatch
+
+    dispatch_dir = EXAMPLES / "dispatch"
+    old_lockers = (dispatch_dir / "old_lockers.csv").read_text(encoding="utf-8")
+    new_lockers = (dispatch_dir / "new_lockers.csv").read_text(encoding="utf-8")
+    dispatch_duty = (dispatch_dir / "duty.csv").read_text(encoding="utf-8")
+
+    def mint(nonce: str, new_body: str, assets):
+        return issue_dispatch(
+            SEALER,
+            duty_body=dispatch_duty,
+            old_lockers_body=old_lockers,
+            new_lockers_body=new_body,
+            date="2026-11-27",
+            shift="day",
+            asset_ids=assets,
+            nonce=nonce,
+            issued_at=NOW,
+        )
+
+    cred = mint("demo-u7", new_lockers, ["U7"])
+    desk = OpeningDesk(demo_root / "desk", sealer=SEALER, clock=lambda: NOW)
+    ticket = desk.request_open(
+        cred,
+        asset_id="U7",
+        observed_asset_id="U7",
+        paper_key="L1",
+        mode="offline_paper",
+        holder="registrar-A",
+        catalog_lockers_body=old_lockers,
+    )
+    print("Dispatched physical entity:", cred["entities"][0]["asset_id"],
+          "@", cred["entities"][0]["expected_location"])
+    print("Ticket state before field receipt:", ticket["state"])
+
+    # A U7 receipt may not be booked as U9.
+    try:
+        desk.deliver_receipt(ticket["ticket_id"], opened_asset_id="U9")
+    except DispatchRejected as e:
+        print("U7 receipt booked as U9?", "refused:", e.reasons[0][:60], "...")
+
+    opened = desk.deliver_receipt(ticket["ticket_id"], opened_asset_id="U7")
+    print("Ticket state after real U7 receipt:", opened["state"])
+
+    # A second claimant cannot take the same one-shot capability.
+    try:
+        desk.request_open(
+            cred, asset_id="U7", observed_asset_id="U7", paper_key="L1",
+            holder="registrar-B", catalog_lockers_body=old_lockers,
+        )
+    except DispatchRejected as e:
+        print("Second claimant:", e.reasons[0][:60], "...")
+
+    # Only swap the new generation: paper L1 now points at a different body.
+    swapped_new = (
+        "locker_id,locker_number,asset_id,location\n"
+        "L1,A-101,U9,repair-bay-A\nL2,B-207,U10,north-wall\nL3,B-208,U12,south-wall\n"
+    )
+    try:
+        mint("demo-bad", swapped_new, ["U7"])
+    except DispatchError:
+        print("U7 dispatch after the new generation swaps its body: refused (not the same cabinet)")
+
     print("\nAll demo assertions/queries completed. Run `python3 -m unittest discover -s tests -v`.")
 
 

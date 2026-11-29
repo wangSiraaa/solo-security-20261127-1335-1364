@@ -13,6 +13,8 @@ from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifa
 from .query import QueryEndpoint, QueryError
 from .receiver import RecoveryError, RecoveryTerminal
 from .sealer import ReceiptError, TestSealer, new_revocation
+from .desk import DeskError, DispatchRejected, OpeningDesk
+from .dispatch import DispatchError, issue_dispatch, new_nonce, verify_dispatch
 
 
 def _print_json(obj: Any) -> None:
@@ -232,6 +234,113 @@ def cmd_revoke(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_dispatch_issue(args: argparse.Namespace) -> int:
+    sealer = _sealer(args)
+    payload = issue_dispatch(
+        sealer,
+        duty_body=Path(args.duty).read_text(encoding="utf-8"),
+        old_lockers_body=Path(args.old_lockers).read_text(encoding="utf-8"),
+        new_lockers_body=Path(args.new_lockers).read_text(encoding="utf-8"),
+        date=args.date,
+        shift=args.shift,
+        asset_ids=args.asset,
+        inspected=args.inspect,
+        modes=args.mode or ("offline_paper",),
+        nonce=args.nonce or new_nonce(),
+        issued_at=args.now or "2026-01-01T00:00:00+00:00",
+        controller_id=args.controller_id or "",
+    )
+    Path(args.out).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _print_json({"wrote": args.out, "credential": payload})
+    return 0
+
+
+def _load_credential(path: str) -> Dict[str, Any]:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _desk(args: argparse.Namespace) -> OpeningDesk:
+    return OpeningDesk(args.desk_root, sealer=_sealer(args))
+
+
+def cmd_dispatch_open(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    try:
+        ticket = desk.request_open(
+            _load_credential(args.credential),
+            asset_id=args.asset,
+            observed_asset_id=args.observed_asset,
+            paper_key=args.paper_key,
+            mode=args.mode,
+            holder=args.holder,
+            control_ok=not args.control_blocked,
+            control_address=args.control_address or "",
+            catalog_lockers_body=Path(args.catalog_lockers).read_text(encoding="utf-8"),
+        )
+    except DispatchRejected as e:
+        _print_json({"rejected": e.reasons})
+        return 2
+    _print_json(ticket)
+    return 0
+
+
+def cmd_dispatch_receipt(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    try:
+        ticket = desk.deliver_receipt(
+            args.ticket,
+            opened_asset_id=args.asset,
+            controller_id=args.controller_id or "",
+        )
+    except DispatchRejected as e:
+        _print_json({"rejected": e.reasons})
+        return 2
+    _print_json(ticket)
+    return 0
+
+
+def cmd_dispatch_success(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    try:
+        ticket = desk.register_success(
+            args.ticket,
+            control_ok=not args.control_blocked,
+            asset_id=args.asset,
+        )
+    except DispatchRejected as e:
+        _print_json({"rejected": e.reasons})
+        return 2
+    _print_json(ticket)
+    return 0
+
+
+def cmd_dispatch_recover(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    try:
+        result = desk.recover_pending(
+            args.ticket,
+            replacement_asset_id=args.replacement_asset,
+            replacement_nonce=args.replacement_nonce,
+            note=args.note or "",
+        )
+    except DispatchRejected as e:
+        _print_json({"rejected": e.reasons})
+        return 2
+    _print_json(result)
+    return 0
+
+
+def cmd_dispatch_status(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    _print_json(
+        {
+            "tickets": desk.tickets(),
+            "ledger": desk.verify_ledger(),
+        }
+    )
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     endpoint = QueryEndpoint(
         args.root,
@@ -385,6 +494,68 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--port", type=int, default=8765)
     sp.set_defaults(func=cmd_serve)
 
+    # ---- temporary dispatch credentials and the branch opening desk --------
+    d = sub.add_parser(
+        "dispatch",
+        help="issue/carry one-shot asset-bound opening credentials",
+    )
+    d.add_argument("--desk-root", default="./duty-desk", help="opening-desk state dir")
+    dsub = d.add_subparsers(dest="dispatch_cmd", required=True)
+
+    di = dsub.add_parser("issue", help="cross-check both generations and sign a credential")
+    di.add_argument("--duty", required=True)
+    di.add_argument("--old-lockers", required=True)
+    di.add_argument("--new-lockers", required=True)
+    di.add_argument("--date", required=True)
+    di.add_argument("--shift", required=True)
+    di.add_argument("--asset", action="append", help="physical asset id to authorise")
+    di.add_argument("--inspect", action="append", help="limit to inspected paper keys/assets")
+    di.add_argument("--mode", action="append", choices=("offline_paper", "online_handoff"))
+    di.add_argument("--controller-id")
+    di.add_argument("--nonce")
+    di.add_argument("--now")
+    di.add_argument("--out", required=True)
+    di.set_defaults(func=cmd_dispatch_issue)
+
+    do = dsub.add_parser("open", help="consume a credential and issue a real ticket")
+    do.add_argument("--desk-root", default=argparse.SUPPRESS)
+    do.add_argument("--credential", required=True)
+    do.add_argument("--asset", required=True)
+    do.add_argument("--observed-asset", help="physical id actually read at the cabinet")
+    do.add_argument("--paper-key", help="paper locker id/number on the credential")
+    do.add_argument("--catalog-lockers", required=True, help="desk's mounted old catalog CSV")
+    do.add_argument("--mode", default="offline_paper")
+    do.add_argument("--holder", default="")
+    do.add_argument("--control-address", default="")
+    do.add_argument("--control-blocked", action="store_true")
+    do.set_defaults(func=cmd_dispatch_open)
+
+    dr = dsub.add_parser("receipt", help="record a (possibly late) field opening receipt")
+    dr.add_argument("--desk-root", default=argparse.SUPPRESS)
+    dr.add_argument("--ticket", required=True)
+    dr.add_argument("--asset", required=True)
+    dr.add_argument("--controller-id", default="")
+    dr.set_defaults(func=cmd_dispatch_receipt)
+
+    ds = dsub.add_parser("success", help="register an online opening success")
+    ds.add_argument("--desk-root", default=argparse.SUPPRESS)
+    ds.add_argument("--ticket", required=True)
+    ds.add_argument("--asset")
+    ds.add_argument("--control-blocked", action="store_true")
+    ds.set_defaults(func=cmd_dispatch_success)
+
+    dp = dsub.add_parser("recover", help="close a stale pending ticket")
+    dp.add_argument("--desk-root", default=argparse.SUPPRESS)
+    dp.add_argument("--ticket", required=True)
+    dp.add_argument("--replacement-asset")
+    dp.add_argument("--replacement-nonce")
+    dp.add_argument("--note")
+    dp.set_defaults(func=cmd_dispatch_recover)
+
+    dst = dsub.add_parser("status", help="show tickets and verify the desk ledger")
+    dst.add_argument("--desk-root", default=argparse.SUPPRESS)
+    dst.set_defaults(func=cmd_dispatch_status)
+
     return p
 
 
@@ -393,7 +564,8 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError,
+            DeskError, DispatchError) as e:
         _print_json({"error": str(e)})
         return 1
 

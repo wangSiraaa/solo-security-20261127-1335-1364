@@ -1,0 +1,4 @@
+locker_id,locker_number,asset_id,location
+L1,A-101,U7,repair-bay-A
+L2,B-207,U9,north-wall
+L3,B-208,U12,south-wall
