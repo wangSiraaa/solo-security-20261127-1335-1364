@@ -262,3 +262,74 @@ python3 scripts/build_package.py
 这里的 HMAC、设备密钥和“自检”都是本地模拟，用来把状态机和审计记录做完整；
 它不是真实安全启动、TPM 或硬件 A/B 实现。真实系统还需要硬件信任根、
 签名链、防回滚计数器和经过认证的自检结果。
+
+## 应急窗口：故障凭件、脱名调度与原件对位
+
+应急窗口与终端更新控制器共用同一份持久状态（`emergency` 段），把三种角色严格分开：
+
+- **维护台**从真实开机回执与后台现场办券收集各服务可用性（`em-availability`），
+  为已证实中断的服务或明确失败的订单签发**成因可查的应急凭件**（含回执号 / 现场单号 / 失败单号）；
+- **资格岗**是唯一能看姓名、特殊保障、旧凭件和优先级原因的角色。它核验原件，
+  只向调度签发**脱名、可独立验真的排序凭件**（只有 `precedence` 与 `ticket_rank`，
+  不含姓名、不含原因），并处理逐人申诉；
+- **调度台**只看到不透明 token 和排序条件，管理代办人员、名额与申请人原委托，
+  消费凭件做实际预约、单笔转交或挂起，并让代办人在临时终端实际完成受理。
+  它**拿不到保密名单**，也**不会同时被告知预约身份**。
+
+同一观测设备既识别前厅连续停机（`em-observe --kind outage`），也记录到场者真实重试
+（`em-observe --kind retry`）。故障窗内当事人只能查到自己的受理号（`em-subject`），
+特殊保障预约不出现在公开顺位表（`em-public`）上。资格岗原本就能查各人的有效旧凭件。
+
+### 唯一的修正/重办制度：原件对位制
+
+`CORRECTION_INSTITUTION = "original-appointment-reconciliation"`（原件对位制）。
+当派位出错时，对原顺位的真实承诺**只在当事人愿意带原预约到资格岗时**才被接回：
+资格岗从受控归责账重新导出承诺的顺位并签发新的脱名 token；原件未到则**拒绝指名、暂留待证**。
+本实现不提供“调度也拿到名单”的并行制度——调度从没有身份，因此不可能既被告知名单又称看不见预约身份。
+
+带真实签发关系的独立受控归责账（`em-accountability`）由资格岗持有，逐人申诉在复核室处理。
+证据分区：复核室可用姓名、特殊保障、旧凭件号、原因、申诉陈述；临时点**绝不能**看到这些，
+只能看到受理号、脱名凭件号、排序、服务与资料类（`em-evidence --room temporary`）。
+
+### 关键命令
+
+```bash
+export MUSEUM_STATE_DIR=/tmp/museum-em
+python3 -m museum_update init --force
+
+# 维护台：可用性 + 自动签发凭件
+python3 -m museum_update em-field-ticket FT-1 --service backoffice:issue --result fail
+python3 -m museum_update em-availability --mint
+
+# 资格岗：登记、脱名凭件、公开顺位、当事人视图
+python3 -m museum_update em-register --appointment-id AP-YI --name 乙 --ticket-rank 2 \
+  --precedence 0 --precedence-reason "独立先行代办资格" --token tok-yi
+python3 -m museum_update em-proof tok-yi          # 只含顺序，不含原因
+python3 -m museum_update em-public                # 无姓名、无特殊保障
+python3 -m museum_update em-subject tok-yi        # 故障窗只见自己的受理号
+
+# 调度台：代办点、待办、预约/转交/挂起、临时点实办
+python3 -m museum_update em-delegate D1 --capacity 2 --accept fault-archive \
+  --scope fault-archive
+python3 -m museum_update em-queue
+python3 -m museum_update em-appoint --voucher-id EV-0001 --proof-id PR-0001 --delegate-id D1
+python3 -m museum_update em-transfer tok-unk --delegate-id TGT-NO   # 受托范围不符则拒绝
+python3 -m museum_update em-complete --delegate-id D1 --token tok-yi --service "read-archive-card CARD-9"
+
+# 观测与派单资格：整机停机 + 无受理证才可派代办点
+python3 -m museum_update em-observe --service frontdesk:M2 --kind outage --consecutive-failures 3
+python3 -m museum_update em-observe-failure tok-unk --kind whole_machine_down --no-acceptance-cert
+python3 -m museum_update em-eligibility tok-unk
+
+# 误发复核 / 原件对位 / 受控归责 / 重开查询
+python3 -m museum_update em-misassign --token tok-jia --impostor-token tok-imp --delegate-id D2
+python3 -m museum_update em-review --about-token tok-jia --requester-token tok-bing
+python3 -m museum_update em-reconcile tok-ord --original-appointment-id AP-ORD [--brought-original]
+python3 -m museum_update em-accountability --token tok-jia
+python3 -m museum_update em-lookup --order-id AP-YI
+python3 -m museum_update em-report --public       # 公开安全视图
+python3 -m museum_update em-report                # 授权审计视图
+```
+
+完整实际输出见 [`records/emergency-dispatch.md`](records/emergency-dispatch.md)，
+由 `python3 scripts/emergency_demo.py` 实跑生成。

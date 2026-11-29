@@ -204,3 +204,116 @@ def format_all_markdown(state: Dict[str, Any]) -> str:
     parts.append(format_shift_records(state))
     parts.append("```")
     return "\n".join(parts)
+
+
+# --------------------------------------------------------------------------- #
+# Emergency dispatch reports
+# --------------------------------------------------------------------------- #
+def _e(state: Dict[str, Any]) -> Dict[str, Any]:
+    return state.get("emergency", {})
+
+
+def format_emergency_overview(state: Dict[str, Any]) -> str:
+    """Public, dispatch-safe overview: no names, no special protection."""
+    em = _e(state)
+    lines = ["应急窗口 · 公开顺位与可用性（不含保密名单）", ""]
+    availability = em.get("services", {})
+    if not availability:
+        lines.append("- 尚无维护台可用性收集；请运行 emergency-availability。")
+    for service, info in sorted(availability.items()):
+        if info.get("available") is True:
+            status = "可用"
+        elif info.get("available") is False:
+            status = "中断（有成因凭件）" if info.get("cause") else "中断"
+        else:
+            status = "未知"
+        lines.append(f"- {service}: {status}")
+    lines.append("")
+    lines.append("公开顺位表（特殊保障预约不在此表）:")
+    table = em.get("public_rank_table")
+    if table is None:
+        # Derive without importing to keep the report layer read-only.
+        table = []
+        for rec in em.get("eligibility", {}).get("records", {}).values():
+            if rec.get("special_protection"):
+                continue
+            table.append(
+                {
+                    "public_number": rec.get("public_number"),
+                    "ticket_rank": rec.get("ticket_rank"),
+                    "precedence": rec.get("precedence"),
+                    "service": rec.get("service"),
+                }
+            )
+        table.sort(key=lambda r: (r.get("precedence", 0), r.get("ticket_rank", 0)))
+    for row in table:
+        lines.append(
+            f"  - {row['public_number']} 顺位={row['ticket_rank']} "
+            f"优先级={row['precedence']}"
+        )
+    return "\n".join(lines)
+
+
+def format_emergency_dispatch(state: Dict[str, Any]) -> str:
+    """Authorised audit view: includes names, ledger and responsibility scope."""
+    em = _e(state)
+    lines = ["# 应急调度与受控归责记录", ""]
+    lines.append(f"- 修正/重办制度: `{emergency_institution()}`")
+    lines.append("")
+
+    lines.append("## 资格岗：受理与旧凭件（仅授权复核可见）")
+    records = em.get("eligibility", {}).get("records", {})
+    if not records:
+        lines.append("- 无")
+    for token, rec in records.items():
+        prot = "（特殊保障，不列公开顺位）" if rec.get("special_protection") else ""
+        lines.append(
+            f"- token={token} 受理号={rec.get('public_number')} 姓名={rec.get('name')} "
+            f"顺位={rec.get('ticket_rank')} 优先级={rec.get('precedence')} "
+            f"状态={rec.get('status')} 旧凭件={rec.get('old_vouchers')} {prot}"
+        )
+    lines.append("")
+
+    lines.append("## 调度台：代办名额与派位（不含身份）")
+    delegates = em.get("dispatch", {}).get("delegates", {})
+    for did, d in delegates.items():
+        lines.append(
+            f"- 代办点 {did}: 容量={d.get('capacity')} 已用={d.get('used')} "
+            f"接收={d.get('accepts')} 受托范围={d.get('scope')}"
+        )
+    entries = em.get("dispatch", {}).get("entries", {})
+    for token, entry in entries.items():
+        lines.append(
+            f"  - token={token} 状态={entry.get('status')} 代办点={entry.get('delegate_id')} "
+            f"排序={entry.get('ordering')} 资料类={entry.get('material_class')}"
+        )
+    lines.append("")
+
+    lines.append("## 受控归责记录（带签发关系的签名账）")
+    ledger = em.get("ledger", [])
+    if not ledger:
+        lines.append("- 无")
+    for item in ledger:
+        lines.append(
+            f"- {item['ledger_id']} 班{item['shift']} [{item['event']}] "
+            f"token={item.get('subject_token')} 责任范围={item.get('institution')}"
+        )
+    lines.append("")
+
+    lines.append("## 临时点实际受理（重开后按老单可查）")
+    accs = em.get("temporary_acceptances", [])
+    if not accs:
+        lines.append("- 无")
+    for acc in accs:
+        rec = records.get(acc["token"], {})
+        lines.append(
+            f"- {acc['acceptance_id']} 代办点={acc['delegate_id']} "
+            f"受理号={rec.get('public_number')} 持单人={rec.get('name')} 服务={acc['service']}"
+        )
+    return "\n".join(lines)
+
+
+def emergency_institution() -> str:
+    from .emergency import CORRECTION_INSTITUTION
+
+    return CORRECTION_INSTITUTION
