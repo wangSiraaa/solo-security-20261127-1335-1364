@@ -66,7 +66,10 @@ python3 demo.py
 - 另一批次同名记录/篡改记录不能作为本批依赖；
 - 柜号目录锁旧代时，已验证新值班表保持阻塞；
 - 完整且可切换的普通卷能挂上并返回缩写与新柜号；
-- 复制事件和导出的副本在撤销后仍存在，撤销只对本终端后续读取产生效力。
+- 复制事件和导出的副本在撤销后仍存在，撤销只对本终端后续读取产生效力；
+- 两室共用接带机时，只有完整正文行占格、重投幂等、断点续收、保留到期与不可退保留跨重启生效；
+- 暂存盘满时可退保留按重投位置被回收，不可退保留不被动；承诺预算拒绝超额保障；
+- 仅撤去某室回执时该室查询退回旧代、占用格保留，恢复回执后重新挂载。
 
 ## CLI 速览
 
@@ -129,3 +132,33 @@ OLD_DIGEST=$(./duty-tape --root /tmp/duty-old status |
 ```
 
 撤销令是后续效力控制和追加审计事件，不是历史橡皮擦：已复制到其他值班台的文件不会被本程序删除，`table_copied/external_copy_noticed` 事件也仍在哈希链账本中。
+
+## 共用接带机与可兑现暂存服务
+
+原恢复程序本来就把**未终验**的分段放在可随手删除的 `tmp/`，把**封条核验通过**的制品原子投入 `current/`。两间虚构值班室甲、乙共用一台接带机、一块很小的暂存盘时，缺的是两室之间的资源合同；`duty_tape/staging.py` 与 `duty_tape/rooms.py` 提供这一层：
+
+- 记账按 `(租户, 工单, 原卷制品)` 三元组；**只有真正到达的完整正文行各占一格**，发行头、回执和重投通知走独立的 `control/` 小控制区，不占数据格。
+- 同一行重投是幂等的，不会多扣一格；断点重开后仍按 `next_resume_index` 续收。
+- 保留分两类：`non-returnable` 在签的期限之前关机重开仍然有效，且永不被别室挤占；`returnable` 可被有保障单的急件室回收，并在 `control/resubmit.jsonl` 明确写出**从第几行、哪个下发索引重投**。
+- 承诺预算 = 各室的保障格 + 已签不可退的行；只有在总承诺不超过盘面时才接受新的保障单，否则明确拒绝（例如 2 格盘上乙已有 1 格未到期不可退保留时，甲的全新 2 格保障单会被拒）。
+- 所选合同是题目允许的第二种：普通卷可借用尚未用到的急件空间，但急件到来时只退回普通卷中**可重投**的部分；在给普通行签不可退保留前先算预算，超了就改为可退保留。
+- 一室的同名制品不能充作另室的已收行（按制品摘要归属校验）。
+- 完整正文行到齐后按**原封条回执**校验、原子挂载到该室自己的 `current/`；仅撤去回执只丢弃已挂载副本，占用格仍在，查询退回旧代，恢复回执后再次挂载。
+
+```bash
+R="--root /tmp/shared-rx"
+./duty-tape $R room configure --slots 4 --hold-seconds 3600
+./duty-tape $R room seed      --tenant A --tape a-old.jsonl
+./duty-tape $R room seed      --tenant B --tape b-old.jsonl
+./duty-tape $R room guarantee --tenant A --slots 2 --work-order a-urgent --tape a-urgent.jsonl
+./duty-tape $R room deliver   --tenant B --work-order b-ord --tape b-ord.jsonl --count 1
+./duty-tape $R room status                     # 实际占用 / 下次可续收 / 保留期限
+./duty-tape $R room order --tenant B --work-order b-ord
+./duty-tape $R room deliver   --tenant A --work-order a-urgent --tape a-urgent.jsonl
+./duty-tape $R room abbreviation --tenant A 'Zhou Ning'
+./duty-tape $R room withdraw  --tenant A --tape a-urgent.jsonl
+./duty-tape $R room restore   --tenant A --work-order a-urgent
+./duty-tape $R room resubmit-notes --tenant B
+```
+
+所有状态都在 `staging/staging.json`（原子替换）与 `staging/control/` 中，另一个进程随时可读实际占用、下次可续收位置和保留期限。

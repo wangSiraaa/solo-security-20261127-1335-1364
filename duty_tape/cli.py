@@ -12,7 +12,9 @@ from typing import Any, Dict, List
 from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifact, write_tape
 from .query import QueryEndpoint, QueryError
 from .receiver import RecoveryError, RecoveryTerminal
+from .rooms import ReceiverError, SharedReceiver, artifacts_from_tape
 from .sealer import ReceiptError, TestSealer, new_revocation
+from .staging import StagingError
 
 
 def _print_json(obj: Any) -> None:
@@ -232,6 +234,116 @@ def cmd_revoke(args: argparse.Namespace) -> int:
     return 0
 
 
+# --------------------------------------------------------------- shared rooms
+
+
+def _shared(args: argparse.Namespace) -> SharedReceiver:
+    return SharedReceiver(args.root, sealer=_sealer(args))
+
+
+def _load_tape_artifact(args: argparse.Namespace, kind: str):
+    artifacts = artifacts_from_tape(args.tape)
+    for art in artifacts:
+        if art["header"]["kind"] == kind:
+            return art
+    raise SystemExit(f"tape {args.tape!r} contains no {kind} artifact")
+
+
+def cmd_room_configure(args: argparse.Namespace) -> int:
+    rx = _shared(args)
+    out = rx.configure(slots=args.slots, hold_seconds=args.hold_seconds)
+    _print_json(out)
+    return 0
+
+
+def cmd_room_seed(args: argparse.Namespace) -> int:
+    rx = _shared(args)
+    room = rx.room(args.tenant)
+    arts = artifacts_from_tape(args.tape)
+    room.seed_old(arts)
+    _print_json({"tenant": args.tenant, "seeded": [a["artifact_id"] for a in arts]})
+    return 0
+
+
+def cmd_room_guarantee(args: argparse.Namespace) -> int:
+    rx = _shared(args)
+    art = _load_tape_artifact(args, args.kind)
+    _print_json(
+        rx.guarantee(args.tenant, args.slots, work_order=args.work_order, artifact=art)
+    )
+    return 0
+
+
+def cmd_room_deliver(args: argparse.Namespace) -> int:
+    rx = _shared(args)
+    art = _load_tape_artifact(args, args.kind)
+    indices = args.index if args.index else None
+    _print_json(
+        rx.deliver(
+            args.tenant,
+            args.work_order,
+            art,
+            indices=indices,
+            count=args.count,
+            hold_kind=args.hold,
+            hold_seconds=args.hold_seconds,
+        )
+    )
+    return 0
+
+
+def cmd_room_status(args: argparse.Namespace) -> int:
+    rx = _shared(args)
+    _print_json(rx.occupancy(tenant=args.tenant))
+    return 0
+
+
+def cmd_room_resume(args: argparse.Namespace) -> int:
+    rx = _shared(args)
+    art = _load_tape_artifact(args, args.kind)
+    _print_json(rx.resume(args.tenant, args.work_order, art))
+    return 0
+
+
+def cmd_room_withdraw(args: argparse.Namespace) -> int:
+    rx = _shared(args)
+    art = _load_tape_artifact(args, args.kind)
+    _print_json(rx.withdraw(args.tenant, art, reason=args.reason))
+    return 0
+
+
+def cmd_room_restore(args: argparse.Namespace) -> int:
+    rx = _shared(args)
+    _print_json(rx.restore(args.tenant, args.work_order, reason=args.reason))
+    return 0
+
+
+def cmd_room_resubmit_notes(args: argparse.Namespace) -> int:
+    rx = _shared(args)
+    _print_json(rx.resubmit_notes(tenant=args.tenant, work_order=args.work_order))
+    return 0
+
+
+def cmd_room_order(args: argparse.Namespace) -> int:
+    rx = _shared(args)
+    order = rx.staging.get_order_any(tenant=args.tenant, work_order=args.work_order)
+    resume = rx.staging.next_resume(
+        tenant=order["tenant"],
+        work_order=order["work_order"],
+        kind=order["kind"],
+        digest=order["digest"],
+    )
+    _print_json(resume)
+    return 0
+
+
+def cmd_room_abbreviation(args: argparse.Namespace) -> int:
+    rx = _shared(args)
+    _print_json(rx.room(args.tenant).query.abbreviation(args.identifier))
+    return 0
+
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     endpoint = QueryEndpoint(
         args.root,
@@ -385,6 +497,78 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--port", type=int, default=8765)
     sp.set_defaults(func=cmd_serve)
 
+    # Multi-tenant shared receiver -------------------------------------------------
+    room = sub.add_parser("room", help="shared receiver with a slot-managed staging disk")
+    rsub = room.add_subparsers(dest="room_command", required=True)
+
+    rp = rsub.add_parser("configure", help="set shared disk slots / default hold")
+    rp.add_argument("--slots", type=int)
+    rp.add_argument("--hold-seconds", type=int)
+    rp.set_defaults(func=cmd_room_configure)
+
+    rp = rsub.add_parser("seed", help="install a room's old directory from a tape")
+    rp.add_argument("--tenant", required=True)
+    rp.add_argument("--tape", required=True)
+    rp.set_defaults(func=cmd_room_seed)
+
+    rp = rsub.add_parser("guarantee", help="accept an urgent space guarantee")
+    rp.add_argument("--tenant", required=True)
+    rp.add_argument("--slots", type=int, required=True)
+    rp.add_argument("--work-order", required=True)
+    rp.add_argument("--tape", required=True)
+    rp.add_argument("--kind", default="contacts")
+    rp.set_defaults(func=cmd_room_guarantee)
+
+    rp = rsub.add_parser("deliver", help="deliver body lines for a work order")
+    rp.add_argument("--tenant", required=True)
+    rp.add_argument("--work-order", required=True)
+    rp.add_argument("--tape", required=True)
+    rp.add_argument("--kind", default="contacts")
+    rp.add_argument("--count", type=int, help="deliver this many next lines")
+    rp.add_argument("--index", type=int, action="append", help="deliver an exact line")
+    rp.add_argument("--hold", choices=["returnable", "non-returnable"])
+    rp.add_argument("--hold-seconds", type=int)
+    rp.set_defaults(func=cmd_room_deliver)
+
+    rp = rsub.add_parser("status", help="actual occupancy / holds / next resume")
+    rp.add_argument("--tenant")
+    rp.set_defaults(func=cmd_room_status)
+
+    rp = rsub.add_parser("resume", help="next resumable position and deadline")
+    rp.add_argument("--tenant", required=True)
+    rp.add_argument("--work-order", required=True)
+    rp.add_argument("--tape", required=True)
+    rp.add_argument("--kind", default="contacts")
+    rp.set_defaults(func=cmd_room_resume)
+
+    rp = rsub.add_parser("withdraw", help="withdraw a mounted receipt (keep slots)")
+    rp.add_argument("--tenant", required=True)
+    rp.add_argument("--tape", required=True)
+    rp.add_argument("--kind", default="contacts")
+    rp.add_argument("--reason", default="receipt_withdrawn")
+    rp.set_defaults(func=cmd_room_withdraw)
+
+    rp = rsub.add_parser("restore", help="restore a withdrawn receipt from staging")
+    rp.add_argument("--tenant", required=True)
+    rp.add_argument("--work-order", required=True)
+    rp.add_argument("--reason", default="receipt_restored")
+    rp.set_defaults(func=cmd_room_restore)
+
+    rp = rsub.add_parser("resubmit-notes", help="where returned senders should re-send")
+    rp.add_argument("--tenant")
+    rp.add_argument("--work-order")
+    rp.set_defaults(func=cmd_room_resubmit_notes)
+
+    rp = rsub.add_parser("order", help="one work order's occupancy and resume point")
+    rp.add_argument("--tenant", required=True)
+    rp.add_argument("--work-order", required=True)
+    rp.set_defaults(func=cmd_room_order)
+
+    rp = rsub.add_parser("abbreviation", help="room's own person-abbreviation query")
+    rp.add_argument("--tenant", required=True)
+    rp.add_argument("identifier")
+    rp.set_defaults(func=cmd_room_abbreviation)
+
     return p
 
 
@@ -393,7 +577,7 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+    except (RecoveryError, QueryError, ReceiptError, ProtocolError, StagingError, ReceiverError, OSError) as e:
         _print_json({"error": str(e)})
         return 1
 

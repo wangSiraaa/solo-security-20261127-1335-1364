@@ -20,6 +20,7 @@ from duty_tape.protocol import (
 )
 from duty_tape.query import QueryEndpoint
 from duty_tape.receiver import RecoveryTerminal
+from duty_tape.rooms import SharedReceiver
 from duty_tape.sealer import TestSealer, new_revocation
 
 ROOT = Path(__file__).resolve().parent
@@ -174,5 +175,68 @@ def main() -> None:
     print("\nAll demo assertions/queries completed. Run `python3 -m unittest discover -s tests -v`.")
 
 
+def shared_room_demo() -> None:
+    """Two rooms, one receiver, one small staging disk."""
+
+    def art(batch: str, gen: int, body: str):
+        a = build_artifact(
+            batch=batch, kind="contacts", generation=gen, body=body, issued_at=NOW
+        )
+        seal_artifact(a, SEALER)
+        return a
+
+    a_old = art("DEMO-A-OLD", 1, "person_id,name,abbr\np4,Zhou Ning,ZN-OLD\n")
+    a_urg = art("DEMO-A-URG", 4, "person_id,name,abbr\np4,Zhou Ning,ZN\np5,Sun Mei,SM\n")
+    b_old = art("DEMO-B-OLD", 1, "person_id,name,abbr\nq1,Qin Hao,QH-OLD\n")
+    b_ord = art("DEMO-B-ORD", 3, "person_id,name,abbr\nq1,Qin Hao,QH\n")
+
+    root = Path(tempfile.mkdtemp(prefix="duty-shared-demo-"))
+    rx = SharedReceiver(root, sealer=SEALER, clock=lambda: NOW)
+    rx.configure(slots=4, hold_seconds=3600)
+    rx.room("A").seed_old([a_old])
+    rx.room("B").seed_old([b_old])
+
+    print_header("7. Shared receiver, tiny staging disk, two rooms")
+    print("A urgent guarantee:", rx.guarantee("A", 2, work_order="a-urgent", artifact=a_urg)["commitments"])
+    first = rx.deliver("B", "b-ordinary", b_ord, count=1)
+    print("B first line held until:", first["hold_until"], "next:", first["next_resume_index"])
+
+    # Another process reads occupancy and deadline.
+    eyes = SharedReceiver(root, sealer=SEALER, clock=lambda: NOW)
+    occ = eyes.occupancy()
+    print("Another process sees used/free slots:", occ["used_slots"], "/", occ["free_slots"])
+
+    done = rx.deliver("A", "a-urgent", a_urg)
+    print("A two-line urgent table mounted:", bool(done["mounted"]))
+    print("A caller reads new abbreviation:", rx.room("A").query.abbreviation("Zhou Ning")["abbreviation"])
+
+    rx.withdraw("A", a_urg)
+    print(
+        "After withdrawing only A's receipt, staged slots stay; A reads:",
+        rx.room("A").query.abbreviation("Zhou Ning")["abbreviation"],
+    )
+    rx.restore("A", "a-urgent", a_urg)
+    print("After restore, A reads again:", rx.room("A").query.abbreviation("Zhou Ning")["abbreviation"])
+
+    # A fresh round whose only change is a 2-slot disk.
+    root2 = Path(tempfile.mkdtemp(prefix="duty-shared-2-"))
+    rx2 = SharedReceiver(root2, sealer=SEALER, clock=lambda: NOW)
+    rx2.configure(slots=2, hold_seconds=3600)
+    rx2.room("A").seed_old([a_old])
+    rx2.room("B").seed_old([b_old])
+    rx2.deliver("B", "b-ordinary", b_ord, count=1, hold_kind="non-returnable")
+    try:
+        rx2.guarantee("A", 2, work_order="a-urgent", artifact=a_urg)
+        print("UNEXPECTED: over-committed")
+    except Exception as e:  # noqa: BLE001 - demonstration
+        print("A's fresh 2-slot guarantee refused:", e)
+    b_done = rx2.deliver("B", "b-ordinary", b_ord)
+    print(
+        "B finishes and mounts:", bool(b_done["mounted"]),
+        "->", rx2.room("B").query.abbreviation("Qin Hao")["abbreviation"],
+    )
+
+
 if __name__ == "__main__":
     main()
+    shared_room_demo()

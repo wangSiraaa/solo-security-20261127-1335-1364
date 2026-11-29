@@ -177,6 +177,47 @@ class RecoveryTerminal:
             verify_artifact(art, self.sealer)
         return art
 
+    def commit_artifact(
+        self,
+        artifact: Dict[str, Any],
+        *,
+        reason: str = "staged_commit",
+        verify: bool = True,
+    ) -> Dict[str, Any]:
+        """Store an externally staged artifact and reconcile the catalog.
+
+        This is the mount step used by the slot-managed staging service: the
+        caller has assembled a complete body from occupied line slots, the
+        original sealer receipt still checks out, and only then does the
+        artifact become a committed fact.
+        """
+        if verify:
+            verify_artifact(artifact, self.sealer)
+        _atomic_write_json(self._store_path(artifact["digest"]), artifact)
+        self._event(
+            "artifact_committed",
+            digest=artifact["digest"],
+            artifact_id=artifact["artifact_id"],
+            kind=artifact["header"]["kind"],
+            generation=artifact["header"]["generation"],
+            batch=artifact["header"]["batch"],
+            reason=reason,
+        )
+        return self.activate(reason=reason)
+
+    def withdraw_artifact(self, digest: str, *, reason: str = "receipt_withdrawn") -> Dict[str, Any]:
+        """Remove a committed artifact (e.g. its receipt is withdrawn).
+
+        Staged line slots are untouched elsewhere; only the committed copy is
+        dropped, so the query surface falls back to the previous generation.
+        """
+        p = self._store_path(digest)
+        existed = p.exists()
+        if existed:
+            p.unlink()
+        self._event("artifact_withdrawn", digest=digest, existed=existed, reason=reason)
+        return self.activate(reason=reason)
+
     def verified_artifacts(self) -> List[Dict[str, Any]]:
         arts: List[Dict[str, Any]] = []
         for p in sorted(self.store.glob("*.json")):
