@@ -1,0 +1,44 @@
+{
+  "orders": {
+    "ord-036fe2b919732b539e": {
+      "channel_note": "",
+      "created_at": "2026-11-29T08:03:14+00:00",
+      "credential_hash": "sha256:785ee81535596757f855460b2ea7811abb254196c132e4f25bcfd284a2b9e87e",
+      "credential_revoked": false,
+      "date": "2026-11-27",
+      "delivered_at": "2026-11-29T08:03:14+00:00",
+      "has_material": true,
+      "order_id": "ord-036fe2b919732b539e",
+      "route_revoked": false,
+      "shift": "day",
+      "status": "delivered"
+    },
+    "ord-2400a17d7cc55c091c": {
+      "channel_note": "",
+      "created_at": "2026-11-29T08:10:48+00:00",
+      "credential_hash": "sha256:c51377ffc3ff0b9743a265315bdfc699532132a54a01070c36aaffd0f7c2de13",
+      "credential_revoked": false,
+      "date": "2026-11-27",
+      "delivered_at": "2026-11-29T08:10:48+00:00",
+      "has_material": true,
+      "order_id": "ord-2400a17d7cc55c091c",
+      "route_revoked": false,
+      "shift": "day",
+      "status": "delivered"
+    },
+    "ord-a81e82ae349f6ce4fd": {
+      "channel_note": "",
+      "created_at": "2026-11-29T08:10:58+00:00",
+      "credential_hash": "sha256:af1549718060f5bfdfff8f7ec5d892f92f78d4307bea8ff670d897d11d0a50b6",
+      "credential_revoked": false,
+      "date": "2026-11-27",
+      "delivered_at": null,
+      "has_material": false,
+      "order_id": "ord-a81e82ae349f6ce4fd",
+      "route_revoked": false,
+      "shift": "day",
+      "status": "open"
+    }
+  },
+  "schema": "duty-callback/v1"
+}

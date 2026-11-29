@@ -1,0 +1,15 @@
+{
+  "endpoints": {
+    "ext-SECRET": {
+      "label": null,
+      "person_id": "p2",
+      "verified": true
+    },
+    "ext-p2": {
+      "label": null,
+      "person_id": "p2",
+      "verified": true
+    }
+  },
+  "schema": "duty-callback/v1"
+}

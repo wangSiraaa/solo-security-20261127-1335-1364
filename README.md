@@ -1,3 +1,74 @@
+## 值班电话回单：选择与实现
+
+回答“换班后前台想给原来应答的人回拨”，本题要求接入一个本地模拟总机和受理台。这里实现的是题目给出的**第二种办法**：接通时只为每张单生成独立的接续凭件，并销去该单对原人的全局对应；后续由持原件者主动到总机更换可用端点。
+
+### 为什么不能靠姓名/缩写/挂载去认人
+
+值班磁带只回答“谁**有权**值这个岗”，不回答“这通电话**实际**是谁接的”。`contacts` 表与值班表里同名同缩写（本仓库测试用两位都叫 `Chen An`、缩写都为 `CA` 的 `pA`/`pB`）只是两条不同的 `person_id`。因此：
+
+- 私有分机簿 `ExtensionBook` 只按 `person_id` 索引，姓名、缩写不参与查找；
+- 总机 `CallbackSwitchboard.open_order` 需要显式传入 `answerer_person_id`（实际接通者），并用核准排班 `DutyRosterAuthority.is_entitled` 校验其当班权；
+- 不是实际接通者，即便同一排班表里也有权，也不能代收别人的单。
+
+### 交付模型：逐单接续凭件，跨单不可关联
+
+总机在开单时生成一张**只属于该单**的随机凭件 `credential`，并把该单的路由记录（指向哪个私有分机）用这张凭件的派生密钥**加密**后落盘：
+
+- `orders.json` 里没有 `person_id`、姓名、缩写，也没有明文分机；
+- `routes/<order>.json` 是密文 + HMAC 标签，**总机自己**没有凭件也解不开；
+- 同一人办两单时，两单各自用独立的随机密钥封装，明文上没有任何可拼回同人的字段。
+
+因此“两单其实是否一直都属同一人”这个问题，柜员拿不到可关联证据：不是先看到完整归属再在导出时删字段，而是归属从一开始就没有交给柜员。`TellerView.receipt` 读取的 `teller_receipts.json` 只有 `order_id/status/claimed/reviewed_at`，且 `TellerView.linkage` 只能如实回答 `determinable=false`。
+
+### 受理与投递的真实入口
+
+- 受理台 `IntakeDesk.accept` 把客户补充材料登记到受理席（真正收件）；
+- `IntakeDesk.hand_over(order_id, credential=...)` 才把材料交给凭件持有人：只有持原凭件者能解开该单密文路由，从而找到其私有分机。没有凭件（或凭件不对）时材料**留在受理席**，不产生对方签收；
+- 实际收件人写入私有回执 `private_receipts.jsonl`（仅受理台可读），柜员和前台导出都看不到；
+- 前台工单 `FrontDeskExport.work_order` 按白名单构造，`recipient_contact` 恒为 `null`，绝不含私人分机；
+- 状态查询 `SelfServiceQuery.redeemable_status` 仅在**已投递**或**明确未取**（`mark_not_taken`）时才给出可兑现的实际状态；在此之前只报 `pending`，绝不把“有权领取”写成“已经领取”。
+
+### 改投的批准与撤回边界
+
+- **批准边界**：改投旧单必须出示该单**原始逐单凭件** (`reroute_with_credential`)。借别的单的凭件解不开本单密文，直接 `AccessDenied`；
+- **撤回边界**：`revoke_credential` 之后该单不再接受凭件改投；`revoke_route` 只撤销当前受理端点而不发续接证明，材料停在受理席；
+- 凭件确实遗失的单没有合法寻址方式，只能留单待办，不靠姓名/缩写/以往挂载去猜。
+
+### 与题目验例的对应
+
+1. **同缩写甲乙、实际接起、换班切乙**：`pA` 实际接起开单；排班切到 `pB` 后，乙能开自己的值班业务，但没有甲的凭件，`hand_over` 只能 `held_at_desk`；甲的专属附件实际交甲（`ext-A1`），乙不能代领。
+2. **固定排班表、丙实际接起**：不改排班，改传 `answerer_person_id=pC`，材料改给丙（`ext-C1`）。
+3. **撤销受理端点、不给续接证明**：`revoke_route` 后 `hand_over` 返回 `held_at_desk`，受理席留件、无私有回执；查询显示 `available=false` 且 `original_answerer` 仍是甲。
+4. **同一甲两张单、旧设备报废、换合法新号**：一张凭件保留 → `reroute_with_credential` 合法改投到 `ext-A-NEW` 并交付；另一张凭件遗失 → 用第一张的凭件被 `AccessDenied` 拒绝，停在受理席。两张柜员回执无法拼回同人。
+
+对应测试见 `tests/test_callback.py`，可运行 demo：
+
+```bash
+python3 demo_callback.py
+```
+
+回单相关 CLI（均需 `--callback-root` 与 `--extensions`，默认在 `./duty-terminal-state/callback`）：
+
+```bash
+# 当事人自行登记并核验私有分机
+duty-tape ext-register --person-id p2 --endpoint-id ext-p2 --verify
+# 总机按“当班权 + 实际接通者”开单（返回该单凭件与甲本人留存联）
+duty-tape call-open --date 2026-11-27 --shift day --answerer p2
+# 受理台收件、凭件交付、明确未取
+duty-tape call-accept  <order> --description 'papers'
+duty-tape call-handover <order> --credential <cred>
+duty-tape call-decline  <order> --by intake-desk
+# 本人凭件查询可兑现状态 / 改投 / 撤端点
+duty-tape call-status  <order> --credential <cred> [--claim-note note.json]
+duty-tape call-reroute <order> --credential <cred> --new-endpoint ext-new
+duty-tape call-revoke-route <order> --reason 'endpoint withdrawn'
+# 前台工单（无私人分机）与柜员回执/两单关联判定
+duty-tape call-work-order     <order>
+duty-tape call-teller-receipt <order> [--other <order2>]
+```
+
+---
+
 # 值班磁带发行与恢复终端
 
 ## 先回答问题
@@ -67,6 +138,7 @@ python3 demo.py
 - 柜号目录锁旧代时，已验证新值班表保持阻塞；
 - 完整且可切换的普通卷能挂上并返回缩写与新柜号；
 - 复制事件和导出的副本在撤销后仍存在，撤销只对本终端后续读取产生效力。
+- 回单：同名同缩写是不同人；换班切人后仍只交原应答人；固定排班表改给实际接起者；撤端点留件；旧单凭件保留/遗失的改投与不可关联柜员回执（`tests/test_callback.py`）。
 
 ## CLI 速览
 

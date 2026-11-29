@@ -10,6 +10,16 @@ from .protocol import (
 from .query import QueryEndpoint
 from .receiver import RecoveryTerminal
 from .sealer import TestSealer
+from .callback import (
+    CallbackError,
+    CallbackSwitchboard,
+    DutyRosterAuthority,
+    ExtensionBook,
+    FrontDeskExport,
+    IntakeDesk,
+    SelfServiceQuery,
+    TellerView,
+)
 
 __all__ = [
     "Dependency",
@@ -20,4 +30,12 @@ __all__ = [
     "build_artifact",
     "dependency_pin",
     "write_tape",
+    "CallbackError",
+    "CallbackSwitchboard",
+    "DutyRosterAuthority",
+    "ExtensionBook",
+    "FrontDeskExport",
+    "IntakeDesk",
+    "SelfServiceQuery",
+    "TellerView",
 ]

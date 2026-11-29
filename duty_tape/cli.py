@@ -13,6 +13,19 @@ from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifa
 from .query import QueryEndpoint, QueryError
 from .receiver import RecoveryError, RecoveryTerminal
 from .sealer import ReceiptError, TestSealer, new_revocation
+from .callback import (
+    AccessDenied,
+    CallbackError,
+    CallbackSwitchboard,
+    DutyRosterAuthority,
+    EndpointError,
+    ExtensionBook,
+    FrontDeskExport,
+    IntakeDesk,
+    NotEntitled,
+    SelfServiceQuery,
+    TellerView,
+)
 
 
 def _print_json(obj: Any) -> None:
@@ -232,6 +245,107 @@ def cmd_revoke(args: argparse.Namespace) -> int:
     return 0
 
 
+def _callback(args: argparse.Namespace) -> CallbackSwitchboard:
+    terminal = RecoveryTerminal(args.root, sealer=_sealer(args))
+    book = ExtensionBook(args.extensions)
+    roster = DutyRosterAuthority(terminal)
+    return CallbackSwitchboard(args.callback_root, book, roster)
+
+
+def cmd_ext_register(args: argparse.Namespace) -> int:
+    book = ExtensionBook(args.extensions)
+    book.register(args.person_id, args.endpoint_id, label=args.label)
+    if args.verify:
+        book.verify(args.endpoint_id)
+    _print_json({"registered": args.endpoint_id, "verified": args.verify})
+    return 0
+
+
+def cmd_ext_remove(args: argparse.Namespace) -> int:
+    ExtensionBook(args.extensions).remove(args.endpoint_id)
+    _print_json({"removed": args.endpoint_id})
+    return 0
+
+
+def cmd_call_open(args: argparse.Namespace) -> int:
+    switch = _callback(args)
+    result = switch.open_order(
+        date=args.date,
+        shift=args.shift,
+        answerer_person_id=args.answerer,
+        channel_note=args.note or "",
+    )
+    _print_json(result)
+    return 0
+
+
+def cmd_call_accept(args: argparse.Namespace) -> int:
+    desk = IntakeDesk(_callback(args))
+    _print_json(
+        desk.accept(
+            args.order_id, description=args.description, received_from=args.received_from
+        )
+    )
+    return 0
+
+
+def cmd_call_handover(args: argparse.Namespace) -> int:
+    desk = IntakeDesk(_callback(args))
+    _print_json(desk.hand_over(args.order_id, credential=args.credential))
+    return 0
+
+
+def cmd_call_decline(args: argparse.Namespace) -> int:
+    desk = IntakeDesk(_callback(args))
+    _print_json(desk.decline(args.order_id, by=args.by))
+    return 0
+
+
+def cmd_call_status(args: argparse.Namespace) -> int:
+    switch = _callback(args)
+    note = json.loads(Path(args.claim_note).read_text(encoding="utf-8")) if args.claim_note else None
+    _print_json(
+        SelfServiceQuery(switch).redeemable_status(
+            args.order_id, credential=args.credential, claim_note=note
+        )
+    )
+    return 0
+
+
+def cmd_call_reroute(args: argparse.Namespace) -> int:
+    switch = _callback(args)
+    _print_json(
+        switch.reroute_with_credential(
+            args.order_id,
+            credential=args.credential,
+            new_endpoint_id=args.new_endpoint,
+        )
+    )
+    return 0
+
+
+def cmd_call_revoke_route(args: argparse.Namespace) -> int:
+    switch = _callback(args)
+    _print_json(switch.revoke_route(args.order_id, reason=args.reason))
+    return 0
+
+
+def cmd_call_work_order(args: argparse.Namespace) -> int:
+    switch = _callback(args)
+    _print_json(FrontDeskExport(switch).work_order(args.order_id))
+    return 0
+
+
+def cmd_call_teller_receipt(args: argparse.Namespace) -> int:
+    switch = _callback(args)
+    teller = TellerView(switch)
+    if args.other:
+        _print_json(teller.linkage(args.order_id, args.other))
+    else:
+        _print_json(teller.receipt(args.order_id))
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     endpoint = QueryEndpoint(
         args.root,
@@ -385,6 +499,90 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--port", type=int, default=8765)
     sp.set_defaults(func=cmd_serve)
 
+    # ---- callback / intake subcommands ---------------------------------
+    def add_callback_defaults(p: argparse.ArgumentParser) -> None:
+        p.add_argument(
+            "--extensions",
+            default="./duty-terminal-state/callback/extensions.json",
+            help="private extension book path",
+        )
+        p.add_argument(
+            "--callback-root",
+            default="./duty-terminal-state/callback",
+            help="switchboard/intake private state directory",
+        )
+
+    sp = sub.add_parser("ext-register", help="party self-registers a private extension")
+    sp.add_argument("--person-id", required=True)
+    sp.add_argument("--endpoint-id", required=True)
+    sp.add_argument("--label")
+    sp.add_argument("--verify", action="store_true")
+    add_callback_defaults(sp)
+    sp.set_defaults(func=cmd_ext_register)
+
+    sp = sub.add_parser("ext-remove", help="party removes a private extension")
+    sp.add_argument("--endpoint-id", required=True)
+    add_callback_defaults(sp)
+    sp.set_defaults(func=cmd_ext_remove)
+
+    sp = sub.add_parser("call-open", help="switchboard opens an intake item for the actual answerer")
+    sp.add_argument("--date", required=True)
+    sp.add_argument("--shift", required=True)
+    sp.add_argument("--answerer", required=True, help="person_id who actually answered")
+    sp.add_argument("--note")
+    add_callback_defaults(sp)
+    sp.set_defaults(func=cmd_call_open)
+
+    sp = sub.add_parser("call-accept", help="intake desk receives customer material")
+    sp.add_argument("order_id")
+    sp.add_argument("--description", required=True)
+    sp.add_argument("--received-from", default="front-desk")
+    add_callback_defaults(sp)
+    sp.set_defaults(func=cmd_call_accept)
+
+    sp = sub.add_parser("call-handover", help="intake desk hands material to the answerer presenting the credential")
+    sp.add_argument("order_id")
+    sp.add_argument("--credential", help="answerer's own continuation credential")
+    add_callback_defaults(sp)
+    sp.set_defaults(func=cmd_call_handover)
+
+    sp = sub.add_parser("call-decline", help="intake desk records explicit not-taken")
+    sp.add_argument("order_id")
+    sp.add_argument("--by", default="intake-desk")
+    add_callback_defaults(sp)
+    sp.set_defaults(func=cmd_call_decline)
+
+    sp = sub.add_parser("call-status", help="party checks redeemable actual status with own credential")
+    sp.add_argument("order_id")
+    sp.add_argument("--credential", required=True)
+    sp.add_argument("--claim-note")
+    add_callback_defaults(sp)
+    sp.set_defaults(func=cmd_call_status)
+
+    sp = sub.add_parser("call-reroute", help="re-route an existing order with its own credential")
+    sp.add_argument("order_id")
+    sp.add_argument("--credential", required=True)
+    sp.add_argument("--new-endpoint", required=True)
+    add_callback_defaults(sp)
+    sp.set_defaults(func=cmd_call_reroute)
+
+    sp = sub.add_parser("call-revoke-route", help="revoke the intake endpoint without new proof")
+    sp.add_argument("order_id")
+    sp.add_argument("--reason", default="endpoint withdrawn")
+    add_callback_defaults(sp)
+    sp.set_defaults(func=cmd_call_revoke_route)
+
+    sp = sub.add_parser("call-work-order", help="front-desk export without private extension")
+    sp.add_argument("order_id")
+    add_callback_defaults(sp)
+    sp.set_defaults(func=cmd_call_work_order)
+
+    sp = sub.add_parser("call-teller-receipt", help="teller receipt or two-order linkage verdict")
+    sp.add_argument("order_id")
+    sp.add_argument("--other", help="second order id for a linkage query")
+    add_callback_defaults(sp)
+    sp.set_defaults(func=cmd_call_teller_receipt)
+
     return p
 
 
@@ -393,7 +591,14 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+    except (
+        RecoveryError,
+        QueryError,
+        ReceiptError,
+        ProtocolError,
+        CallbackError,
+        OSError,
+    ) as e:
         _print_json({"error": str(e)})
         return 1
 

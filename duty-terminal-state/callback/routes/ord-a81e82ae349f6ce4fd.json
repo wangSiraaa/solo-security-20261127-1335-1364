@@ -1,0 +1,6 @@
+{
+  "ciphertext": "e52e7a6f6b2c5d71afce08247d1b8915a6f955436a470e0a5033b80f89bb1369a35608ee13f2c484a97cab38209e2bba11b7ceeb4be1d562cc6dc77396c8b12a",
+  "nonce": "fbbcc9f5dd3a1afb64bc96c83ac848bd",
+  "schema": "duty-callback.sealed-route/v1",
+  "tag": "608477eac92e3870008e7f9fa2543cae5c1f829a934a76ed3b512ff9a764e8a5"
+}
