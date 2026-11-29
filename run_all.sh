@@ -24,6 +24,11 @@ echo "== 3b/4 接入台用移交半平面独立重建复核 =="
 python3 src/access_desk_check.py
 
 echo
+echo "== 3c/4 校时口：重启纪元 + 带偏差时钟 -> 到件可证区间 + 开放判定 =="
+python3 src/attest_scenario.py
+python3 tests/test_time_attestation.py
+
+echo
 echo "== 4/4 端到端回归断言 =="
 python3 tests/test_end_to_end.py
 

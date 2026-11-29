@@ -1,0 +1,160 @@
+{
+  "_comment": "重启纪元与校时场景（教具）：发送机与读口各重开一次、格号从 0 重计；可信时钟带偏差范围。含回条因果、旧纪元电文对照、同号票面歧义与尾格求证。",
+  "tick_utc": 1,
+  "deadline_utc": 1010,
+  "close_utc": 1015,
+  "open_utc": 1011,
+  "now_utc": 1006,
+  "later_now_utc": 1012,
+  "session_boundary_utc": 1002,
+  "boot_records": {
+    "SENDER": [
+      {
+        "epoch": 0,
+        "boot_interval": [
+          996,
+          1000
+        ]
+      },
+      {
+        "epoch": 1,
+        "boot_interval": [
+          1002,
+          1006
+        ]
+      }
+    ],
+    "READER": [
+      {
+        "epoch": 0,
+        "boot_interval": [
+          996,
+          1000
+        ]
+      },
+      {
+        "epoch": 1,
+        "boot_interval": [
+          1003,
+          1007
+        ]
+      }
+    ]
+  },
+  "current_epoch": {
+    "SENDER": 1,
+    "READER": 1
+  },
+  "pages": {
+    "page1": {
+      "_comment": "第一页：发送机纪元 1 的第 0 格；接件原始偏差宽（跨截止），校时后收窄。",
+      "sender_epoch": 1,
+      "counter": 0,
+      "send_local_utc": 1004,
+      "sender_skew": 2,
+      "receipt": {
+        "reader_epoch": 1,
+        "receipt_local_utc": 1005,
+        "raw_skew": 6,
+        "certified": {
+          "offset_utc": 0,
+          "residual_skew": 1,
+          "epoch": 1
+        }
+      }
+    },
+    "page2": {
+      "_comment": "最后一页：发送机纪元 1 的第 2 格；原始偏差跨截止，靠校时或回条因果收窄。",
+      "sender_epoch": 1,
+      "counter": 2,
+      "send_local_utc": 1006,
+      "sender_skew": 2,
+      "receipt": {
+        "reader_epoch": 1,
+        "receipt_local_utc": 1007,
+        "raw_skew": 6,
+        "certified": {
+          "offset_utc": 0,
+          "residual_skew": 1,
+          "epoch": 1
+        }
+      }
+    }
+  },
+  "last_page": "page2",
+  "causal_acks": [
+    {
+      "_comment": "回条引用先前事件并登记在哪一控制格被对方见到；被引用事件的到件不得晚于该格。",
+      "acked_by": "READER",
+      "ack_epoch": 1,
+      "references": "page1",
+      "observed_at_control_utc": 1005
+    },
+    {
+      "acked_by": "READER",
+      "ack_epoch": 1,
+      "references": "page2",
+      "observed_at_control_utc": 1008
+    }
+  ],
+  "control_slots": {
+    "_comment": "重启后两个可用控制格承两段业务回执；尾格（最后一页到后一格）承担实际求证。",
+    "available": [
+      1004,
+      1005
+    ],
+    "business_acks": [
+      "catalog_ack",
+      "visitor_ack"
+    ],
+    "tail_slot_utc": 1008
+  },
+  "relaxed_causal_ack_utc": 1012,
+  "replay_old_epoch": {
+    "_comment": "打烊后抵达的旧纪元电文：counter=2 与新纪元末页同号，须拒绝其重新授权新课。",
+    "frame": {
+      "sender_epoch": 0,
+      "counter": 2,
+      "send_local_utc": 1000,
+      "sender_skew": 2
+    },
+    "receipt": {
+      "reader_epoch": 1,
+      "receipt_local_utc": 1018,
+      "raw_skew": 2
+    }
+  },
+  "counter_demo": {
+    "_comment": "同一数字 2 的票面落在两个开机纪元里；用开机记录判定各自在课程前还是课程后，未带启动号者判为同号歧义。",
+    "counter": 2,
+    "tickets": [
+      {
+        "label": "epoch0-counter2",
+        "epoch": 0,
+        "send_local_utc": 998,
+        "skew": 1
+      },
+      {
+        "label": "epoch1-counter2",
+        "epoch": 1,
+        "send_local_utc": 1004,
+        "skew": 1
+      },
+      {
+        "label": "untagged-counter2",
+        "epoch": null,
+        "send_local_utc": 1002,
+        "skew": 2
+      }
+    ]
+  },
+  "student": {
+    "student_id": "VIS-2026-11",
+    "on_roster": true,
+    "receiver": "R2",
+    "entitlement": {
+      "name": "catalog-read",
+      "granted": true
+    }
+  }
+}

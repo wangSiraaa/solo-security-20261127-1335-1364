@@ -23,6 +23,12 @@
 | 缓冲区重建目录页/样件、回执、逾窗核实 | CRC32 分片重组 + SHA256 清单核对 + 截止期审计 | `src/framing.py`、`src/driver.py` |
 | 反事实一：换一笔回波所属分支 | 叠合回波改挂 solo，边缘时隙收回，承诺件仍按时 | `src/training.py: reassign_echo_branch` |
 | 反事实二：仅换慢恢复接收器 | r=2 顶掉 ACK 窗强制留空并登记逾窗，目录页仍按时 | `inputs/stage2_receivers_slow.json` |
+| 重启后格号从零、同号票面跨两纪元 | 每端开机纪元表 + 格号归零；带启动号票信标签，无启动号票用开机记录拆到唯一纪元 | `src/time_attestation.py: EpochTable/classify_ticket` |
+| 带偏差时钟、引用前一事件的真实回条 | 到件=接件端时钟读数±偏差；核准钟差附到开机号取窄；回条因果压低到件上界 | `src/time_attestation.py: attest_arrival` |
+| 延误须从实际收到清单时刻求可证区间 | 可证区间三态 on_time/late/mixed；mixed 即截止前后两可，留待核实 | `src/time_attestation.py: Interval.classify_deadline` |
+| 两个控制格承两段业务回执、尾格求证 | 两路 pre-certify 与回条因果排序；尾格合并前后约束做实际求证 | `inputs/session_epochs.json`、`src/attest_scenario.py` |
+| 打烊后旧纪元电文不得重新获准 | 纪元过期或到件晚于打烊即拒授权 | `src/time_attestation.py: check_replay` |
+| 在课单 + 有资格 + 明确按时 + 到开放时刻才开 | 站台开放判定四条件；按时但未到点只推后，不把按时当“现在可开” | `src/time_attestation.py: decide_access` |
 
 ## 二、两阶段与门禁
 
@@ -62,6 +68,8 @@ src/
   patrol_analysis.py            维护分析 → 维护依据（阶段一）
   training.py                   训练脉冲收束 + 回波改挂反事实
   framing.py                    CRC32 分帧、重组缓冲、SHA256 清单
+  time_attestation.py           重启纪元 + 带偏差时钟 -> 到件可证区间 + 开放判定
+  attest_scenario.py            校时场景编排（两路求证 + 重放对照 + 学员办件）
   scheduler.py                  半双工时隙调度（两方案）
   driver.py                     物理层仿真 + 双独立驱动 + 闭环 ACK 档
   verify.py                     接入台总编排与核验（阶段二）
@@ -79,8 +87,10 @@ run_all.sh                      一键离线复跑
 python3 tools/make_observations.py
 python3 src/patrol_analysis.py
 python3 src/verify.py
+python3 src/attest_scenario.py
 python3 tests/test_lp_core.py
 python3 tests/test_end_to_end.py
+python3 tests/test_time_attestation.py
 ```
 
 ## 六、关键结论（一次复跑的代表性输出）
@@ -91,6 +101,10 @@ python3 tests/test_end_to_end.py
 - 回波改挂：边缘时隙 10/11 被收回，容量回落到 1，档案室承诺不受影响。
 - 慢恢复接收器：访客 ACK 窗（时隙 15）强制留空并登记逾窗，两份目录页与访客数据帧仍按时送达。
 - 压力请求：无满足恢复时间与截止期的空闲时隙，被显式拒绝（而非全拒或抬高功率）。
+- 重启纪元：counter=2 的票面在两纪元各出现一次（课程前 / 课程后）；未带启动号者判为同号歧义。
+- 两路求证：原始宽偏差使到件跨截止（留待核实）；核准钟差与回条因果各自把它收窄为按时。
+- 按时≠现在可开：明确按时但未到开放时刻只“推后开放”；到点才“现在可开”。
+- 重放：旧纪元 counter=2 电文虽与新末页同号，纪元过期 + 打烊后抵达，拒绝重新授权。
 
 所有数值经 `tests/test_lp_core.py` 的 2000 个随机可行 LP（可行性、目标值与解严格
 一致、随机可行点最优性）与顶点/范围交叉一致性校验。

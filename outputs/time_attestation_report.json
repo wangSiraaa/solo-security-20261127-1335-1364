@@ -1,0 +1,468 @@
+{
+  "restart_records": {
+    "SENDER": [
+      {
+        "epoch": 0,
+        "boot_interval_utc": [
+          996.0,
+          1000.0
+        ]
+      },
+      {
+        "epoch": 1,
+        "boot_interval_utc": [
+          1002.0,
+          1006.0
+        ]
+      }
+    ],
+    "READER": [
+      {
+        "epoch": 0,
+        "boot_interval_utc": [
+          996.0,
+          1000.0
+        ]
+      },
+      {
+        "epoch": 1,
+        "boot_interval_utc": [
+          1003.0,
+          1007.0
+        ]
+      }
+    ]
+  },
+  "current_epoch": {
+    "SENDER": 1,
+    "READER": 1
+  },
+  "schedule": {
+    "deadline_utc": 1010.0,
+    "session_boundary_utc": 1002.0,
+    "open_utc": 1011.0,
+    "close_utc": 1015.0
+  },
+  "counter_same_number_cases": [
+    {
+      "counter": 2,
+      "send_interval_utc": [
+        997.0,
+        999.0
+      ],
+      "course_relation": "before",
+      "tagged_epoch": 0,
+      "epoch_consistent": true,
+      "feasible_epochs": [
+        0
+      ],
+      "status": "tagged_ok",
+      "label": "epoch0-counter2"
+    },
+    {
+      "counter": 2,
+      "send_interval_utc": [
+        1003.0,
+        1005.0
+      ],
+      "course_relation": "after",
+      "tagged_epoch": 1,
+      "epoch_consistent": true,
+      "feasible_epochs": [
+        1
+      ],
+      "status": "tagged_ok",
+      "label": "epoch1-counter2"
+    },
+    {
+      "counter": 2,
+      "send_interval_utc": [
+        1000.0,
+        1004.0
+      ],
+      "course_relation": "mixed",
+      "feasible_epochs": [
+        0,
+        1
+      ],
+      "status": "ambiguous_epoch",
+      "label": "untagged-counter2",
+      "tagged_epoch": null
+    }
+  ],
+  "page_evidence": {
+    "page1": {
+      "sender_epoch": 1,
+      "counter": 0,
+      "sender_boot_interval_utc": [
+        1002.0,
+        1006.0
+      ],
+      "ambiguous_before_resolution": {
+        "status": "ok",
+        "provenance": "raw_skew",
+        "arrival_interval_utc": [
+          1003.0,
+          1011.0
+        ],
+        "deadline_class": "mixed",
+        "verifiable": true,
+        "bars": [
+          {
+            "source": "raw_skew",
+            "interval_utc": [
+              999.0,
+              1011.0
+            ]
+          },
+          {
+            "source": "reader_boot_lower_bound",
+            "lo": 1003.0
+          }
+        ]
+      },
+      "raw_only": {
+        "status": "ok",
+        "provenance": "raw_skew",
+        "arrival_interval_utc": [
+          1003.0,
+          1011.0
+        ],
+        "deadline_class": "mixed",
+        "verifiable": true,
+        "bars": [
+          {
+            "source": "raw_skew",
+            "interval_utc": [
+              999.0,
+              1011.0
+            ]
+          },
+          {
+            "source": "reader_boot_lower_bound",
+            "lo": 1003.0
+          }
+        ]
+      },
+      "route_a_certified_offset": {
+        "status": "ok",
+        "provenance": "certified_offset_attached",
+        "arrival_interval_utc": [
+          1004.0,
+          1006.0
+        ],
+        "deadline_class": "on_time",
+        "verifiable": true,
+        "bars": [
+          {
+            "source": "certified_epoch",
+            "epoch": 1
+          },
+          {
+            "source": "certified_offset_attached",
+            "interval_utc": [
+              1004.0,
+              1006.0
+            ]
+          }
+        ]
+      },
+      "route_b_causal_ack": {
+        "status": "ok",
+        "provenance": "raw_skew",
+        "arrival_interval_utc": [
+          1003.0,
+          1005.0
+        ],
+        "deadline_class": "on_time",
+        "verifiable": true,
+        "bars": [
+          {
+            "source": "raw_skew",
+            "interval_utc": [
+              999.0,
+              1011.0
+            ]
+          },
+          {
+            "source": "reader_boot_lower_bound",
+            "lo": 1003.0
+          },
+          {
+            "source": "ack_causal_upper_bound",
+            "hi": 1005.0
+          }
+        ]
+      },
+      "causal_ack_control_utc": 1005.0
+    },
+    "page2": {
+      "sender_epoch": 1,
+      "counter": 2,
+      "sender_boot_interval_utc": [
+        1002.0,
+        1006.0
+      ],
+      "ambiguous_before_resolution": {
+        "status": "ok",
+        "provenance": "raw_skew",
+        "arrival_interval_utc": [
+          1003.0,
+          1013.0
+        ],
+        "deadline_class": "mixed",
+        "verifiable": true,
+        "bars": [
+          {
+            "source": "raw_skew",
+            "interval_utc": [
+              1001.0,
+              1013.0
+            ]
+          },
+          {
+            "source": "reader_boot_lower_bound",
+            "lo": 1003.0
+          }
+        ]
+      },
+      "raw_only": {
+        "status": "ok",
+        "provenance": "raw_skew",
+        "arrival_interval_utc": [
+          1003.0,
+          1013.0
+        ],
+        "deadline_class": "mixed",
+        "verifiable": true,
+        "bars": [
+          {
+            "source": "raw_skew",
+            "interval_utc": [
+              1001.0,
+              1013.0
+            ]
+          },
+          {
+            "source": "reader_boot_lower_bound",
+            "lo": 1003.0
+          }
+        ]
+      },
+      "route_a_certified_offset": {
+        "status": "ok",
+        "provenance": "certified_offset_attached",
+        "arrival_interval_utc": [
+          1006.0,
+          1008.0
+        ],
+        "deadline_class": "on_time",
+        "verifiable": true,
+        "bars": [
+          {
+            "source": "certified_epoch",
+            "epoch": 1
+          },
+          {
+            "source": "certified_offset_attached",
+            "interval_utc": [
+              1006.0,
+              1008.0
+            ]
+          }
+        ]
+      },
+      "route_b_causal_ack": {
+        "status": "ok",
+        "provenance": "raw_skew",
+        "arrival_interval_utc": [
+          1003.0,
+          1008.0
+        ],
+        "deadline_class": "on_time",
+        "verifiable": true,
+        "bars": [
+          {
+            "source": "raw_skew",
+            "interval_utc": [
+              1001.0,
+              1013.0
+            ]
+          },
+          {
+            "source": "reader_boot_lower_bound",
+            "lo": 1003.0
+          },
+          {
+            "source": "ack_causal_upper_bound",
+            "hi": 1008.0
+          }
+        ]
+      },
+      "causal_ack_control_utc": 1008.0
+    }
+  },
+  "control_slots_plan": {
+    "available_control_slots_utc": [
+      1004.0,
+      1005.0
+    ],
+    "business_acks_on_control_slots": [
+      "catalog_ack",
+      "visitor_ack"
+    ],
+    "tail_slot_utc": 1008.0,
+    "tail_slot_role": "最后一页到后一格：在两段业务回执之后承担实际求证",
+    "tail_within_one_slot_of_last_page": true,
+    "route_a_use": "占一格预先核准本轮钟差，结果附到相应开机号（纪元）",
+    "route_b_use": "登记回条中记录哪一事件先被见到，末格合并前后约束"
+  },
+  "relaxed_evidence_case": {
+    "description": "放宽一笔时差证据（回条控制格推晚），两路资料同时容许截止前后两结果。",
+    "attestation": {
+      "status": "ok",
+      "provenance": "raw_skew",
+      "arrival_interval_utc": [
+        1003.0,
+        1012.0
+      ],
+      "deadline_class": "mixed",
+      "verifiable": true,
+      "bars": [
+        {
+          "source": "raw_skew",
+          "interval_utc": [
+            1001.0,
+            1013.0
+          ]
+        },
+        {
+          "source": "reader_boot_lower_bound",
+          "lo": 1003.0
+        },
+        {
+          "source": "ack_causal_upper_bound",
+          "hi": 1012.0
+        }
+      ]
+    },
+    "station_action": "hold_pending_verification"
+  },
+  "access_raw_wide_skew": {
+    "status": "hold_pending_verification",
+    "can_open": false,
+    "open_at_utc": null,
+    "reason": "可证到件区间同时容许截止前后两个结果，留待核实",
+    "classes": {
+      "page1": "mixed",
+      "page2": "mixed"
+    }
+  },
+  "access_route_a_early_now": {
+    "status": "on_time_defer_open",
+    "can_open": false,
+    "open_at_utc": 1011.0,
+    "reason": "到件明确按时，但尚未到本教室开放时刻，推后开放",
+    "classes": {
+      "page1": "on_time",
+      "page2": "on_time"
+    }
+  },
+  "access_route_a_open_now": {
+    "status": "open_now",
+    "can_open": true,
+    "open_at_utc": 1012.0,
+    "reason": "全部到件可证按时且已到开放时刻",
+    "classes": {
+      "page1": "on_time",
+      "page2": "on_time"
+    }
+  },
+  "access_route_b": {
+    "status": "open_now",
+    "can_open": true,
+    "open_at_utc": 1012.0,
+    "reason": "全部到件可证按时且已到开放时刻",
+    "classes": {
+      "page1": "on_time",
+      "page2": "on_time"
+    }
+  },
+  "access_off_roster": {
+    "status": "denied",
+    "can_open": false,
+    "open_at_utc": null,
+    "reason": "学员不在课单上"
+  },
+  "access_no_entitlement": {
+    "status": "denied",
+    "can_open": false,
+    "open_at_utc": null,
+    "reason": "听众无该目录的资格"
+  },
+  "replay_old_epoch": {
+    "frame_epoch": 0,
+    "frame_counter": 2,
+    "reader_epoch": 1,
+    "arrival_interval_utc": [
+      1016.0,
+      1020.0
+    ],
+    "new_page_last_counter": 2,
+    "verdict": {
+      "rejected_as_authorization": true,
+      "accepted_as_authorization": false,
+      "reasons": [
+        "纪元过期：帧纪元 0 < 读口当前纪元 1",
+        "打烊后抵达：可证到件下界 1016.0 > 打烊 1015.0"
+      ]
+    },
+    "access_decision": {
+      "status": "replay_rejected",
+      "can_open": false,
+      "open_at_utc": null,
+      "reason": "新课不得由打烊后旧纪元电文重新获准"
+    }
+  },
+  "student_admission": {
+    "student_id": "VIS-2026-11",
+    "on_roster": true,
+    "receiver": "R2",
+    "entitlement": {
+      "name": "catalog-read",
+      "granted": true
+    },
+    "sender_restarts": [
+      {
+        "epoch": 0,
+        "boot_interval_utc": [
+          996.0,
+          1000.0
+        ]
+      },
+      {
+        "epoch": 1,
+        "boot_interval_utc": [
+          1002.0,
+          1006.0
+        ]
+      }
+    ],
+    "reader_restarts": [
+      {
+        "epoch": 0,
+        "boot_interval_utc": [
+          996.0,
+          1000.0
+        ]
+      },
+      {
+        "epoch": 1,
+        "boot_interval_utc": [
+          1003.0,
+          1007.0
+        ]
+      }
+    ]
+  }
+}
