@@ -13,6 +13,8 @@ from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifa
 from .query import QueryEndpoint, QueryError
 from .receiver import RecoveryError, RecoveryTerminal
 from .sealer import ReceiptError, TestSealer, new_revocation
+from .exam.service import ExamError
+from .exam.grading import GradingError
 
 
 def _print_json(obj: Any) -> None:
@@ -385,6 +387,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--port", type=int, default=8765)
     sp.set_defaults(func=cmd_serve)
 
+    # Operation examination and independent grading desk.
+    from .exam.cli import build_exam_parser
+
+    build_exam_parser(sub)
+
     return p
 
 
@@ -394,6 +401,12 @@ def main(argv: List[str] | None = None) -> int:
     try:
         return int(args.func(args))
     except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+        _print_json({"error": str(e)})
+        return 1
+    except ExamError as e:
+        _print_json({"error": str(e)})
+        return 1
+    except GradingError as e:
         _print_json({"error": str(e)})
         return 1
 

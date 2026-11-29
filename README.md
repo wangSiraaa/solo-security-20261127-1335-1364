@@ -129,3 +129,77 @@ OLD_DIGEST=$(./duty-tape --root /tmp/duty-old status |
 ```
 
 撤销令是后续效力控制和追加审计事件，不是历史橡皮擦：已复制到其他值班台的文件不会被本程序删除，`table_copied/external_copy_noticed` 事件也仍在哈希链账本中。
+
+## 可独立阅卷的操作考（duty_tape.exam）
+
+恢复演练只有一次不能重演为“第一次”的真实过程，因此考试层把**学员先作出的判断**和**之后实际接班的操作**分成两项可独立阅卷的成绩，而不是只看最终柜号。
+
+### 两种表面结果相同的故障
+
+| 故障 | 缩写/人员查询 | 柜号查询 | 区分方式 |
+|---|---|---|---|
+| `fault/contacts_missing` 联系人片未到 | 不可用 | 不可用 | 联系人查询本身失败 |
+| `fault/locker_dependency_missing` 联系人已核验、柜号依赖未到 | 可用 | 不可用 | 缩写可查、柜号被依赖钉阻塞 |
+
+两者柜号都查不到，只有对“当时哪项查询可用”的判断能把它们分开。原有 `feed`、`status`、人员查询和补送后重开逻辑完全不变，考试层只在其外记录证据。
+
+### 证据链与盲判
+
+考试服务 `ExamService` 在独立的只追加哈希链 `exam-journal.jsonl` 中记录：机器实际给过哪些卷片/线索及时间、收下判断的时刻（同时快照当时终端真正能服务哪些查询）、监考席揭封时刻、密封终端回单、以及错发故障片或提前揭答事件。
+
+- 考卷由独立监考席封入 HMAC 信封（`paper-seal`），学员**先签判断、后揭封**；密封合同下未先收判断不允许揭封。判断事件序号早于揭封序号，即向不在场评委证明这是盲判。
+- 错发的故障片、已揭开的答案不可抹去：`fault_material_misdispatched`、`answer_exposed_before_judgment`、`materials_released_to_candidate` 一旦入链即永久取消盲判先答成绩。
+- 讲解之后再交的卷记为复做（`operation_redo`），不是先答；**只交最终正确柜号拿不到先答成绩**。
+
+### 两种互斥采购合同（只办一种）
+
+| 合同 | 材料能否离开考场 | 可签成绩 |
+|---|---|---|
+| `sealed` 第三方监考席封存 | 不可带出场，全季考卷不得可复建；无第三席保管条件的客户只能另订 | 盲判先答条款可签（顺序+内容均成立时） |
+| `open_walkthrough` 开放讲评 | 开考前把每一步真实故障材料密封成交付包交获准学员带走 | 盲判永不签；外部评委用独立终端复算同一交卷，操作条款可签 |
+
+### 独立阅卷席与培训册
+
+`GradingDesk` 不接触考生终端，只凭考试日志、监考信封、密封回单和归档磁带工作：校验哈希链与封条，按收妥顺序认定先答是否盲、是否与机器当时实况一致，再从磁带重建制品核对值班表对柜号表的完整摘要钉（另一批同名柜号不能满足），并在开放合同下用全新终端独立复算。
+
+`TrainingBook` 是又一条独立哈希链，具名记录成绩与补训工单；工单关闭后失败事实仍保留。
+
+### 考试 CLI 速览
+
+```bash
+# 监考席封存考卷（两种故障之一）
+./duty-tape exam --exam-root room paper-seal \
+  --paper-id PAPER-7 --season S-Q4 --fault locker_dependency_missing \
+  --probe-identifier 'Zhou Ning' --probe-date 2026-11-27 --target-locker-id L1 \
+  --paper-out inv/paper.json --envelope-out inv/envelope.json
+
+# 开考（密封合同须有第三席；开放合同用 --contract open_walkthrough）
+./duty-tape exam --exam-root room start --exam-id EXAM-1 --contract sealed \
+  --season S-Q4 --paper-id PAPER-7 --probe-identifier 'Zhou Ning' \
+  --probe-date 2026-11-27 --target-locker-id L1 \
+  --paper inv/paper.json --envelope inv/envelope.json
+
+# 记录发料、在揭封前收下盲判、揭封
+./duty-tape exam --exam-root room dispense --label segment-1 --tape seg0.jsonl --artifact-digests sha256:...
+./duty-tape exam --exam-root room judgment --candidate 'Chen An' \
+  --terminal-root /tmp/term --abbreviation 1 --person 1 --locker 0
+./duty-tape exam --exam-root room unseal --paper inv/paper.json --envelope inv/envelope.json
+
+# 实际接班后交一张能查到柜号的密封回单
+./duty-tape exam --exam-root room receipt --exam-id EXAM-1 \
+  --terminal-root /tmp/term --query-kind locker --identifier L1 --out receipt.json
+./duty-tape exam --exam-root room handover --candidate 'Chen An' --receipt receipt.json
+
+# 独立阅卷入口：出具本合同确能承担的成绩
+./duty-tape exam --exam-root room grade
+
+# 开放合同：外部评委独立终端复算
+./duty-tape exam --exam-root room recompute --work-root /tmp/judge-terminal
+
+# 培训册：具名成绩与补训工单
+./duty-tape exam --exam-root room book --book book.jsonl record-grade --candidate 'Chen An'
+./duty-tape exam --exam-root room book --book book.jsonl verify
+```
+
+四个规定操作单（正常单、联系人片未到、同名外批次柜号、开放讲评复算）的完整可运行叙事见 `python3 demo_exam.py`。
+
