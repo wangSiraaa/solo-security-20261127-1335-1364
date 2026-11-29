@@ -1,0 +1,79 @@
+{
+  "schema": "grid-font-pack/1",
+  "id": "tactile-signs",
+  "name": "触读方向牌凸点包",
+  "version": "1.0.0",
+  "fallback": "?",
+  "glyphs": {
+    "出": {"primitive": "arrow_e", "advance": 4},
+    "西": {"primitive": "arrow_w", "advance": 4},
+    "转": {"primitive": "turn_t", "advance": 4},
+    "折": {"primitive": "turn_x", "advance": 4},
+    "直": {"primitive": "bar_s", "advance": 4},
+    "重": {"primitive": "heavy", "advance": 4},
+    "?": {"primitive": "ask", "advance": 4}
+  },
+  "primitives": {
+    "arrow_e": [
+      {"op": "square", "x": 2, "y": 0},
+      {"op": "square", "x": 1, "y": 1},
+      {"op": "square", "x": 2, "y": 1},
+      {"op": "square", "x": 0, "y": 2},
+      {"op": "square", "x": 1, "y": 2},
+      {"op": "square", "x": 2, "y": 2}
+    ],
+    "arrow_w": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 1, "y": 0},
+      {"op": "square", "x": 2, "y": 0},
+      {"op": "square", "x": 0, "y": 1},
+      {"op": "square", "x": 1, "y": 1},
+      {"op": "square", "x": 0, "y": 2}
+    ],
+    "turn_t": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 1, "y": 0},
+      {"op": "square", "x": 0, "y": 1},
+      {"op": "square", "x": 0, "y": 2},
+      {"op": "square", "x": 1, "y": 2}
+    ],
+    "turn_x": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 1, "y": 0},
+      {"op": "square", "x": 1, "y": 1},
+      {"op": "square", "x": 0, "y": 2},
+      {"op": "square", "x": 1, "y": 2}
+    ],
+    "bar_s": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 0, "y": 1},
+      {"op": "square", "x": 0, "y": 2}
+    ],
+    "heavy": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 1, "y": 0},
+      {"op": "square", "x": 2, "y": 0},
+      {"op": "square", "x": 3, "y": 0},
+      {"op": "square", "x": 0, "y": 1},
+      {"op": "square", "x": 1, "y": 1},
+      {"op": "square", "x": 2, "y": 1},
+      {"op": "square", "x": 3, "y": 1},
+      {"op": "square", "x": 0, "y": 2},
+      {"op": "square", "x": 1, "y": 2},
+      {"op": "square", "x": 2, "y": 2},
+      {"op": "square", "x": 3, "y": 2},
+      {"op": "square", "x": 0, "y": 3},
+      {"op": "square", "x": 1, "y": 3},
+      {"op": "square", "x": 2, "y": 3},
+      {"op": "square", "x": 3, "y": 3}
+    ],
+    "ask": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 1, "y": 0},
+      {"op": "square", "x": 2, "y": 0},
+      {"op": "square", "x": 2, "y": 1},
+      {"op": "square", "x": 1, "y": 2},
+      {"op": "square", "x": 1, "y": 4}
+    ]
+  }
+}

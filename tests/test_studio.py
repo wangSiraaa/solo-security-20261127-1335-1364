@@ -11,8 +11,23 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from subtitle_studio import FontStudio, LayoutProfile  # noqa: E402
-from subtitle_studio.acceptance import run_acceptance  # noqa: E402
+from subtitle_studio.acceptance import run_acceptance, run_tactile_acceptance  # noqa: E402
 from subtitle_studio.errors import PackageQuotaError, StaleAdmissionError  # noqa: E402
+from subtitle_studio.tactile import (  # noqa: E402
+    Bracket,
+    ClampLedger,
+    DailyOpen,
+    FontRework,
+    GoLiveBlocked,
+    Inspector,
+    InstallOrder,
+    SLOTLESS,
+    SignBook,
+    SignDesk,
+    allocate_plan,
+    rotate_cells,
+    tactile_rect,
+)
 
 PACKAGES = ROOT / "packages"
 
@@ -129,6 +144,201 @@ class StudioTests(unittest.TestCase):
     def test_profile_rejects_bad_mode(self) -> None:
         with self.assertRaises(ValueError):
             LayoutProfile(text="x", mode="weird")
+
+
+class TactileTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.studio = FontStudio(store_dir=self.tmp.name)
+        self.raw = json.loads((PACKAGES / "tactile_signs.json").read_text(encoding="utf-8"))
+        self.receipt = self.studio.import_path(PACKAGES / "tactile_signs.json")
+        self.book, self.pats = self._book()
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _pattern(self, char: str):
+        lock = self.studio.lock_layout(char, package_id="tactile-signs", line_width=16)
+        result = lock["glyph_results"][0]
+        return self.studio.read_canvas(lock["lock_id"]).matrix, result
+
+    def _book(self):
+        from subtitle_studio.tactile import pattern_from_matrix
+
+        book = SignBook(book_id="museum-2026")
+        pats = {}
+        for instruction, char, label in [
+            ("east", "出", "东出口"),
+            ("west", "西", "西出口"),
+            ("turn", "转", "转弯"),
+            ("return", "折", "折返"),
+            ("straight", "直", "直行"),
+            ("unknown", "?", "未知"),
+        ]:
+            m, _ = self._pattern(char)
+            p = pattern_from_matrix(m)
+            pats[char] = p
+            book.add(instruction, p, label)
+        return book, pats
+
+    def test_rotation_model_pairs(self) -> None:
+        E, W = self.pats["出"], self.pats["西"]
+        T, X = self.pats["转"], self.pats["折"]
+        S = self.pats["直"]
+        self.assertEqual(rotate_cells(E, 180), W)
+        self.assertEqual(rotate_cells(W, 180), E)
+        self.assertEqual(rotate_cells(T, 180), X)
+        self.assertEqual(rotate_cells(S, 180), S)
+        # two quarter turns compose to a half turn (180 degrees).
+        self.assertEqual(rotate_cells(rotate_cells(E, 90), 90), rotate_cells(E, 180))
+        # four quarter turns return the normalized shape.
+        self.assertEqual(
+            rotate_cells(rotate_cells(rotate_cells(rotate_cells(E, 90), 90), 90), 90),
+            rotate_cells(E, 0),
+        )
+
+    def test_desk_reads_actual_substituted_bumps(self) -> None:
+        self.assertIn("重", self.receipt["rejected"])
+        desk = SignDesk(self.studio, "tactile-signs", self.book)
+        heavy = desk.make_plate("plate-heavy", "重", "unknown", immutable_bumps=True)
+        self.assertTrue(heavy.substituted)
+        self.assertEqual(heavy.rendered_char, "?")
+        self.assertEqual(heavy.pattern, self.pats["?"])
+
+    def test_meanings_cover_both_slotless_orientations(self) -> None:
+        desk = SignDesk(self.studio, "tactile-signs", self.book)
+        east = desk.make_plate("plate-east", "出", "east", immutable_bumps=True)
+        straight = desk.make_plate("plate-straight", "直", "straight")
+        cred = desk.certify([east, straight])
+        table = {r["plate_id"]: r for r in desk.meanings_table(cred)}
+        self.assertEqual(table["plate-east"]["slotless_bracket"]["0"], "东出口")
+        self.assertEqual(table["plate-east"]["slotless_bracket"]["180"], "西出口")
+        self.assertFalse(table["plate-east"]["slotless_bracket"]["orientation_invariant"])
+        self.assertTrue(table["plate-straight"]["slotless_bracket"]["orientation_invariant"])
+        self.assertEqual(tactile_rect(east.pattern)["cells"], len(east.pattern))
+
+    def test_delivery_plan_consumes_single_clamp_and_defers(self) -> None:
+        desk = SignDesk(self.studio, "tactile-signs", self.book)
+        east = desk.make_plate("plate-east", "出", "east", immutable_bumps=True)
+        west = desk.make_plate("plate-west", "西", "west", immutable_bumps=True)
+        straight = desk.make_plate("plate-straight", "直", "straight")
+        ledger = ClampLedger(total=1)
+        plan = allocate_plan(
+            east_plate=east,
+            west_plate=west,
+            straight_plate=straight,
+            ledger=ledger,
+            font=FontRework(reworkable={"plate-straight"}),
+            east_live_instruction="east",
+            book=self.book,
+        )
+        self.assertEqual(list(plan.clamp_assignment.values()), ["east:plate-east"])
+        self.assertEqual(ledger.available(), 0)
+        self.assertIn("plate-west", plan.deferred)
+        # 直 shelves on both segments with no clamp.
+        straight_segments = {s.segment_id for s in plan.segments if any(p[0] == "plate-straight" for p in s.plates)}
+        self.assertEqual(straight_segments, {"east", "west"})
+
+    def test_inspection_blocks_and_permits(self) -> None:
+        desk = SignDesk(self.studio, "tactile-signs", self.book)
+        east = desk.make_plate("plate-east", "出", "east", immutable_bumps=True)
+        west = desk.make_plate("plate-west", "西", "west", immutable_bumps=True)
+        straight = desk.make_plate("plate-straight", "直", "straight")
+        cred = desk.certify([east, west, straight])
+        open_map = DailyOpen(open_segments={"east": {"E1"}, "west": {"W1"}})
+        inspector = Inspector(self.book, open_map=open_map)
+        clamp_units = {"clamp-0": "east:E1"}
+
+        ticket = inspector.go_live(
+            InstallOrder("o1", "east:E1", "east", "E1", "plate-east", Bracket("clamp", 0), 0),
+            cred,
+            felt_pattern=east.pattern,
+            current_package_hash=self.receipt["content_hash"],
+            clamp_units_used=clamp_units,
+        )
+        self.assertNotIsInstance(ticket, GoLiveBlocked)
+        self.assertEqual(inspector.read_ticket(ticket.ticket_id)["instruction"], "east")
+
+        # upright legal, but flip reading collides with live east -> conflict.
+        conflict = inspector.go_live(
+            InstallOrder("o2", "west:W3", "west", "W1", "plate-west", SLOTLESS, 0),
+            cred,
+            felt_pattern=west.pattern,
+            current_package_hash=self.receipt["content_hash"],
+        )
+        self.assertIsInstance(conflict, GoLiveBlocked)
+        self.assertEqual(conflict.reason, "reading_conflict")
+
+        # closed route blocks a straight plate that would otherwise pass.
+        closed = Inspector(
+            self.book,
+            open_map=DailyOpen(open_segments={"east": {"E1"}, "west": {"W1"}}, closed_segments={("west", "W1")}),
+        )
+        blocked = closed.go_live(
+            InstallOrder("o3", "west:W1", "west", "W1", "plate-straight", SLOTLESS, 0),
+            cred,
+            felt_pattern=straight.pattern,
+            current_package_hash=self.receipt["content_hash"],
+        )
+        self.assertEqual(blocked.reason, "route_closed")
+
+        # wrong orientation: order pins upright, felt bumps inverted.
+        wrong = inspector.go_live(
+            InstallOrder("o4", "east:E2", "east", "E1", "plate-east", Bracket("clamp", 0), 0),
+            cred,
+            felt_pattern=rotate_cells(east.pattern, 180),
+            current_package_hash=self.receipt["content_hash"],
+            clamp_units_used=clamp_units,
+        )
+        self.assertEqual(wrong.reason, "wrong_orientation")
+
+        # unlicensed: felt bumps are not this plate at all.
+        foreign = inspector.go_live(
+            InstallOrder("o5", "west:W1", "west", "W1", "plate-straight", SLOTLESS, 0),
+            cred,
+            felt_pattern=east.pattern,
+            current_package_hash=self.receipt["content_hash"],
+        )
+        self.assertEqual(foreign.reason, "unlicensed_object")
+
+        # stale credential: upstream revision changed.
+        stale = inspector.go_live(
+            InstallOrder("o6", "west:W3", "west", "W1", "plate-west", SLOTLESS, 0),
+            cred,
+            felt_pattern=west.pattern,
+            current_package_hash="0" * 64,
+        )
+        self.assertEqual(stale.reason, "stale_credential")
+
+    def test_tactile_acceptance_narrative(self) -> None:
+        result = run_tactile_acceptance(verbose=False)
+        self.assertTrue(result["ok"])
+        self.assertGreaterEqual(len(result["checks"]), 8)
+
+    def test_collision_detection_swap_order_and_no_clone(self) -> None:
+        desk = SignDesk(self.studio, "tactile-signs", self.book)
+        west = desk.make_plate("plate-west", "西", "west", immutable_bumps=True)
+        east = desk.make_plate("plate-east", "出", "east", immutable_bumps=True)
+        straight = desk.make_plate("plate-straight", "直", "straight")
+        # new-vs-live collision against the still-live east meaning.
+        collisions = desk.detect_collisions([west], live={"east": "east:E1"})
+        self.assertTrue(any(c["kind"] == "new_vs_live" for c in collisions))
+        # new-vs-new collision: same bumps, different instruction.
+        clash = SignDesk(self.studio, "tactile-signs", self.book)
+        twin = clash.make_plate("plate-twin", "出", "west")  # 出 bumps, but intended west
+        newnew = clash.detect_collisions([east, twin])
+        self.assertTrue(any(c["kind"] == "new_vs_new" for c in newnew))
+        # install-before-remove ordering.
+        swap = desk.swap_sequence(install_first=["plate-west"], decommission=["plate-east"])
+        self.assertEqual([s["step"] for s in swap], ["install", "remove"])
+        # the single clamp cannot be cloned.
+        ledger = ClampLedger(total=1)
+        self.assertIsNotNone(ledger.assign("east:E1"))
+        self.assertIsNone(ledger.assign("west:W1"))
+        self.assertEqual(len(ledger.assignments), 1)
+        # reinstall moves the same unit, still only one.
+        ledger.reinstall("clamp-0", "west:W1")
+        self.assertEqual(ledger.location_of("clamp-0"), "west:W1")
 
 
 if __name__ == "__main__":

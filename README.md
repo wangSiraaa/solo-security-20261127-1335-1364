@@ -218,6 +218,66 @@ curl http://127.0.0.1:8765/api/locks/<lock_id>/canvas
 curl http://127.0.0.1:8765/api/admissions/<admission_id>/verify
 ```
 
+## 触摸方向牌：制牌席、单只定向夹、巡检上线单
+
+`packages/tactile_signs.json` 是一套方向/转向凸点包。制牌席不读系统字体，而是
+导入包、按真实版面锁定、再读回**实际画出的凸点格**（包括真实发生的替代），把
+每张牌在“正常朝向”以及其许可支架允许的其他朝向下的含义列出来。
+
+```bash
+python3 -m subtitle_studio --store /tmp/tactile tactile packages/tactile_signs.json
+```
+
+```text
+credential: cred_26eb0b0f...  book: museum-2026
+  plate-east     intended=东出口  normal=东出口  flip=西出口  invariant=False
+  plate-straight intended=直行    normal=直行    flip=直行    invariant=True
+  plate-turn     intended=转弯    normal=转弯    flip=折返    invariant=False
+  plate-west     intended=西出口  normal=西出口  flip=东出口  invariant=False
+```
+
+朝向模型与整数几何（`subtitle_studio/tactile.py`）：
+
+- 无槽扶手可正放或倒置（沿扶手平面旋转 180°）；`Bracket("slotless")` 允许两种朝向，
+  `Bracket("clamp", θ)` / `Bracket("slot", θ)` 钉死到一个朝向；
+- `rotate_cells(pattern, θ)` 在本地整数格上做旋转并归一化，`tactile_rect` 给出触读矩形；
+- 只有“正倒同义”的牌（`orientation_invariant`）能在无夹的无槽扶手上安全使用；
+  若某个许可朝向读出**另一条正在使用**的指令，则判为**读形冲突**。
+
+资源只有一只可重复安装的定向夹和一套可改凸点的字模（`ClampLedger`、`FontRework`）：
+
+- 选定 `clamp_old_east` 方案：把唯一夹子钉给**凸点不可改的旧形东牌**；
+- 西段借走夹子后不再有夹，只能上“正倒同义”的对称直行牌（普通上架，两路都可）；
+  其余非同义西牌**推迟**，绝不复制第二只夹子（`ClampLedger.assign` 第二次返回 `None`）；
+- 制牌席的 `detect_collisions` 在采纳新指令前做碰撞检测，`swap_sequence` 给出
+  “先装后拆”的换牌顺序，避免两种含义短暂并存。
+
+巡检岗用**自己的安装单 + 现场摸到的格点 + 当日开放范围**签发或拦下上线单：
+
+```python
+from subtitle_studio.tactile import *
+
+ticket = inspector.go_live(order, credential,
+    felt_pattern=felt, current_package_hash=hash, clamp_units_used=clamp_units)
+blocked = inspector.go_live(...)   # GoLiveBlocked(reason=...)
+inspector.read_ticket(ticket.ticket_id)  # -> 指令 + 位置
+```
+
+拦截原因（`reason`，附中文 `reason_label`）：
+
+- `stale_credential` 旧版凭证：凭证对应的包修订已是旧版；
+- `unlicensed_object` 未经许可的实物：现场格点不对应任何已发牌的牌；
+- `wrong_orientation` 错误方位：现场格点是该牌但装在别的朝向；
+- `route_closed` 实地停用：该段路线今日未开放；
+- `reading_conflict` 读形冲突：某许可读法与仍在用的牌相同；
+- `flip_misread` 错误方位：某许可朝向读成别的批准指令（应加夹）。
+
+`python3 -m subtitle_studio selftest` 会同时跑核心与触摸方向牌两套验收叙事
+（`run_acceptance` + `run_tactile_acceptance`），后者覆盖：真实替代凸点、双朝向含义、
+单夹分配与防复制、对称直行两路上架、新西牌“正读合法但倒读撞现役东牌”的冲突、
+以及“只改上游新图元→旧版凭证”“恢复凭证仅封路→实地停用”两种均从正常上线口挡下，
+最后用另一套指令册、实际凸点与手持定向夹记录重做一遍。
+
 ## 测试
 
 ```bash

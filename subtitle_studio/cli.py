@@ -166,12 +166,43 @@ def cmd_serve(args: argparse.Namespace) -> int:
 
 
 def cmd_selftest(args: argparse.Namespace) -> int:
-    from .acceptance import run_acceptance
+    from .acceptance import run_acceptance, run_tactile_acceptance
 
     result = run_acceptance(verbose=not args.quiet)
+    tactile = run_tactile_acceptance(verbose=not args.quiet)
     if args.format == "json":
-        _print_json(result)
-    return 0 if result["ok"] else 1
+        _print_json({"ok": result["ok"] and tactile["ok"], "checks": result["checks"] + tactile["checks"]})
+    return 0 if (result["ok"] and tactile["ok"]) else 1
+
+
+def cmd_tactile(args: argparse.Namespace) -> int:
+    from .acceptance import _tactile_book
+    from .tactile import SignDesk
+
+    studio = _studio(args)
+    studio.import_path(args.package)
+    book, _ = _tactile_book(studio, args.package_id)
+    desk = SignDesk(studio, args.package_id, book)
+    plates = [
+        desk.make_plate("plate-east", "出", "east", immutable_bumps=True),
+        desk.make_plate("plate-west", "西", "west", immutable_bumps=True),
+        desk.make_plate("plate-turn", "转", "turn"),
+        desk.make_plate("plate-straight", "直", "straight"),
+    ]
+    credential = desk.certify(plates)
+    rows = desk.meanings_table(credential)
+    if args.format == "json":
+        _print_json({"credential": credential.to_dict(), "meanings": rows})
+    else:
+        print(f"credential: {credential.credential_id}  book: {book.book_id}")
+        for row in rows:
+            sb = row["slotless_bracket"]
+            print(
+                f"  {row['plate_id']:<14} intended={row['intended']!s:<6} "
+                f"normal={row['normal']['0']!s:<6} flip={sb['180']!s:<6} "
+                f"invariant={sb['orientation_invariant']}"
+            )
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -250,6 +281,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_test.add_argument("--quiet", action="store_true")
     p_test.add_argument("--format", choices=["text", "json"], default="text")
     p_test.set_defaults(func=cmd_selftest)
+
+    p_tactile = add_parser("tactile", help="read tactile plates and list meanings per orientation")
+    p_tactile.add_argument("package", nargs="?", default="packages/tactile_signs.json")
+    p_tactile.add_argument("--package-id", dest="package_id", default="tactile-signs")
+    p_tactile.add_argument("--format", choices=["text", "json"], default="text")
+    p_tactile.set_defaults(func=cmd_tactile)
 
     return parser
 
