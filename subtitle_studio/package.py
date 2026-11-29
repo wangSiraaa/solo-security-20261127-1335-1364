@@ -193,6 +193,23 @@ def count_ops(ops: list[dict[str, Any]]) -> int:
     return total
 
 
+def parse_ops_list(
+    raw_ops: Any,
+    limits: ImportLimits | None = None,
+    path: str = "ops",
+) -> list[dict[str, Any]]:
+    """Public wrapper: validate a standalone ops list against import quotas."""
+
+    limits = limits or ImportLimits()
+    return _parse_ops(raw_ops, path, limits)
+
+
+def collect_refs(ops: list[dict[str, Any]]) -> set[str]:
+    """Public wrapper: ids of every primitive referenced by an ops list."""
+
+    return _collect_refs(ops)
+
+
 def _collect_refs(ops: list[dict[str, Any]]) -> set[str]:
     refs: set[str] = set()
     for op in ops:

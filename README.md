@@ -145,6 +145,73 @@ python3 -m subtitle_studio --store /tmp/sub cut-classic fangyuan /tmp/fangyuan-c
 python3 -m subtitle_studio --store /tmp/sub import /tmp/fangyuan-classic.json
 ```
 
+## 巡展交付：制包与巡展排字
+
+馆内字库可以按**承印协议**分给没有馆内仓库的巡展机。协议逐字约定展出内容、
+可用版式（宽度）和可交出的原料；不同字共用的图元按原料政策分别处理。
+本实现选择的合同是 **工坊版**：交允许编辑的部件；只许出现在定稿照片里的
+受限原料由馆方提供可公开的等效笔画代替；拿不到替用品的字逐一列为未交，
+须另办（例如照相版定稿）。
+
+```bash
+# 制包：按协议 + 订单导出交付目录（内容寻址，目录名即交付哈希）
+python3 -m subtitle_studio --store /tmp/sub import packages/dongxi.json
+python3 -m subtitle_studio --store /tmp/sub export-touring dongxi \
+  --agreement examples/touring/agreement.dongxi.json \
+  --order examples/touring/order.full.json \
+  --out /tmp/deliveries
+
+# 巡展排字：接收机只认交付目录，不需要 --store，也读不到馆内仓库
+D=/tmp/deliveries/dlv_...
+python3 -m subtitle_studio tour-verify "$D"
+python3 -m subtitle_studio tour-compose "$D" "东西"
+python3 -m subtitle_studio tour-compose "$D" "东西" \
+  --edit 'pt_...=[{"op":"square","x":0,"y":0},{"op":"square","x":1,"y":0}]'
+python3 -m subtitle_studio tour-compose "$D" "东西" --frame-width 7   # 退出码 3：展框不足
+
+# 馆方台账：已交出的事实在重制后仍可查
+python3 -m subtitle_studio --store /tmp/sub tour-ledger --char 西
+```
+
+交付目录只有 `manifest.json`（外部收货清单）、`parts.json`（公开别名的可编辑
+部件）、`glyphs.json`（按签约版式特化后的获准字声明）。其中不含未获准字的
+正文、可还原声明、见习生的私有图元名称、原版目录或馆内准入令牌；制包端会
+先做净化自检再落盘。接收机用收货清单校验文件哈希并逐字重画比对，随后即可
+脱离馆内包输入新的一行获准文字、真正排出可验证的画布；未在清单上的字
+（如额外点名的岚）一律拒收，画布上以获准 `?` 代替。馆内准入令牌不能冒充
+外部收货清单。
+
+```python
+from subtitle_studio import FontStudio, TouringOffice, TouringReceiver
+
+studio = FontStudio(store_dir="/tmp/sub")
+studio.import_path("packages/dongxi.json")
+office = TouringOffice(studio)
+report = office.export_order("dongxi", agreement_dict, order_dict, "/tmp/deliveries")
+
+receiver = TouringReceiver(report["out_dir"], frame_width=16)
+receiver.verification_report()["verified"]     # 按收货清单逐字校验
+receiver.compose("东西")["canvas"]["unicode"]  # 新一行获准文字
+receiver.edit_part(shared_alias, new_ops)      # 工坊版：改共用部件并重排
+receiver.frame_report("东西")                  # 比较签约宽度与当地展框
+```
+
+完整叙事（足额订单、撤权重制、恢复授权、收窄展框、另办订单、脱离馆内包）：
+
+```bash
+python3 -m subtitle_studio tour-demo
+```
+
+承印协议与订单都是纯数据 JSON（见 [`examples/touring/`](examples/touring/)）：
+
+- 协议 `chars` 逐字给出 `exhibit`（是否获准展出）与 `widths`（签约版式宽度）；
+- `materials` 逐图元给出原料政策：`editable`（可作为可编辑部件交付）、
+  `photo_only`（只许出现在定稿照片里）、`structural`（内部编组，制包时摊平）；
+- `public_equivalents` 是馆方为受限原料提供的可公开等效笔画（只许方块，
+  不得引用，以免夹带可还原声明）；没有替用品的受限原料会把受影响的字
+  逐一列为未交；
+- 订单一次只订一个宽度；未签的规格须另订。
+
 ## 声明式包格式
 
 包是 UTF-8 JSON，没有 `eval`、脚本字段、插件路径或系统字体名。完整示例见

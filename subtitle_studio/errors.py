@@ -59,3 +59,30 @@ class CycleDetected(GlyphRenderError):
 
 class LayoutOverflow(StudioError):
     """The locked profile has no feasible canvas area for the text."""
+
+
+class TouringError(StudioError):
+    """Base class for touring-export (制包) and touring-receiver (巡展排字) errors."""
+
+
+class AgreementError(TouringError):
+    """The printing agreement (承印协议) is malformed or unsupported."""
+
+
+class OrderError(TouringError):
+    """A touring order (订单) is malformed."""
+
+
+class DeliveryError(TouringError):
+    """The delivery directory is missing, tampered, or cannot be honoured."""
+
+
+class FrameMismatch(TouringError):
+    """The contracted layout width does not fit the receiver's local frame."""
+
+    def __init__(self, report: dict):
+        self.report = report
+        super().__init__(
+            f"contracted width {report.get('contracted_width')} does not fit "
+            f"local frame {report.get('frame_width')}"
+        )

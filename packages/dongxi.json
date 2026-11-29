@@ -1,0 +1,426 @@
+{
+  "schema": "grid-font-pack/1",
+  "id": "dongxi",
+  "name": "东西巡展馆藏字库",
+  "version": "1.0.0",
+  "fallback": "?",
+  "glyphs": {
+    "东": {
+      "primitive": "dong_root",
+      "advance": 4
+    },
+    "西": {
+      "primitive": "xi_root",
+      "advance": 4
+    },
+    "岚": {
+      "primitive": "lan_root",
+      "advance": 4
+    },
+    "夜": {
+      "primitive": "ye_root",
+      "advance": 4
+    },
+    "露": {
+      "primitive": "lu_root",
+      "advance": 4
+    },
+    "?": {
+      "primitive": "ask3",
+      "advance": 4
+    }
+  },
+  "primitives": {
+    "heng3": [
+      {
+        "op": "square",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 0
+      }
+    ],
+    "dong_body": [
+      {
+        "op": "square",
+        "x": 1,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 3
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 3
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 3
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 4
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 4
+      }
+    ],
+    "dong_flourish": [
+      {
+        "op": "square",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 2
+      }
+    ],
+    "dong_narrow": [
+      {
+        "op": "ref",
+        "ref": "dong_body"
+      },
+      {
+        "op": "ref",
+        "ref": "heng3",
+        "x": 0,
+        "y": 1
+      }
+    ],
+    "dong_wide": [
+      {
+        "op": "ref",
+        "ref": "dong_narrow"
+      },
+      {
+        "op": "ref",
+        "ref": "dong_flourish"
+      }
+    ],
+    "dong_root": [
+      {
+        "op": "branch",
+        "cases": [
+          {
+            "when": {
+              "line_width_gte": 12
+            },
+            "ops": [
+              {
+                "op": "ref",
+                "ref": "dong_wide"
+              }
+            ]
+          },
+          {
+            "otherwise": true,
+            "ops": [
+              {
+                "op": "ref",
+                "ref": "dong_narrow"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "xi_body": [
+      {
+        "op": "square",
+        "x": 0,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 3
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 4
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 4
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 4
+      }
+    ],
+    "ye_pie": [
+      {
+        "op": "square",
+        "x": 1,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 1
+      }
+    ],
+    "xi_root": [
+      {
+        "op": "ref",
+        "ref": "heng3"
+      },
+      {
+        "op": "ref",
+        "ref": "xi_body"
+      },
+      {
+        "op": "ref",
+        "ref": "ye_pie",
+        "x": 0,
+        "y": 2
+      }
+    ],
+    "ye_body": [
+      {
+        "op": "square",
+        "x": 1,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 3
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 4
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 4
+      }
+    ],
+    "ye_root": [
+      {
+        "op": "ref",
+        "ref": "ye_body"
+      },
+      {
+        "op": "ref",
+        "ref": "ye_pie",
+        "x": 1,
+        "y": 2
+      }
+    ],
+    "lan_body": [
+      {
+        "op": "square",
+        "x": 1,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 3
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 4
+      }
+    ],
+    "lan_root": [
+      {
+        "op": "ref",
+        "ref": "lan_body"
+      },
+      {
+        "op": "ref",
+        "ref": "ye_pie",
+        "x": 1,
+        "y": 3
+      }
+    ],
+    "lu_body": [
+      {
+        "op": "square",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 2
+      }
+    ],
+    "wu_hook": [
+      {
+        "op": "square",
+        "x": 1,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 0,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 1
+      }
+    ],
+    "lu_root": [
+      {
+        "op": "ref",
+        "ref": "lu_body"
+      },
+      {
+        "op": "ref",
+        "ref": "wu_hook",
+        "x": 1,
+        "y": 3
+      }
+    ],
+    "ask3": [
+      {
+        "op": "square",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 0
+      },
+      {
+        "op": "square",
+        "x": 2,
+        "y": 1
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 2
+      },
+      {
+        "op": "square",
+        "x": 1,
+        "y": 4
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "schema": "touring-order/1",
+  "id": "order-separate-001",
+  "chars": ["东", "露"],
+  "width": 8
+}

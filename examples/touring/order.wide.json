@@ -1,0 +1,6 @@
+{
+  "schema": "touring-order/1",
+  "id": "order-wide-001",
+  "chars": ["东"],
+  "width": 12
+}

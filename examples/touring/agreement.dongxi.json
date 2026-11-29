@@ -1,0 +1,35 @@
+{
+  "schema": "touring-agreement/1",
+  "id": "chengyin-2026-08",
+  "package_id": "dongxi",
+  "contract": "workshop",
+  "imprint": "xunzhan-01",
+  "font_size": 5,
+  "chars": {
+    "东": {"exhibit": true, "widths": [8]},
+    "西": {"exhibit": true, "widths": [8]},
+    "露": {"exhibit": true, "widths": [8]},
+    "岚": {"exhibit": false},
+    "夜": {"exhibit": false}
+  },
+  "materials": {
+    "heng3": "editable",
+    "dong_body": "editable",
+    "dong_narrow": "structural",
+    "dong_wide": "structural",
+    "dong_flourish": "photo_only",
+    "xi_body": "editable",
+    "ye_pie": "photo_only",
+    "ye_body": "photo_only",
+    "lan_body": "photo_only",
+    "lu_body": "editable",
+    "wu_hook": "photo_only",
+    "ask3": "photo_only"
+  },
+  "public_equivalents": {
+    "ye_pie": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 1, "y": 1}
+    ]
+  }
+}

@@ -1,13 +1,18 @@
 """Restricted declarative grid-font importer and safe subtitle compositor."""
 
 from .errors import (
+    AgreementError,
     BudgetExceeded,
     CanvasOverflow,
     CycleDetected,
+    DeliveryError,
+    FrameMismatch,
+    OrderError,
     PackageFormatError,
     PackageQuotaError,
     StaleAdmissionError,
     StudioError,
+    TouringError,
 )
 from .studio import FontStudio
 
@@ -15,6 +20,7 @@ from .studio import FontStudio
 FontImporter = FontStudio
 SubtitleCompositor = FontStudio
 from .profiles import LayoutProfile, MachinePolicy
+from .touring import TouringOffice, TouringReceiver
 
 __all__ = [
     "FontStudio",
@@ -22,6 +28,8 @@ __all__ = [
     "SubtitleCompositor",
     "LayoutProfile",
     "MachinePolicy",
+    "TouringOffice",
+    "TouringReceiver",
     "StudioError",
     "PackageFormatError",
     "PackageQuotaError",
@@ -29,6 +37,11 @@ __all__ = [
     "BudgetExceeded",
     "CanvasOverflow",
     "CycleDetected",
+    "TouringError",
+    "AgreementError",
+    "OrderError",
+    "DeliveryError",
+    "FrameMismatch",
 ]
 
 __version__ = "1.0.0"

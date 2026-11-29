@@ -225,10 +225,98 @@ def build_gewu() -> dict[str, Any]:
     }
 
 
+def build_dongxi() -> dict[str, Any]:
+    """In-house library for the touring-exhibition narrative.
+
+    东 and 西 share one horizontal stroke (heng3).  西 also uses a stroke
+    borrowed from 夜 (ye_pie); the in-house sample 岚 and 夜 itself reference
+    the same ye_pie.  露 uses wu_hook, for which the museum publishes no
+    equivalent.  东 carries a wide-line flourish branch that is only selected
+    for line_width >= 12, so a width-8 contract never ships it.
+    """
+
+    def cells(coords: list[tuple[int, int]]) -> list[dict[str, int]]:
+        return [{"op": "square", "x": x, "y": y} for x, y in coords]
+
+    primitives: dict[str, Any] = {
+        # The shared horizontal stroke: one 3-cell bar.
+        "heng3": cells([(0, 0), (1, 0), (2, 0)]),
+        "dong_body": cells([(1, 0), (1, 2), (0, 3), (1, 3), (2, 3), (0, 4), (2, 4)]),
+        # Photo-only flourish, reachable only on the unsigned wide branch.
+        "dong_flourish": cells([(0, 0), (2, 0), (0, 2), (2, 2)]),
+        "dong_narrow": [
+            {"op": "ref", "ref": "dong_body"},
+            {"op": "ref", "ref": "heng3", "x": 0, "y": 1},
+        ],
+        "dong_wide": [
+            {"op": "ref", "ref": "dong_narrow"},
+            {"op": "ref", "ref": "dong_flourish"},
+        ],
+        "dong_root": [
+            {
+                "op": "branch",
+                "cases": [
+                    {"when": {"line_width_gte": 12}, "ops": [{"op": "ref", "ref": "dong_wide"}]},
+                    {"otherwise": True, "ops": [{"op": "ref", "ref": "dong_narrow"}]},
+                ],
+            }
+        ],
+        "xi_body": cells([(0, 1), (2, 1), (2, 3), (0, 4), (1, 4), (2, 4)]),
+        # The 夜-character component: a two-cell falling slash.
+        "ye_pie": cells([(1, 0), (0, 1)]),
+        "xi_root": [
+            {"op": "ref", "ref": "heng3"},
+            {"op": "ref", "ref": "xi_body"},
+            {"op": "ref", "ref": "ye_pie", "x": 0, "y": 2},
+        ],
+        "ye_body": cells([(1, 0), (0, 1), (1, 1), (2, 1), (0, 2), (0, 3), (0, 4), (2, 4)]),
+        "ye_root": [
+            {"op": "ref", "ref": "ye_body"},
+            {"op": "ref", "ref": "ye_pie", "x": 1, "y": 2},
+        ],
+        "lan_body": cells([(1, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (0, 3), (0, 4)]),
+        "lan_root": [
+            {"op": "ref", "ref": "lan_body"},
+            {"op": "ref", "ref": "ye_pie", "x": 1, "y": 3},
+        ],
+        "lu_body": cells([(0, 0), (1, 0), (2, 0), (1, 1), (0, 2), (1, 2), (2, 2)]),
+        # Restricted hook with no published equivalent.
+        "wu_hook": cells([(1, 0), (0, 1), (1, 1)]),
+        "lu_root": [
+            {"op": "ref", "ref": "lu_body"},
+            {"op": "ref", "ref": "wu_hook", "x": 1, "y": 3},
+        ],
+        "ask3": cells([(0, 0), (1, 0), (2, 0), (2, 1), (1, 2), (1, 4)]),
+    }
+    glyph_order = {
+        "东": "dong_root",
+        "西": "xi_root",
+        "岚": "lan_root",
+        "夜": "ye_root",
+        "露": "lu_root",
+        "?": "ask3",
+    }
+    return {
+        "schema": "grid-font-pack/1",
+        "id": "dongxi",
+        "name": "东西巡展馆藏字库",
+        "version": "1.0.0",
+        "fallback": "?",
+        "glyphs": {ch: {"primitive": pid, "advance": 4} for ch, pid in glyph_order.items()},
+        "primitives": primitives,
+    }
+
+
+
 def main() -> None:
     out_dir = Path(__file__).resolve().parents[1] / "packages"
     out_dir.mkdir(exist_ok=True)
-    for filename, pack in [("fangyuan.json", build_fangyuan()), ("gewu.json", build_gewu())]:
+    packs = [
+        ("fangyuan.json", build_fangyuan()),
+        ("gewu.json", build_gewu()),
+        ("dongxi.json", build_dongxi()),
+    ]
+    for filename, pack in packs:
         path = out_dir / filename
         path.write_text(json.dumps(pack, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"wrote {path} ({path.stat().st_size} bytes)")

@@ -231,7 +231,9 @@ class LayoutEngine:
         x: int,
         y: int,
     ) -> AttemptResult:
-        ops = self.package.primitives[spec.root]
+        # Go through the resolver so the studio builtin fallback — which is
+        # not stored in package.primitives — also resolves.
+        ops = self.resolver()(spec.root)
         return execute_declaration(
             spec.root,
             ops,

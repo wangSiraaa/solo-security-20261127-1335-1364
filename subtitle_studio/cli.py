@@ -6,8 +6,9 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from .errors import StaleAdmissionError, StudioError
+from .errors import FrameMismatch, StaleAdmissionError, StudioError
 from .studio import FontStudio
+from .touring import TouringOffice, TouringReceiver
 
 
 def _studio(args: argparse.Namespace) -> FontStudio:
@@ -174,6 +175,118 @@ def cmd_selftest(args: argparse.Namespace) -> int:
     return 0 if result["ok"] else 1
 
 
+def cmd_export_touring(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    office = TouringOffice(studio)
+    report = office.export_order(
+        args.package_id,
+        Path(args.agreement),
+        Path(args.order),
+        Path(args.out),
+    )
+    if args.format == "json":
+        _print_json(report)
+    else:
+        print(f"delivery: {report['delivery_id']}  ({report['out_dir']})")
+        print(f"  contract: {report['contract']}  spec: width {report['spec']['width']}")
+        if report["delivered"]:
+            print(f"  delivered: {''.join(sorted(report['delivered']))}")
+        for char, reason in sorted(report["undelivered"].items()):
+            print(f"  undelivered (未交): {char} — {reason}")
+        for char, reason in sorted(report["refused"].items()):
+            print(f"  refused: {char} — {reason}")
+        if report["requires_separate_handling"]:
+            print(f"  requires separate handling (另办): {''.join(report['requires_separate_handling'])}")
+        print(f"  complete: {report['complete']}  ledger seq: {report['ledger_seq']}")
+    return 0 if report["complete"] else 1
+
+
+def cmd_tour_verify(args: argparse.Namespace) -> int:
+    receiver = TouringReceiver(args.delivery_dir, frame_width=args.frame_width)
+    report = receiver.verification_report()
+    if args.format == "json":
+        _print_json(report)
+    else:
+        print(f"delivery {report['delivery_id']}  contract {report['contract']}")
+        for check in report["checks"]:
+            mark = "ok" if check["ok"] else "FAIL"
+            print(f"  [{mark}] {check['check']}")
+        print(f"verified: {report['verified']}  locally_modified: {report['locally_modified']}")
+    return 0 if report["verified"] else 1
+
+
+def _apply_edits(receiver: TouringReceiver, edits: list[str]) -> None:
+    for edit in edits:
+        if "=" not in edit:
+            raise StudioError(f"--edit expects ALIAS=OPS_JSON, got {edit!r}")
+        alias, ops_json = edit.split("=", 1)
+        receiver.edit_part(alias, json.loads(ops_json))
+
+
+def cmd_tour_compose(args: argparse.Namespace) -> int:
+    receiver = TouringReceiver(args.delivery_dir, frame_width=args.frame_width)
+    _apply_edits(receiver, args.edit or [])
+    try:
+        lock = receiver.compose(args.text)
+    except FrameMismatch as exc:
+        if args.format == "json":
+            _print_json(exc.report)
+        else:
+            print(f"frame mismatch: contracted width {exc.report['contracted_width']} "
+                  f"does not fit local frame {exc.report['frame_width']}")
+            print("比较: 签约宽度 "
+                  f"{exc.report['contracted_width']} vs 当地可安放幅面 {exc.report['frame_width']}")
+        return 3
+    if args.format == "json":
+        _print_json(lock)
+    else:
+        print(f"lock {lock['lock_id']}  delivery {lock['delivery_id']}")
+        print(lock["canvas"]["unicode"])
+        for glyph in lock["glyph_results"]:
+            print(
+                f"  {glyph['requested_char']} -> {glyph['rendered_char']} "
+                f"{glyph['outcome']} [{glyph['delivery_status']}]"
+            )
+    return 0
+
+
+def cmd_tour_ledger(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    office = TouringOffice(studio)
+    if args.char:
+        payload: Any = office.facts_for_char(args.char)
+    else:
+        payload = office.ledger()
+    if args.format == "json":
+        _print_json(payload)
+    else:
+        if args.char:
+            for fact in payload:
+                print(
+                    f"seq {fact['seq']}  {fact['status']:11s}  {fact['delivery_id']}  "
+                    f"order {fact['order_id']}"
+                )
+            if not payload:
+                print(f"(no delivery facts for {args.char})")
+        else:
+            for record in payload:
+                print(
+                    f"seq {record['seq']}  {record['delivery_id']}  order {record['order_id']}  "
+                    f"delivered={''.join(sorted(record['delivered'])) or '-'}  "
+                    f"complete={record['complete']}"
+                )
+    return 0
+
+
+def cmd_tour_demo(args: argparse.Namespace) -> int:
+    from .acceptance import run_touring_acceptance
+
+    result = run_touring_acceptance(verbose=not args.quiet)
+    if args.format == "json":
+        _print_json(result)
+    return 0 if result["ok"] else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m subtitle_studio",
@@ -250,6 +363,38 @@ def build_parser() -> argparse.ArgumentParser:
     p_test.add_argument("--quiet", action="store_true")
     p_test.add_argument("--format", choices=["text", "json"], default="text")
     p_test.set_defaults(func=cmd_selftest)
+
+    p_export = add_parser("export-touring", help="制包: cut a sanitized touring delivery for one order")
+    p_export.add_argument("package_id")
+    p_export.add_argument("--agreement", required=True, help="承印协议 JSON path")
+    p_export.add_argument("--order", required=True, help="订单 JSON path")
+    p_export.add_argument("--out", required=True, help="output root for delivery directories")
+    p_export.add_argument("--format", choices=["text", "json"], default="text")
+    p_export.set_defaults(func=cmd_export_touring)
+
+    p_tverify = add_parser("tour-verify", help="巡展排字: verify a delivery against its receiving list")
+    p_tverify.add_argument("delivery_dir")
+    p_tverify.add_argument("--frame-width", type=int, default=16)
+    p_tverify.add_argument("--format", choices=["text", "json"], default="text")
+    p_tverify.set_defaults(func=cmd_tour_verify)
+
+    p_tcompose = add_parser("tour-compose", help="巡展排字: compose approved text from a delivery")
+    p_tcompose.add_argument("delivery_dir")
+    p_tcompose.add_argument("text")
+    p_tcompose.add_argument("--frame-width", type=int, default=16)
+    p_tcompose.add_argument("--edit", action="append", help="workshop edit: ALIAS=OPS_JSON (repeatable)")
+    p_tcompose.add_argument("--format", choices=["text", "json"], default="text")
+    p_tcompose.set_defaults(func=cmd_tour_compose)
+
+    p_tledger = add_parser("tour-ledger", help="馆方台账: query recorded delivery facts")
+    p_tledger.add_argument("--char", help="show every recorded fact for one character")
+    p_tledger.add_argument("--format", choices=["text", "json"], default="text")
+    p_tledger.set_defaults(func=cmd_tour_ledger)
+
+    p_tdemo = add_parser("tour-demo", help="run the touring-exhibition acceptance narrative")
+    p_tdemo.add_argument("--quiet", action="store_true")
+    p_tdemo.add_argument("--format", choices=["text", "json"], default="text")
+    p_tdemo.set_defaults(func=cmd_tour_demo)
 
     return parser
 
