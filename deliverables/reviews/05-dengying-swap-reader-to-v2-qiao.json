@@ -7,13 +7,13 @@
   "report": {
     "ok": false,
     "summary": "NOT VERIFIED (8 failure(s)); first break is reader-original.",
-    "bundle": "/tmp/external-review-05-dengying-swap-reader-to-v2-qiao-_lha8r3u/dengying-registry-timely",
-    "reader_original": "/tmp/external-review-05-dengying-swap-reader-to-v2-qiao-_lha8r3u/reader-brought-by-foreign-process/DENG-YING-v2-qiao.txt",
+    "bundle": "/tmp/external-review-05-dengying-swap-reader-to-v2-qiao-yjo5dui0/dengying-registry-timely",
+    "reader_original": "/tmp/external-review-05-dengying-swap-reader-to-v2-qiao-yjo5dui0/reader-brought-by-foreign-process/DENG-YING-v2-qiao.txt",
     "verifier_now": "2026-11-27T09:00:00Z",
     "earliest_admissible_anchor": null,
     "break_at": {
       "artifact_id": "reader-original",
-      "path": "/tmp/external-review-05-dengying-swap-reader-to-v2-qiao-_lha8r3u/reader-brought-by-foreign-process/DENG-YING-v2-qiao.txt",
+      "path": "/tmp/external-review-05-dengying-swap-reader-to-v2-qiao-yjo5dui0/reader-brought-by-foreign-process/DENG-YING-v2-qiao.txt",
       "reason": "SHA-256 mismatch with manifest"
     },
     "failure_count": 8,
@@ -98,7 +98,7 @@
       {
         "id": "trust-anchor-fingerprint",
         "status": "pass",
-        "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+        "message": "9 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
       },
       {
         "id": "manifest-original-digest",

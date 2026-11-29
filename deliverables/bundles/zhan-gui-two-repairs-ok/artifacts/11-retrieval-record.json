@@ -1,0 +1,16 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "repair-bench-2026",
+  "data": {
+    "type": "retrieval-record",
+    "issued_at": "2025-09-15T11:00:00Z",
+    "manuscript_id": "ZHAN-GUI-LU",
+    "edition": "jia-v1",
+    "reassembled": true,
+    "delivered_whole_item_digest": "a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+    "retrieval_number": 1,
+    "reader_acknowledged": true
+  },
+  "signature_b64": "aHV0A3yk2jIO6vBv9z+AyaUEUuG3YuVgC5RWEo5U89clL6gWw/7nbxu1mx3KWb8jAuiKVToaRE0ko1YIPozcDg=="
+}

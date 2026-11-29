@@ -1,0 +1,19 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "repair-bench-2026",
+  "data": {
+    "type": "retrieval-record",
+    "issued_at": "2025-09-15T11:00:00Z",
+    "manuscript_id": "ZHAN-GUI-LU",
+    "edition": "jia-v1",
+    "reassembled": true,
+    "delivered_whole_item_digest": "a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+    "repair_record": {
+      "artifact_id": "repair-record",
+      "sha256": "ab4dd3ea4346e80076921b621b8026d0c5ca7387819d13168b6c76c19345fce3"
+    },
+    "reader_acknowledged": true
+  },
+  "signature_b64": "W5IB3+L+Uwy64q0rIHA7pFxyrypFqJKm+hihr4yFh03NQ2+Ebc0r8Gyr6UVWVCJNQ02UJNSqgFb9kN6llr/YCw=="
+}

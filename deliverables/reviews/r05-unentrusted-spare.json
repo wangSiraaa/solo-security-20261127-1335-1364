@@ -1,0 +1,147 @@
+{
+  "case": "r05-unentrusted-spare",
+  "zip": "zhan-gui-unentrusted-spare.zip",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "report": {
+    "ok": false,
+    "claim": "restoration",
+    "summary": "NOT RESTORED: the display case may not be labelled as the deposited edition; first break at repair-record. Still valid: 3 proof fragment(s) retained.",
+    "bundle": "/tmp/restoration-review-r05-unentrusted-spare-lll6inmj/zhan-gui-unentrusted-spare",
+    "verifier_now": "2026-11-27T09:00:00Z",
+    "layers": {
+      "trust": "pass",
+      "whole-item": "pass",
+      "segment": "pass",
+      "spare-auth": "fail",
+      "basis": "fail",
+      "stock-locator": "pass",
+      "retrieval": "pass",
+      "coverage": "fail"
+    },
+    "retained_valid_proofs": [
+      "whole-item existence (receipt + reconstructed bytes)",
+      "sealed per-page provenance (segment register)",
+      "retrieval retrieval-record"
+    ],
+    "break_at": {
+      "artifact_id": "repair-record",
+      "path": "artifacts/08-repair-record.json",
+      "reason": "used spare was never part of the entrusted recovery set"
+    },
+    "failure_count": 3,
+    "failures": [
+      {
+        "id": "spare-not-in-entrusted-set",
+        "status": "fail",
+        "message": "repair-record: used spare SP-LATER-P2-99 is not a member of the entrusted recovery set for this edition/page; a later-picked piece outside the list cannot back the repair",
+        "layer": "spare-auth",
+        "artifact_id": "repair-record"
+      },
+      {
+        "id": "basis-disagrees-with-used-spare",
+        "status": "fail",
+        "message": "repair-record: issuance basis says spare SP-JIA-P2-01 (jia-v1), but the repair used SP-LATER-P2-99 (jia-v1); the on-site piece was not changed",
+        "layer": "basis",
+        "artifact_id": "issuance-spare-basis"
+      },
+      {
+        "id": "coverage-repairs",
+        "status": "fail",
+        "message": "declared at least 1 valid single-page repair(s), found 0",
+        "layer": "coverage"
+      }
+    ],
+    "checks": [
+      {
+        "id": "trust-anchor-fingerprint",
+        "status": "pass",
+        "message": "9 pinned key(s) match anchors.json",
+        "layer": "trust"
+      },
+      {
+        "id": "trust-chain",
+        "status": "pass",
+        "message": "all signatures and internal hash references verify",
+        "layer": "trust"
+      },
+      {
+        "id": "whole-item-reconstruct",
+        "status": "pass",
+        "message": "delivered pages reconstruct to sealed whole digest a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+        "layer": "whole-item"
+      },
+      {
+        "id": "segment-page-match",
+        "status": "pass",
+        "message": "page 0 (page-01.txt) matches sealed digest",
+        "layer": "segment"
+      },
+      {
+        "id": "segment-page-match",
+        "status": "pass",
+        "message": "page 1 (page-02.txt) matches sealed digest",
+        "layer": "segment"
+      },
+      {
+        "id": "segment-page-match",
+        "status": "pass",
+        "message": "page 2 (page-03.txt) matches sealed digest",
+        "layer": "segment"
+      },
+      {
+        "id": "segment-register",
+        "status": "pass",
+        "message": "all delivered pages match the sealed segment register",
+        "layer": "segment"
+      },
+      {
+        "id": "repair-spare-matches-seal",
+        "status": "pass",
+        "message": "repair-record: spare matches sealed page 1 digest",
+        "layer": "segment"
+      },
+      {
+        "id": "spare-not-in-entrusted-set",
+        "status": "fail",
+        "message": "repair-record: used spare SP-LATER-P2-99 is not a member of the entrusted recovery set for this edition/page; a later-picked piece outside the list cannot back the repair",
+        "layer": "spare-auth",
+        "artifact_id": "repair-record"
+      },
+      {
+        "id": "basis-disagrees-with-used-spare",
+        "status": "fail",
+        "message": "repair-record: issuance basis says spare SP-JIA-P2-01 (jia-v1), but the repair used SP-LATER-P2-99 (jia-v1); the on-site piece was not changed",
+        "layer": "basis",
+        "artifact_id": "issuance-spare-basis"
+      },
+      {
+        "id": "used-spare-on-rack",
+        "status": "pass",
+        "message": "repair-record: SP-LATER-P2-99 is present and on-rack",
+        "layer": "stock-locator"
+      },
+      {
+        "id": "locator-current-and-authorised",
+        "status": "pass",
+        "message": "repair-record: locator 'SPARE-RACK-B2' is current and authorised",
+        "layer": "stock-locator"
+      },
+      {
+        "id": "retrieval-reassembled",
+        "status": "pass",
+        "message": "retrieval-record: reassembled and retrieved, digest matches receipt",
+        "layer": "retrieval"
+      },
+      {
+        "id": "coverage-repairs",
+        "status": "fail",
+        "message": "declared at least 1 valid single-page repair(s), found 0",
+        "layer": "coverage"
+      }
+    ]
+  },
+  "stderr": "",
+  "expectation_failures": [],
+  "passed": true
+}

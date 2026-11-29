@@ -5,18 +5,37 @@
 ## 先看结论
 
 - 交割选择、期限、谁持有什么：[`DECISION.md`](DECISION.md)
+- 保存库、补件与“还是当年那一版”的论证：[`RESTORATION.md`](RESTORATION.md)
 - 实际交付 ZIP 的跨进程复核结果：[`reviews/EXTERNAL_REVIEW.md`](reviews/EXTERNAL_REVIEW.md)
 - “先验证 → 移晚续存 → 恢复日期 → 换第二版”的连续操作报告：[`reviews/MUTATION_SEQUENCE.md`](reviews/MUTATION_SEQUENCE.md)
+- 保存库补件家族的跨进程复核结果：[`reviews/RESTORATION_REVIEW.md`](reviews/RESTORATION_REVIEW.md)
 - 公钥指纹：[`trust/FINGERPRINTS.txt`](trust/FINGERPRINTS.txt)
 
 ## 目录
 
 - `verify_independent.py`：零 Python 第三方依赖的独立验证器；调用系统 `openssl` 验 Ed25519 签名。
+- `verify_restoration.py`：补件家族的独立验证器（同样仅标准库 + openssl），逐层判定 `trust → whole-item → segment → spare-auth → basis → stock-locator → retrieval → coverage`。
 - `policy.json`：签名制度策略，规定各见证员有效期和替代见证生效日。
 - `trust/`：公开钥匙、钥匙映射和指纹固定文件。
-- `bundles/*.zip`：可直接拿走的证据包。
+- `bundles/*.zip`：可直接拿走的证据包；`zhan-gui-*` 为保存库补件家族。
 - `reader-originals/`：模拟“读者/复核进程自己带来的原件”，包括只差一字的 v1/v2。它们**不在** `dengying-registry-timely.zip` 轻量证据包内；放在这里只是让本题跨进程复核可重复，真实流程中应由持件读者自行提供。
 - `reviews/`：另一个进程从临时目录解压 ZIP 后跑出的 JSON/Markdown 报告。
+
+## 核验保存库补件包
+
+```bash
+python3 verify_restoration.py deliverables/bundles/zhan-gui-ok --now 2026-11-27T09:00:00Z
+```
+
+预期退出码 `0`，八层全部 `pass`。把包换成：
+- `zhan-gui-basis-b2`（发行侧依据改为乙二、现场不动）→ 退出码 `2`，断点 `issuance-spare-basis`；
+- `zhan-gui-spare-withdrawn`（现场甲二下架）→ 断点 `on-site-spare-stock`；
+- `zhan-gui-reflowed-page`（同名异版页）→ 断点 `segment-register`；
+- `zhan-gui-unentrusted-spare`（用了名单外一块）→ 断点 `repair-record`；
+- `zhan-gui-rotation-stale-set`（轮换后仍引用旧组）→ 断点 `repair-record`，但 `retained_valid_proofs` 仍列出有效证明；
+- `zhan-gui-whole-item-only`（只有整件回条）→ 断点 `segment-register`，报 `segment-register-missing`。
+
+成套情形：`zhan-gui-two-repairs-ok` 退出码 `0`；`zhan-gui-two-repairs-stale-second` 只在第二件补修折断（`repair-record-2`）。详见 [`RESTORATION.md`](RESTORATION.md)。
 
 ## 核验自包含跨馆证据包
 

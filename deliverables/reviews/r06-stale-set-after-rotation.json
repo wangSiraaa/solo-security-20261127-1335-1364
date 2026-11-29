@@ -1,0 +1,139 @@
+{
+  "case": "r06-stale-set-after-rotation",
+  "zip": "zhan-gui-rotation-stale-set.zip",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "report": {
+    "ok": false,
+    "claim": "restoration",
+    "summary": "NOT RESTORED: the display case may not be labelled as the deposited edition; first break at repair-record. Still valid: 3 proof fragment(s) retained.",
+    "bundle": "/tmp/restoration-review-r06-stale-set-after-rotation-gbgg8jni/zhan-gui-rotation-stale-set",
+    "verifier_now": "2026-11-27T09:00:00Z",
+    "layers": {
+      "trust": "pass",
+      "whole-item": "pass",
+      "segment": "pass",
+      "spare-auth": "pass",
+      "basis": "pass",
+      "stock-locator": "fail",
+      "retrieval": "pass",
+      "coverage": "fail"
+    },
+    "retained_valid_proofs": [
+      "whole-item existence (receipt + reconstructed bytes)",
+      "sealed per-page provenance (segment register)",
+      "retrieval retrieval-record"
+    ],
+    "break_at": {
+      "artifact_id": "repair-record",
+      "path": "artifacts/08-repair-record.json",
+      "reason": "the used locator is stale after a stock rotation; re-verify the group"
+    },
+    "failure_count": 2,
+    "failures": [
+      {
+        "id": "stale-locator-after-rotation",
+        "status": "fail",
+        "message": "repair-record: repair cites locator 'SPARE-RACK-1', but after the in-house stock rotation the piece is at 'SPARE-RACK-7'; the recovery set/group must be re-verified after a rotation before signing 'restored'",
+        "layer": "stock-locator",
+        "artifact_id": "repair-record"
+      },
+      {
+        "id": "coverage-repairs",
+        "status": "fail",
+        "message": "declared at least 1 valid single-page repair(s), found 0",
+        "layer": "coverage"
+      }
+    ],
+    "checks": [
+      {
+        "id": "trust-anchor-fingerprint",
+        "status": "pass",
+        "message": "9 pinned key(s) match anchors.json",
+        "layer": "trust"
+      },
+      {
+        "id": "trust-chain",
+        "status": "pass",
+        "message": "all signatures and internal hash references verify",
+        "layer": "trust"
+      },
+      {
+        "id": "whole-item-reconstruct",
+        "status": "pass",
+        "message": "delivered pages reconstruct to sealed whole digest a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+        "layer": "whole-item"
+      },
+      {
+        "id": "segment-page-match",
+        "status": "pass",
+        "message": "page 0 (page-01.txt) matches sealed digest",
+        "layer": "segment"
+      },
+      {
+        "id": "segment-page-match",
+        "status": "pass",
+        "message": "page 1 (page-02.txt) matches sealed digest",
+        "layer": "segment"
+      },
+      {
+        "id": "segment-page-match",
+        "status": "pass",
+        "message": "page 2 (page-03.txt) matches sealed digest",
+        "layer": "segment"
+      },
+      {
+        "id": "segment-register",
+        "status": "pass",
+        "message": "all delivered pages match the sealed segment register",
+        "layer": "segment"
+      },
+      {
+        "id": "repair-spare-matches-seal",
+        "status": "pass",
+        "message": "repair-record: spare matches sealed page 1 digest",
+        "layer": "segment"
+      },
+      {
+        "id": "spare-in-entrusted-set",
+        "status": "pass",
+        "message": "repair-record: SP-JIA-P2-01 is a member of entrusted-recovery-set",
+        "layer": "spare-auth"
+      },
+      {
+        "id": "basis-agrees-with-used-spare",
+        "status": "pass",
+        "message": "repair-record: issuance basis agrees with the used spare",
+        "layer": "basis"
+      },
+      {
+        "id": "used-spare-on-rack",
+        "status": "pass",
+        "message": "repair-record: SP-JIA-P2-01 is present and on-rack",
+        "layer": "stock-locator"
+      },
+      {
+        "id": "stale-locator-after-rotation",
+        "status": "fail",
+        "message": "repair-record: repair cites locator 'SPARE-RACK-1', but after the in-house stock rotation the piece is at 'SPARE-RACK-7'; the recovery set/group must be re-verified after a rotation before signing 'restored'",
+        "layer": "stock-locator",
+        "artifact_id": "repair-record"
+      },
+      {
+        "id": "retrieval-reassembled",
+        "status": "pass",
+        "message": "retrieval-record: reassembled and retrieved, digest matches receipt",
+        "layer": "retrieval"
+      },
+      {
+        "id": "coverage-repairs",
+        "status": "fail",
+        "message": "declared at least 1 valid single-page repair(s), found 0",
+        "layer": "coverage"
+      }
+    ]
+  },
+  "stderr": "",
+  "expectation_failures": [],
+  "passed": true
+}

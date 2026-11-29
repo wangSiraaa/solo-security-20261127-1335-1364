@@ -11,10 +11,10 @@
     "result": "match",
     "old_receipt": {
       "artifact_id": "old-receipt",
-      "sha256": "be8ca621706ee7c0efa14a73e2e4761760c1f9d128fa6413fc0ef658a495351c"
+      "sha256": "bfde739a715a6ed165c60417a0a1f49befccae097e250fd3455ba0da4a8fe5b8"
     },
     "issued_at": "2025-04-01T10:00:00Z",
     "simulated_online_receipt": true
   },
-  "signature_b64": "Ie4ucZWvXHvvekDpuwkYF2/OE+mIfzwKrwOpQpDtVPOncHTyp0N9x9sa6qh+xBW7DfFrNLBBzZJQwcdan6jcDA=="
+  "signature_b64": "ZyR8aIZqehfWW31164JoOEBivVSZndWne/k/gMASatEkbsSfB8aDJnSBOwZMpIVrUffrNXmUL+SYk8RIxqtdCw=="
 }

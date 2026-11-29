@@ -15,7 +15,7 @@
     "digest": "9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
     "commitment": "sha256:9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
     "previous_artifact_id": "genesis",
-    "previous_envelope_sha256": "edc9aab79121eb83db61d9d123a143db693dc3af3b5331ebe7a2542830cbe7a3"
+    "previous_envelope_sha256": "677219a0c521c669f647bf1c594b6caf4f2095d4c595e84f0dd74bddd45df82b"
   },
-  "signature_b64": "FpbWOvNws5kMpY5xo8Lbo7LzUH8ltCKEpGv4Ydh4oRI3gj7NDQGMbGCBtfVy/Q4S2+XvtM81UFpRzzroCTFTDw=="
+  "signature_b64": "RhaKy+zOd0c4hruGjvDTH2ZRPYW54GZEtIDdkhswdkXg14eD3x5orlaWWTYm6MgNmqPzMfj9wHJiu+7Wox3vAw=="
 }

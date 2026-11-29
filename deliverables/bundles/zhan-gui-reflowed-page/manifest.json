@@ -1,0 +1,80 @@
+{
+  "schema": "archive-coop-manifest/1",
+  "case_id": "ZHAN-GUI-reflowed-page",
+  "title": "Preservation vault segment provenance and single-page repair",
+  "claim": "restoration",
+  "simulated": true,
+  "manuscript_id": "ZHAN-GUI-LU",
+  "edition": "jia-v1",
+  "policy": "policy.json",
+  "trust_dir": "trust",
+  "artifacts": [
+    {
+      "id": "whole-item-receipt",
+      "path": "artifacts/01-whole-item-receipt.json",
+      "required": true
+    },
+    {
+      "id": "segment-register",
+      "path": "artifacts/02-segment-register.json",
+      "required": true
+    },
+    {
+      "id": "extraction-capability",
+      "path": "artifacts/03-extraction-capability.json",
+      "required": true
+    },
+    {
+      "id": "entrusted-recovery-set",
+      "path": "artifacts/04-entrusted-recovery-set.json",
+      "required": true
+    },
+    {
+      "id": "damage-report",
+      "path": "artifacts/05-damage-report.json",
+      "required": true
+    },
+    {
+      "id": "issuance-spare-basis",
+      "path": "artifacts/06-issuance-spare-basis.json",
+      "required": true
+    },
+    {
+      "id": "on-site-spare-stock",
+      "path": "artifacts/07-on-site-spare-stock.json",
+      "required": true
+    },
+    {
+      "id": "repair-record",
+      "path": "artifacts/08-repair-record.json",
+      "required": true
+    },
+    {
+      "id": "retrieval-record",
+      "path": "artifacts/10-retrieval-record.json",
+      "required": true
+    }
+  ],
+  "delivered_whole_item_digest": "a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+  "delivered_pages": [
+    {
+      "page_index": 0,
+      "filename": "page-01.txt",
+      "sha256": "b6ff227b3c6b93c6a04c914061fd58621bd3a9a4051591e6974cf47eeba4e4bf"
+    },
+    {
+      "page_index": 1,
+      "filename": "page-02.txt",
+      "sha256": "425511ec74f73ce6978ae56f2fcd65885c30f1c982b8894fd9288b23e49f55d5"
+    },
+    {
+      "page_index": 2,
+      "filename": "page-03.txt",
+      "sha256": "b0a55edbad8fe9934548a6b4ab1758ec64e290d3a8a4a330e29cceda8a55181d"
+    }
+  ],
+  "restoration_requirements": {
+    "min_repairs": 1,
+    "min_retrievals": 1
+  }
+}

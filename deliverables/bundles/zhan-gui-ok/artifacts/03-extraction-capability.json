@@ -1,0 +1,21 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "vault-keeper-2026",
+  "data": {
+    "type": "extraction-capability",
+    "as_of": "2025-04-01T10:20:00Z",
+    "device": "in-house-legacy-reader-2019",
+    "extractable_methods": [
+      "byte-copy-from-sealed-spare",
+      "sha256-recompute",
+      "signature-verify"
+    ],
+    "not_extractable": [
+      "re-render",
+      "reflow",
+      "re-paginate"
+    ]
+  },
+  "signature_b64": "OWPXXnwiyvHGEgnR1ZZtDAvCVLscYDeIUuvqoPIfD4umjodbB1u8STFtZ04yAOM/3WgvB5Rd+1YwDJGVB+3BAw=="
+}

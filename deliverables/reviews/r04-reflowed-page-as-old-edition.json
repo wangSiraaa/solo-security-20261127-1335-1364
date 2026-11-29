@@ -1,0 +1,135 @@
+{
+  "case": "r04-reflowed-page-as-old-edition",
+  "zip": "zhan-gui-reflowed-page.zip",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "report": {
+    "ok": false,
+    "claim": "restoration",
+    "summary": "NOT RESTORED: the display case may not be labelled as the deposited edition; first break at segment-register. Still valid: 2 proof fragment(s) retained.",
+    "bundle": "/tmp/restoration-review-r04-reflowed-page-as-old-edition-cmh8bv1d/zhan-gui-reflowed-page",
+    "verifier_now": "2026-11-27T09:00:00Z",
+    "layers": {
+      "trust": "pass",
+      "whole-item": "fail",
+      "segment": "fail",
+      "spare-auth": "pass",
+      "basis": "pass",
+      "stock-locator": "pass",
+      "retrieval": "pass",
+      "coverage": "pass"
+    },
+    "retained_valid_proofs": [
+      "repair repair-record (authorised spare + current locator)",
+      "retrieval retrieval-record"
+    ],
+    "break_at": {
+      "artifact_id": "segment-register",
+      "reason": "delivered page bytes differ from the declared edition"
+    },
+    "failure_count": 2,
+    "failures": [
+      {
+        "id": "delivered-digest-mismatch",
+        "status": "fail",
+        "message": "delivered pages do not reconstruct to the declared whole digest; a page is not the bytes the label claims (a reflowed edition)",
+        "layer": "whole-item"
+      },
+      {
+        "id": "segment-digest-mismatch",
+        "status": "fail",
+        "message": "delivered page page-02.txt is not the sealed edition page 1: a same-packaged different edition is being passed as the old edition",
+        "layer": "segment",
+        "artifact_id": "segment-register",
+        "expected": "425511ec74f73ce6978ae56f2fcd65885c30f1c982b8894fd9288b23e49f55d5",
+        "actual": "8f0d278dc0ff77f89f7d18e01dd38de7ba46e2e8dafc579c622b4de66b7543c5"
+      }
+    ],
+    "checks": [
+      {
+        "id": "trust-anchor-fingerprint",
+        "status": "pass",
+        "message": "9 pinned key(s) match anchors.json",
+        "layer": "trust"
+      },
+      {
+        "id": "trust-chain",
+        "status": "pass",
+        "message": "all signatures and internal hash references verify",
+        "layer": "trust"
+      },
+      {
+        "id": "delivered-digest-mismatch",
+        "status": "fail",
+        "message": "delivered pages do not reconstruct to the declared whole digest; a page is not the bytes the label claims (a reflowed edition)",
+        "layer": "whole-item"
+      },
+      {
+        "id": "segment-page-match",
+        "status": "pass",
+        "message": "page 0 (page-01.txt) matches sealed digest",
+        "layer": "segment"
+      },
+      {
+        "id": "segment-digest-mismatch",
+        "status": "fail",
+        "message": "delivered page page-02.txt is not the sealed edition page 1: a same-packaged different edition is being passed as the old edition",
+        "layer": "segment",
+        "artifact_id": "segment-register",
+        "expected": "425511ec74f73ce6978ae56f2fcd65885c30f1c982b8894fd9288b23e49f55d5",
+        "actual": "8f0d278dc0ff77f89f7d18e01dd38de7ba46e2e8dafc579c622b4de66b7543c5"
+      },
+      {
+        "id": "segment-page-match",
+        "status": "pass",
+        "message": "page 2 (page-03.txt) matches sealed digest",
+        "layer": "segment"
+      },
+      {
+        "id": "repair-spare-matches-seal",
+        "status": "pass",
+        "message": "repair-record: spare matches sealed page 1 digest",
+        "layer": "segment"
+      },
+      {
+        "id": "spare-in-entrusted-set",
+        "status": "pass",
+        "message": "repair-record: SP-JIA-P2-01 is a member of entrusted-recovery-set",
+        "layer": "spare-auth"
+      },
+      {
+        "id": "basis-agrees-with-used-spare",
+        "status": "pass",
+        "message": "repair-record: issuance basis agrees with the used spare",
+        "layer": "basis"
+      },
+      {
+        "id": "used-spare-on-rack",
+        "status": "pass",
+        "message": "repair-record: SP-JIA-P2-01 is present and on-rack",
+        "layer": "stock-locator"
+      },
+      {
+        "id": "locator-current-and-authorised",
+        "status": "pass",
+        "message": "repair-record: locator 'SPARE-RACK-1' is current and authorised",
+        "layer": "stock-locator"
+      },
+      {
+        "id": "retrieval-reassembled",
+        "status": "pass",
+        "message": "retrieval-record: reassembled and retrieved, digest matches receipt",
+        "layer": "retrieval"
+      },
+      {
+        "id": "coverage-met",
+        "status": "pass",
+        "message": "1 valid repair(s), 1 valid retrieval(s)",
+        "layer": "coverage"
+      }
+    ]
+  },
+  "stderr": "",
+  "expectation_failures": [],
+  "passed": true
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "repair-bench-2026",
+  "data": {
+    "type": "repair-record",
+    "repair_id": "REPAIR-ZHAN-GUI-LU-P3-second",
+    "issued_at": "2025-10-05T09:00:00Z",
+    "technician": "repair-bench-2026",
+    "manuscript_id": "ZHAN-GUI-LU",
+    "edition": "jia-v1",
+    "page_index": 2,
+    "damaged_locator": "VAULT-CAB1-SHELF2-P3",
+    "used_spare_id": "SP-JIA-P3-01",
+    "used_spare_sha256": "b0a55edbad8fe9934548a6b4ab1758ec64e290d3a8a4a330e29cceda8a55181d",
+    "used_spare_locator": "SPARE-RACK-3",
+    "method": "byte-copy-from-sealed-spare",
+    "whole_item_receipt": {
+      "artifact_id": "whole-item-receipt",
+      "sha256": "ff80bc2a04857b5569134a17832478a57aa06ca1cfab71855ed0b809ecb263ad"
+    },
+    "register": {
+      "artifact_id": "segment-register",
+      "sha256": "43124be2a9aae1354e370a5ec4dc44842d76df083a7747f90a801ad7ddb3d4bc"
+    },
+    "recovery_set": {
+      "artifact_id": "entrusted-recovery-set",
+      "sha256": "27d22d33df936aa9bb4c73fdba37983807e6dcb5a38098a1d17b409269ddd884"
+    },
+    "basis": {
+      "artifact_id": "issuance-spare-basis-2",
+      "sha256": "e86730c4dccafadd4af04e3fc18747e3407aebc6bb7c3c45914794405f005cd6"
+    },
+    "damage_report": {
+      "artifact_id": "damage-report",
+      "sha256": "a95a4d5a4c8597cf40ba5c734bc805be70197c3b2f13812b4733aab1d8d597f5"
+    },
+    "restored_whole_item_digest": "a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+    "result": "restored"
+  },
+  "signature_b64": "rBT8ProUQ7ntb1u9GAHkV73ecjrniplQffzTiii5DP8g2sLwyO1C5KS6ve0IyC5XfBWr2OyR4YD40hxezrTOCA=="
+}

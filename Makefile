@@ -1,4 +1,4 @@
-.PHONY: all demo build online review mutation verify clean
+.PHONY: all demo build online review mutation restoration verify clean
 
 all: demo
 
@@ -14,6 +14,10 @@ online:
 review:
 	python3 scripts/external_review.py
 	python3 scripts/mutation_sequence.py
+	python3 scripts/restoration_review.py
+
+restoration:
+	python3 scripts/restoration_review.py
 
 mutation:
 	python3 scripts/mutation_sequence.py
@@ -23,5 +27,5 @@ verify:
 	./verify_independent.py "$(BUNDLE)" $(if $(ORIGINAL),--original "$(ORIGINAL)",)
 
 clean:
-	rm -rf cabinet/private/keys cabinet/private/originals cabinet/private/witness-log
+	rm -rf cabinet/private/keys cabinet/private/originals cabinet/private/witness-log cabinet/private/registry
 	rm -rf deliverables/bundles/* deliverables/reader-originals/* deliverables/trust/*

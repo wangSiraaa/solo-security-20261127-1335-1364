@@ -1,9 +1,12 @@
 # Archive Cooperative public-key fingerprints
 # Distribute this file through a second/out-of-band channel in a real deployment.
 
-6e0826edb2a494e9146bc2de7049d657e7d8205aa3de2206b33ee21cf130a012  coop-governance-2026.pub.pem  # coop-governance-2026
-58e69a7e495cd895703dde683224154c6c876646ff648297be1b474901f3862a  old-witness-2023.pub.pem  # old-witness-2023
-6c09c12b7020f49eadbf79a230b5a7e7e5d2ab1dac21666527442fca816e738f  new-witness-2026.pub.pem  # new-witness-2026
-be5612baf9bbb4fba8de25e13d1933d8e6b0da6b02f27a715be790c5b6d49e9c  registry-2026.pub.pem  # registry-2026
-f7ce8480d568f0786ccd78f46d422d56ed0e53183d2455ce8c57e6a1255bc244  clerk-li-2025.pub.pem  # clerk-li-2025
-d1b0313e1f7b5a8e2b9227d7849cf99647df27d927ad6964c855fee16ee18552  owner-qixia.pub.pem  # owner-qixia
+56e7d120470df2d2c165683084173650edad5126d3ab61cf68fd96174eab5481  coop-governance-2026.pub.pem  # coop-governance-2026
+8acc3b0fc49adec5441848437912f0fbea91efe21a19979bb1127ade51be4390  old-witness-2023.pub.pem  # old-witness-2023
+665ea59dc7910b612a53a6ca2bba41b2afc31eab453b07f6b678cb8e018aa84c  new-witness-2026.pub.pem  # new-witness-2026
+0a7926093120def418862f399be8d535cc79902d9f6363ce18b568e28a6e91a0  registry-2026.pub.pem  # registry-2026
+c2ede4a3391853acf4d12621bbf8dbea553aec605bcb8a79c2d9c1aa83268826  clerk-li-2025.pub.pem  # clerk-li-2025
+169279e30e5f0c678730c59b80c862c14dd7cfda3267ce42f05c0e2d63dd17ec  owner-qixia.pub.pem  # owner-qixia
+16a18afdea0d36e7ada55a471148c30e54dabe6a8c701df1caa1112e115906c5  vault-keeper-2026.pub.pem  # vault-keeper-2026
+b77f7693bddec8027a2868a019b96c4bf33fd6fd2a59ec1a627d54d5f2a52811  repair-bench-2026.pub.pem  # repair-bench-2026
+28fe410396a0804612c1d2545c9952338301e1f28a72a17b436306621d300934  inventory-clerk-2026.pub.pem  # inventory-clerk-2026

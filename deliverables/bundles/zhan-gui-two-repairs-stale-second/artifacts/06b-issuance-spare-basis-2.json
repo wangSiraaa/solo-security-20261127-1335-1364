@@ -1,0 +1,16 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "repair-bench-2026",
+  "data": {
+    "type": "issuance-spare-basis",
+    "issued_at": "2025-10-05T09:00:00Z",
+    "issuer": "repair-bench-2026",
+    "manuscript_id": "ZHAN-GUI-LU",
+    "edition": "jia-v1",
+    "page_index": 2,
+    "spare_id": "SP-JIA-P3-01",
+    "page_sha256": "b0a55edbad8fe9934548a6b4ab1758ec64e290d3a8a4a330e29cceda8a55181d"
+  },
+  "signature_b64": "/mPQggv8fU77p0oQkPmFQ6V2ndd/dx4UNjDtT0cct3XiR2CNl3y7DkhMMJ3meV6v6XpAlw9BvZr2cas+JGsmAg=="
+}

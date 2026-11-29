@@ -15,7 +15,7 @@
     "digest": "9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
     "commitment": "sha256:9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
     "previous_artifact_id": "renewal-3",
-    "previous_envelope_sha256": "38606bff818d268b87df5faf82577af96ed266b95394523028067760e2249ad4"
+    "previous_envelope_sha256": "1b01fb3089073fad2262db678b45dee260fd46124feab28cc32ee10a80dfe617"
   },
-  "signature_b64": "j6K9Wc3tH0fXZ8QEcGOURzOKiqkddf7cbT9h5YBFpAaLn6FnwZC2jQKyM/QrNdGlrp2usKI4LvbWLwF9VrqaDw=="
+  "signature_b64": "LtL1gTxVyrr0dySYY82UbSL7fvNpX69SpvzBbcOnngWAvXTOQAvNCDNU5kZYJ9Zk1XSQgd3sskTY3m8wNplZDQ=="
 }

@@ -1,0 +1,104 @@
+{
+  "case": "r07-whole-item-receipt-only",
+  "zip": "zhan-gui-whole-item-only.zip",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "report": {
+    "ok": false,
+    "claim": "restoration",
+    "summary": "NOT RESTORED: the display case may not be labelled as the deposited edition; first break at segment-register. Still valid: 1 proof fragment(s) retained.",
+    "bundle": "/tmp/restoration-review-r07-whole-item-receipt-only-tusggd3w/zhan-gui-whole-item-only",
+    "verifier_now": "2026-11-27T09:00:00Z",
+    "layers": {
+      "trust": "pass",
+      "whole-item": "pass",
+      "segment": "fail",
+      "spare-auth": "fail",
+      "basis": "skip",
+      "stock-locator": "skip",
+      "retrieval": "fail",
+      "coverage": "fail"
+    },
+    "retained_valid_proofs": [
+      "whole-item existence (receipt + reconstructed bytes)"
+    ],
+    "break_at": {
+      "artifact_id": "segment-register",
+      "reason": "whole-item receipt alone cannot localize spare/label or authorize the used piece"
+    },
+    "failure_count": 4,
+    "failures": [
+      {
+        "id": "segment-register-missing",
+        "status": "fail",
+        "message": "no sealed segment register: a whole-item receipt proves the assembled draft existed, but it cannot point the repair bench at which spare/label belongs to each page, nor prove the picked piece was in the entrusted recovery set",
+        "layer": "segment"
+      },
+      {
+        "id": "repair-record-missing",
+        "status": "fail",
+        "message": "no single-page repair record is present; cannot claim a restored page",
+        "layer": "spare-auth"
+      },
+      {
+        "id": "retrieval-missing",
+        "status": "fail",
+        "message": "no retrieval record: after consuming the preservation handover the item must be reassembled and actually retrieved",
+        "layer": "retrieval"
+      },
+      {
+        "id": "coverage-repairs",
+        "status": "fail",
+        "message": "declared at least 1 valid single-page repair(s), found 0",
+        "layer": "coverage"
+      }
+    ],
+    "checks": [
+      {
+        "id": "trust-anchor-fingerprint",
+        "status": "pass",
+        "message": "9 pinned key(s) match anchors.json",
+        "layer": "trust"
+      },
+      {
+        "id": "trust-chain",
+        "status": "pass",
+        "message": "all signatures and internal hash references verify",
+        "layer": "trust"
+      },
+      {
+        "id": "whole-item-reconstruct",
+        "status": "pass",
+        "message": "delivered pages reconstruct to sealed whole digest a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+        "layer": "whole-item"
+      },
+      {
+        "id": "segment-register-missing",
+        "status": "fail",
+        "message": "no sealed segment register: a whole-item receipt proves the assembled draft existed, but it cannot point the repair bench at which spare/label belongs to each page, nor prove the picked piece was in the entrusted recovery set",
+        "layer": "segment"
+      },
+      {
+        "id": "repair-record-missing",
+        "status": "fail",
+        "message": "no single-page repair record is present; cannot claim a restored page",
+        "layer": "spare-auth"
+      },
+      {
+        "id": "retrieval-missing",
+        "status": "fail",
+        "message": "no retrieval record: after consuming the preservation handover the item must be reassembled and actually retrieved",
+        "layer": "retrieval"
+      },
+      {
+        "id": "coverage-repairs",
+        "status": "fail",
+        "message": "declared at least 1 valid single-page repair(s), found 0",
+        "layer": "coverage"
+      }
+    ]
+  },
+  "stderr": "",
+  "expectation_failures": [],
+  "passed": true
+}

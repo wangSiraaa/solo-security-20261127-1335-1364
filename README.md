@@ -19,10 +19,13 @@
 3. 生成公开 ZIP 交付包和指定负面变异；
 4. 由独立 Python 进程把 ZIP/读者原件复制到临时目录，仅使用解压出的验证器复核十一类场景（含未重签的日期篡改）。
 
-最终应看到全部预期结果通过（当前为 `11/11`），并生成：
+最终应看到全部预期结果通过（当前为 `11/11` 主家族 + `5/5` 变异序列 + `9/9` 补件家族），并生成：
 
 - `deliverables/reviews/EXTERNAL_REVIEW.md`
 - `deliverables/reviews/external-review-summary.json`
+- `deliverables/reviews/MUTATION_SEQUENCE.md`
+- `deliverables/reviews/RESTORATION_REVIEW.md`
+- `deliverables/reviews/restoration-review-summary.json`
 
 ## 常用命令
 
@@ -60,15 +63,19 @@ python3 "$tmp/qixia-crosslibrary/verify_independent.py" "$tmp/qixia-crosslibrary
 
 ```text
 cooplib/                 合作社/见证服务/场景生成代码（承办方）
+  restoration.py         保存库分段来源、受托恢复集合与单页补修案例
 cabinet/private/         模拟私钥和私有工作副本，权限 700；外部核验不读取
 deliverables/            可交给陌生读者/异馆的实际交付物
   verify_independent.py  独立验证器，仅标准库 + openssl
-  bundles/*.zip          自包含包、轻量链、负面变异
+  verify_restoration.py  补件家族独立验证器，仅标准库 + openssl
+  bundles/*.zip          自包含包、轻量链、负面变异、保存库补件家族
   reader-originals/      读者带来的两版差一字原稿
   reviews/               另一本地进程的实际复核报告
 scripts/external_review.py
                          从 ZIP 暂存并启动新进程复核
 scripts/online_flow.py   启动 HTTP 见证进程并办理在线正常稿
+scripts/restoration_review.py
+                         补件家族的跨进程复核
 ```
 
 ## 已实现的关键安全性质
@@ -83,3 +90,17 @@ scripts/online_flow.py   启动 HTTP 见证进程并办理在线正常稿
 - 登记处闭馆后，完整历史签名包仍可离线验证，但报告在线核对不可用。
 
 具体交割选择和谁持有材料见 [`deliverables/DECISION.md`](deliverables/DECISION.md)；陌生读者操作说明见 [`deliverables/README.md`](deliverables/README.md)。
+
+## 保存库补件：换页之后还能不能叫“当年那一版”
+
+`cooplib/restoration.py` 另建一族案例，回答“破页换成备用底稿后，展柜凭什么还能标注它是当年那一版”。核心不是再算一次整件摘要，而是：
+
+- 封存时对每一页做**受保护的定位及来源名单**（`sealed-segment-register`）；
+- 补件只读取变化的那一块及其实际依赖，且**不得脱离名单**；
+- 用过的备件必须是**受托恢复集合**（`entrusted-recovery-set`）成员，现场在库、未下架；
+- 发行侧备用依据、现场库存、轮换后的当前位置三者必须一致；
+- 最后经一次实际调阅重组回原版整件摘要。
+
+独立验证器 `deliverables/verify_restoration.py` 分八层判定
+`trust → whole-item → segment → spare-auth → basis → stock-locator → retrieval → coverage`。
+九个案例（含“依据改乙二现场不动”“下架甲二”“同名异版页”“名单外一块”“轮换后旧组”等反例，以及“两次补修 + 三次调阅”的成套情形）由 `scripts/restoration_review.py` 在临时目录用包内验证器复核。详见 [`deliverables/RESTORATION.md`](deliverables/RESTORATION.md)。

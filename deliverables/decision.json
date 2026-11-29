@@ -57,9 +57,30 @@
     {"case": "dengying-registry-closed+v1", "exit_code": 0, "ok": true, "warning": "registry-online-unavailable"},
     {"case": "registry-statement-only", "exit_code": 2, "ok": false, "break_at": "registry-current-statement", "failure": "history-required"}
   ],
+  "restoration_route": {
+    "question": "After a page breaks and is replaced from a spare, may the display case still be labelled as the deposited edition?",
+    "answer": "Only if the delivered assembled bytes match the sealed whole-item receipt AND the sealed per-page segment register, every repair used a spare that is a member of the entrusted recovery set for that edition/page and digest, the issuance spare basis agrees with the spare actually used, the used piece is present and on-rack and its current post-rotation locator is the one cited and authorised, and a physical retrieval reassembles to the original-edition whole digest.",
+    "layers": ["trust", "whole-item", "segment", "spare-auth", "basis", "stock-locator", "retrieval", "coverage"],
+    "why_whole_item_receipt_is_insufficient": "It binds the assembled draft but cannot localize which spare/label belongs to each page, nor prove the later-picked piece was part of the entrusted recovery set.",
+    "baseline_ok": "zhan-gui-ok (jia 甲稿; page 2 replaced from 甲二; retrieval reassembles to 甲 digest)",
+    "negative_variants": [
+      {"case": "zhan-gui-basis-b2", "change": "issuance spare basis switched to 乙二; on-site piece stays 甲二", "exit_code": 2, "break_at": "issuance-spare-basis", "failure": "basis-disagrees-with-used-spare"},
+      {"case": "zhan-gui-spare-withdrawn", "change": "restore trusted spare list but withdraw the on-site 甲二", "exit_code": 2, "break_at": "on-site-spare-stock", "failure": "used-spare-withdrawn"},
+      {"case": "zhan-gui-reflowed-page", "change": "same-packaged 乙稿 reflow delivered as page 2", "exit_code": 2, "break_at": "segment-register", "failure": "segment-digest-mismatch"},
+      {"case": "zhan-gui-unentrusted-spare", "change": "repair used a later-picked spare outside the entrusted set", "exit_code": 2, "break_at": "repair-record", "failure": "spare-not-in-entrusted-set"},
+      {"case": "zhan-gui-rotation-stale-set", "change": "repair cites pre-rotation set/locator after in-house rotation", "exit_code": 2, "break_at": "repair-record", "failure": "stale-locator-after-rotation", "retains_valid_proofs": true},
+      {"case": "zhan-gui-whole-item-only", "change": "only the whole-item receipt and capability; no segment register", "exit_code": 2, "break_at": "segment-register", "failure": "segment-register-missing"}
+    ],
+    "collection": {
+      "ok": {"case": "zhan-gui-two-repairs-ok", "desc": "two single-page repairs + three retrievals; second repair cites a set refreshed after rotation", "exit_code": 0},
+      "stale_second": {"case": "zhan-gui-two-repairs-stale-second", "desc": "second repair reuses the pre-rotation set; only that repair fails, earlier proofs retained", "exit_code": 2, "break_at": "repair-record-2", "failure": "stale-locator-after-rotation"}
+    }
+  },
   "reviews": {
     "external": "reviews/EXTERNAL_REVIEW.md",
     "external_json": "reviews/external-review-summary.json",
-    "mutation_sequence": "reviews/MUTATION_SEQUENCE.md"
+    "mutation_sequence": "reviews/MUTATION_SEQUENCE.md",
+    "restoration": "reviews/RESTORATION_REVIEW.md",
+    "restoration_json": "reviews/restoration-review-summary.json"
   }
 }

@@ -1,0 +1,1269 @@
+{
+  "passed": 9,
+  "total": 9,
+  "results": [
+    {
+      "case": "r01-restore-single-page-ok",
+      "zip": "zhan-gui-ok.zip",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "report": {
+        "ok": true,
+        "claim": "restoration",
+        "summary": "RESTORED: delivered bytes match the sealed whole item and the sealed per-page provenance; every repair used an entrusted, on-rack spare at its current authorised locator; and a physical retrieval reassembled to the original-edition digest.",
+        "bundle": "/tmp/restoration-review-r01-restore-single-page-ok-_yozjvnk/zhan-gui-ok",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "layers": {
+          "trust": "pass",
+          "whole-item": "pass",
+          "segment": "pass",
+          "spare-auth": "pass",
+          "basis": "pass",
+          "stock-locator": "pass",
+          "retrieval": "pass",
+          "coverage": "pass"
+        },
+        "retained_valid_proofs": [
+          "whole-item existence (receipt + reconstructed bytes)",
+          "sealed per-page provenance (segment register)",
+          "repair repair-record (authorised spare + current locator)",
+          "retrieval retrieval-record"
+        ],
+        "break_at": null,
+        "failure_count": 0,
+        "failures": [],
+        "checks": [
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "9 pinned key(s) match anchors.json",
+            "layer": "trust"
+          },
+          {
+            "id": "trust-chain",
+            "status": "pass",
+            "message": "all signatures and internal hash references verify",
+            "layer": "trust"
+          },
+          {
+            "id": "whole-item-reconstruct",
+            "status": "pass",
+            "message": "delivered pages reconstruct to sealed whole digest a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+            "layer": "whole-item"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 0 (page-01.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 1 (page-02.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 2 (page-03.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-register",
+            "status": "pass",
+            "message": "all delivered pages match the sealed segment register",
+            "layer": "segment"
+          },
+          {
+            "id": "repair-spare-matches-seal",
+            "status": "pass",
+            "message": "repair-record: spare matches sealed page 1 digest",
+            "layer": "segment"
+          },
+          {
+            "id": "spare-in-entrusted-set",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is a member of entrusted-recovery-set",
+            "layer": "spare-auth"
+          },
+          {
+            "id": "basis-agrees-with-used-spare",
+            "status": "pass",
+            "message": "repair-record: issuance basis agrees with the used spare",
+            "layer": "basis"
+          },
+          {
+            "id": "used-spare-on-rack",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is present and on-rack",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "locator-current-and-authorised",
+            "status": "pass",
+            "message": "repair-record: locator 'SPARE-RACK-1' is current and authorised",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "retrieval-reassembled",
+            "status": "pass",
+            "message": "retrieval-record: reassembled and retrieved, digest matches receipt",
+            "layer": "retrieval"
+          },
+          {
+            "id": "coverage-met",
+            "status": "pass",
+            "message": "1 valid repair(s), 1 valid retrieval(s)",
+            "layer": "coverage"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "r02-basis-switched-to-yi-b2",
+      "zip": "zhan-gui-basis-b2.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "report": {
+        "ok": false,
+        "claim": "restoration",
+        "summary": "NOT RESTORED: the display case may not be labelled as the deposited edition; first break at issuance-spare-basis. Still valid: 4 proof fragment(s) retained.",
+        "bundle": "/tmp/restoration-review-r02-basis-switched-to-yi-b2-mp63m3ef/zhan-gui-basis-b2",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "layers": {
+          "trust": "pass",
+          "whole-item": "pass",
+          "segment": "pass",
+          "spare-auth": "pass",
+          "basis": "fail",
+          "stock-locator": "pass",
+          "retrieval": "pass",
+          "coverage": "pass"
+        },
+        "retained_valid_proofs": [
+          "whole-item existence (receipt + reconstructed bytes)",
+          "sealed per-page provenance (segment register)",
+          "repair repair-record (authorised spare + current locator)",
+          "retrieval retrieval-record"
+        ],
+        "break_at": {
+          "artifact_id": "issuance-spare-basis",
+          "path": "artifacts/06-issuance-spare-basis.json",
+          "reason": "issuance basis points at a different spare edition than the one used"
+        },
+        "failure_count": 1,
+        "failures": [
+          {
+            "id": "basis-disagrees-with-used-spare",
+            "status": "fail",
+            "message": "repair-record: issuance basis says spare SP-YI-P2-01 (yi-v1), but the repair used SP-JIA-P2-01 (jia-v1); the on-site piece was not changed",
+            "layer": "basis",
+            "artifact_id": "issuance-spare-basis"
+          }
+        ],
+        "checks": [
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "9 pinned key(s) match anchors.json",
+            "layer": "trust"
+          },
+          {
+            "id": "trust-chain",
+            "status": "pass",
+            "message": "all signatures and internal hash references verify",
+            "layer": "trust"
+          },
+          {
+            "id": "whole-item-reconstruct",
+            "status": "pass",
+            "message": "delivered pages reconstruct to sealed whole digest a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+            "layer": "whole-item"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 0 (page-01.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 1 (page-02.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 2 (page-03.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-register",
+            "status": "pass",
+            "message": "all delivered pages match the sealed segment register",
+            "layer": "segment"
+          },
+          {
+            "id": "repair-spare-matches-seal",
+            "status": "pass",
+            "message": "repair-record: spare matches sealed page 1 digest",
+            "layer": "segment"
+          },
+          {
+            "id": "spare-in-entrusted-set",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is a member of entrusted-recovery-set",
+            "layer": "spare-auth"
+          },
+          {
+            "id": "basis-disagrees-with-used-spare",
+            "status": "fail",
+            "message": "repair-record: issuance basis says spare SP-YI-P2-01 (yi-v1), but the repair used SP-JIA-P2-01 (jia-v1); the on-site piece was not changed",
+            "layer": "basis",
+            "artifact_id": "issuance-spare-basis"
+          },
+          {
+            "id": "used-spare-on-rack",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is present and on-rack",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "locator-current-and-authorised",
+            "status": "pass",
+            "message": "repair-record: locator 'SPARE-RACK-1' is current and authorised",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "retrieval-reassembled",
+            "status": "pass",
+            "message": "retrieval-record: reassembled and retrieved, digest matches receipt",
+            "layer": "retrieval"
+          },
+          {
+            "id": "coverage-met",
+            "status": "pass",
+            "message": "1 valid repair(s), 1 valid retrieval(s)",
+            "layer": "coverage"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "r03-on-site-spare-withdrawn",
+      "zip": "zhan-gui-spare-withdrawn.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "report": {
+        "ok": false,
+        "claim": "restoration",
+        "summary": "NOT RESTORED: the display case may not be labelled as the deposited edition; first break at on-site-spare-stock. Still valid: 3 proof fragment(s) retained.",
+        "bundle": "/tmp/restoration-review-r03-on-site-spare-withdrawn-b45p0afs/zhan-gui-spare-withdrawn",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "layers": {
+          "trust": "pass",
+          "whole-item": "pass",
+          "segment": "pass",
+          "spare-auth": "pass",
+          "basis": "pass",
+          "stock-locator": "fail",
+          "retrieval": "pass",
+          "coverage": "fail"
+        },
+        "retained_valid_proofs": [
+          "whole-item existence (receipt + reconstructed bytes)",
+          "sealed per-page provenance (segment register)",
+          "retrieval retrieval-record"
+        ],
+        "break_at": {
+          "artifact_id": "on-site-spare-stock",
+          "path": "artifacts/07-on-site-spare-stock.json",
+          "reason": "the on-rack piece backing the repair was withdrawn"
+        },
+        "failure_count": 2,
+        "failures": [
+          {
+            "id": "used-spare-withdrawn",
+            "status": "fail",
+            "message": "repair-record: used spare SP-JIA-P2-01 is 'withdrawn', not on-rack; a withdrawn piece cannot be used to sign 'restored'",
+            "layer": "stock-locator",
+            "artifact_id": "repair-record"
+          },
+          {
+            "id": "coverage-repairs",
+            "status": "fail",
+            "message": "declared at least 1 valid single-page repair(s), found 0",
+            "layer": "coverage"
+          }
+        ],
+        "checks": [
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "9 pinned key(s) match anchors.json",
+            "layer": "trust"
+          },
+          {
+            "id": "trust-chain",
+            "status": "pass",
+            "message": "all signatures and internal hash references verify",
+            "layer": "trust"
+          },
+          {
+            "id": "whole-item-reconstruct",
+            "status": "pass",
+            "message": "delivered pages reconstruct to sealed whole digest a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+            "layer": "whole-item"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 0 (page-01.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 1 (page-02.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 2 (page-03.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-register",
+            "status": "pass",
+            "message": "all delivered pages match the sealed segment register",
+            "layer": "segment"
+          },
+          {
+            "id": "repair-spare-matches-seal",
+            "status": "pass",
+            "message": "repair-record: spare matches sealed page 1 digest",
+            "layer": "segment"
+          },
+          {
+            "id": "spare-in-entrusted-set",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is a member of entrusted-recovery-set",
+            "layer": "spare-auth"
+          },
+          {
+            "id": "basis-agrees-with-used-spare",
+            "status": "pass",
+            "message": "repair-record: issuance basis agrees with the used spare",
+            "layer": "basis"
+          },
+          {
+            "id": "used-spare-withdrawn",
+            "status": "fail",
+            "message": "repair-record: used spare SP-JIA-P2-01 is 'withdrawn', not on-rack; a withdrawn piece cannot be used to sign 'restored'",
+            "layer": "stock-locator",
+            "artifact_id": "repair-record"
+          },
+          {
+            "id": "retrieval-reassembled",
+            "status": "pass",
+            "message": "retrieval-record: reassembled and retrieved, digest matches receipt",
+            "layer": "retrieval"
+          },
+          {
+            "id": "coverage-repairs",
+            "status": "fail",
+            "message": "declared at least 1 valid single-page repair(s), found 0",
+            "layer": "coverage"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "r04-reflowed-page-as-old-edition",
+      "zip": "zhan-gui-reflowed-page.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "report": {
+        "ok": false,
+        "claim": "restoration",
+        "summary": "NOT RESTORED: the display case may not be labelled as the deposited edition; first break at segment-register. Still valid: 2 proof fragment(s) retained.",
+        "bundle": "/tmp/restoration-review-r04-reflowed-page-as-old-edition-cmh8bv1d/zhan-gui-reflowed-page",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "layers": {
+          "trust": "pass",
+          "whole-item": "fail",
+          "segment": "fail",
+          "spare-auth": "pass",
+          "basis": "pass",
+          "stock-locator": "pass",
+          "retrieval": "pass",
+          "coverage": "pass"
+        },
+        "retained_valid_proofs": [
+          "repair repair-record (authorised spare + current locator)",
+          "retrieval retrieval-record"
+        ],
+        "break_at": {
+          "artifact_id": "segment-register",
+          "reason": "delivered page bytes differ from the declared edition"
+        },
+        "failure_count": 2,
+        "failures": [
+          {
+            "id": "delivered-digest-mismatch",
+            "status": "fail",
+            "message": "delivered pages do not reconstruct to the declared whole digest; a page is not the bytes the label claims (a reflowed edition)",
+            "layer": "whole-item"
+          },
+          {
+            "id": "segment-digest-mismatch",
+            "status": "fail",
+            "message": "delivered page page-02.txt is not the sealed edition page 1: a same-packaged different edition is being passed as the old edition",
+            "layer": "segment",
+            "artifact_id": "segment-register",
+            "expected": "425511ec74f73ce6978ae56f2fcd65885c30f1c982b8894fd9288b23e49f55d5",
+            "actual": "8f0d278dc0ff77f89f7d18e01dd38de7ba46e2e8dafc579c622b4de66b7543c5"
+          }
+        ],
+        "checks": [
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "9 pinned key(s) match anchors.json",
+            "layer": "trust"
+          },
+          {
+            "id": "trust-chain",
+            "status": "pass",
+            "message": "all signatures and internal hash references verify",
+            "layer": "trust"
+          },
+          {
+            "id": "delivered-digest-mismatch",
+            "status": "fail",
+            "message": "delivered pages do not reconstruct to the declared whole digest; a page is not the bytes the label claims (a reflowed edition)",
+            "layer": "whole-item"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 0 (page-01.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-digest-mismatch",
+            "status": "fail",
+            "message": "delivered page page-02.txt is not the sealed edition page 1: a same-packaged different edition is being passed as the old edition",
+            "layer": "segment",
+            "artifact_id": "segment-register",
+            "expected": "425511ec74f73ce6978ae56f2fcd65885c30f1c982b8894fd9288b23e49f55d5",
+            "actual": "8f0d278dc0ff77f89f7d18e01dd38de7ba46e2e8dafc579c622b4de66b7543c5"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 2 (page-03.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "repair-spare-matches-seal",
+            "status": "pass",
+            "message": "repair-record: spare matches sealed page 1 digest",
+            "layer": "segment"
+          },
+          {
+            "id": "spare-in-entrusted-set",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is a member of entrusted-recovery-set",
+            "layer": "spare-auth"
+          },
+          {
+            "id": "basis-agrees-with-used-spare",
+            "status": "pass",
+            "message": "repair-record: issuance basis agrees with the used spare",
+            "layer": "basis"
+          },
+          {
+            "id": "used-spare-on-rack",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is present and on-rack",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "locator-current-and-authorised",
+            "status": "pass",
+            "message": "repair-record: locator 'SPARE-RACK-1' is current and authorised",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "retrieval-reassembled",
+            "status": "pass",
+            "message": "retrieval-record: reassembled and retrieved, digest matches receipt",
+            "layer": "retrieval"
+          },
+          {
+            "id": "coverage-met",
+            "status": "pass",
+            "message": "1 valid repair(s), 1 valid retrieval(s)",
+            "layer": "coverage"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "r05-unentrusted-spare",
+      "zip": "zhan-gui-unentrusted-spare.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "report": {
+        "ok": false,
+        "claim": "restoration",
+        "summary": "NOT RESTORED: the display case may not be labelled as the deposited edition; first break at repair-record. Still valid: 3 proof fragment(s) retained.",
+        "bundle": "/tmp/restoration-review-r05-unentrusted-spare-lll6inmj/zhan-gui-unentrusted-spare",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "layers": {
+          "trust": "pass",
+          "whole-item": "pass",
+          "segment": "pass",
+          "spare-auth": "fail",
+          "basis": "fail",
+          "stock-locator": "pass",
+          "retrieval": "pass",
+          "coverage": "fail"
+        },
+        "retained_valid_proofs": [
+          "whole-item existence (receipt + reconstructed bytes)",
+          "sealed per-page provenance (segment register)",
+          "retrieval retrieval-record"
+        ],
+        "break_at": {
+          "artifact_id": "repair-record",
+          "path": "artifacts/08-repair-record.json",
+          "reason": "used spare was never part of the entrusted recovery set"
+        },
+        "failure_count": 3,
+        "failures": [
+          {
+            "id": "spare-not-in-entrusted-set",
+            "status": "fail",
+            "message": "repair-record: used spare SP-LATER-P2-99 is not a member of the entrusted recovery set for this edition/page; a later-picked piece outside the list cannot back the repair",
+            "layer": "spare-auth",
+            "artifact_id": "repair-record"
+          },
+          {
+            "id": "basis-disagrees-with-used-spare",
+            "status": "fail",
+            "message": "repair-record: issuance basis says spare SP-JIA-P2-01 (jia-v1), but the repair used SP-LATER-P2-99 (jia-v1); the on-site piece was not changed",
+            "layer": "basis",
+            "artifact_id": "issuance-spare-basis"
+          },
+          {
+            "id": "coverage-repairs",
+            "status": "fail",
+            "message": "declared at least 1 valid single-page repair(s), found 0",
+            "layer": "coverage"
+          }
+        ],
+        "checks": [
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "9 pinned key(s) match anchors.json",
+            "layer": "trust"
+          },
+          {
+            "id": "trust-chain",
+            "status": "pass",
+            "message": "all signatures and internal hash references verify",
+            "layer": "trust"
+          },
+          {
+            "id": "whole-item-reconstruct",
+            "status": "pass",
+            "message": "delivered pages reconstruct to sealed whole digest a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+            "layer": "whole-item"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 0 (page-01.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 1 (page-02.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 2 (page-03.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-register",
+            "status": "pass",
+            "message": "all delivered pages match the sealed segment register",
+            "layer": "segment"
+          },
+          {
+            "id": "repair-spare-matches-seal",
+            "status": "pass",
+            "message": "repair-record: spare matches sealed page 1 digest",
+            "layer": "segment"
+          },
+          {
+            "id": "spare-not-in-entrusted-set",
+            "status": "fail",
+            "message": "repair-record: used spare SP-LATER-P2-99 is not a member of the entrusted recovery set for this edition/page; a later-picked piece outside the list cannot back the repair",
+            "layer": "spare-auth",
+            "artifact_id": "repair-record"
+          },
+          {
+            "id": "basis-disagrees-with-used-spare",
+            "status": "fail",
+            "message": "repair-record: issuance basis says spare SP-JIA-P2-01 (jia-v1), but the repair used SP-LATER-P2-99 (jia-v1); the on-site piece was not changed",
+            "layer": "basis",
+            "artifact_id": "issuance-spare-basis"
+          },
+          {
+            "id": "used-spare-on-rack",
+            "status": "pass",
+            "message": "repair-record: SP-LATER-P2-99 is present and on-rack",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "locator-current-and-authorised",
+            "status": "pass",
+            "message": "repair-record: locator 'SPARE-RACK-B2' is current and authorised",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "retrieval-reassembled",
+            "status": "pass",
+            "message": "retrieval-record: reassembled and retrieved, digest matches receipt",
+            "layer": "retrieval"
+          },
+          {
+            "id": "coverage-repairs",
+            "status": "fail",
+            "message": "declared at least 1 valid single-page repair(s), found 0",
+            "layer": "coverage"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "r06-stale-set-after-rotation",
+      "zip": "zhan-gui-rotation-stale-set.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "report": {
+        "ok": false,
+        "claim": "restoration",
+        "summary": "NOT RESTORED: the display case may not be labelled as the deposited edition; first break at repair-record. Still valid: 3 proof fragment(s) retained.",
+        "bundle": "/tmp/restoration-review-r06-stale-set-after-rotation-gbgg8jni/zhan-gui-rotation-stale-set",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "layers": {
+          "trust": "pass",
+          "whole-item": "pass",
+          "segment": "pass",
+          "spare-auth": "pass",
+          "basis": "pass",
+          "stock-locator": "fail",
+          "retrieval": "pass",
+          "coverage": "fail"
+        },
+        "retained_valid_proofs": [
+          "whole-item existence (receipt + reconstructed bytes)",
+          "sealed per-page provenance (segment register)",
+          "retrieval retrieval-record"
+        ],
+        "break_at": {
+          "artifact_id": "repair-record",
+          "path": "artifacts/08-repair-record.json",
+          "reason": "the used locator is stale after a stock rotation; re-verify the group"
+        },
+        "failure_count": 2,
+        "failures": [
+          {
+            "id": "stale-locator-after-rotation",
+            "status": "fail",
+            "message": "repair-record: repair cites locator 'SPARE-RACK-1', but after the in-house stock rotation the piece is at 'SPARE-RACK-7'; the recovery set/group must be re-verified after a rotation before signing 'restored'",
+            "layer": "stock-locator",
+            "artifact_id": "repair-record"
+          },
+          {
+            "id": "coverage-repairs",
+            "status": "fail",
+            "message": "declared at least 1 valid single-page repair(s), found 0",
+            "layer": "coverage"
+          }
+        ],
+        "checks": [
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "9 pinned key(s) match anchors.json",
+            "layer": "trust"
+          },
+          {
+            "id": "trust-chain",
+            "status": "pass",
+            "message": "all signatures and internal hash references verify",
+            "layer": "trust"
+          },
+          {
+            "id": "whole-item-reconstruct",
+            "status": "pass",
+            "message": "delivered pages reconstruct to sealed whole digest a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+            "layer": "whole-item"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 0 (page-01.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 1 (page-02.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 2 (page-03.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-register",
+            "status": "pass",
+            "message": "all delivered pages match the sealed segment register",
+            "layer": "segment"
+          },
+          {
+            "id": "repair-spare-matches-seal",
+            "status": "pass",
+            "message": "repair-record: spare matches sealed page 1 digest",
+            "layer": "segment"
+          },
+          {
+            "id": "spare-in-entrusted-set",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is a member of entrusted-recovery-set",
+            "layer": "spare-auth"
+          },
+          {
+            "id": "basis-agrees-with-used-spare",
+            "status": "pass",
+            "message": "repair-record: issuance basis agrees with the used spare",
+            "layer": "basis"
+          },
+          {
+            "id": "used-spare-on-rack",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is present and on-rack",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "stale-locator-after-rotation",
+            "status": "fail",
+            "message": "repair-record: repair cites locator 'SPARE-RACK-1', but after the in-house stock rotation the piece is at 'SPARE-RACK-7'; the recovery set/group must be re-verified after a rotation before signing 'restored'",
+            "layer": "stock-locator",
+            "artifact_id": "repair-record"
+          },
+          {
+            "id": "retrieval-reassembled",
+            "status": "pass",
+            "message": "retrieval-record: reassembled and retrieved, digest matches receipt",
+            "layer": "retrieval"
+          },
+          {
+            "id": "coverage-repairs",
+            "status": "fail",
+            "message": "declared at least 1 valid single-page repair(s), found 0",
+            "layer": "coverage"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "r07-whole-item-receipt-only",
+      "zip": "zhan-gui-whole-item-only.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "report": {
+        "ok": false,
+        "claim": "restoration",
+        "summary": "NOT RESTORED: the display case may not be labelled as the deposited edition; first break at segment-register. Still valid: 1 proof fragment(s) retained.",
+        "bundle": "/tmp/restoration-review-r07-whole-item-receipt-only-tusggd3w/zhan-gui-whole-item-only",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "layers": {
+          "trust": "pass",
+          "whole-item": "pass",
+          "segment": "fail",
+          "spare-auth": "fail",
+          "basis": "skip",
+          "stock-locator": "skip",
+          "retrieval": "fail",
+          "coverage": "fail"
+        },
+        "retained_valid_proofs": [
+          "whole-item existence (receipt + reconstructed bytes)"
+        ],
+        "break_at": {
+          "artifact_id": "segment-register",
+          "reason": "whole-item receipt alone cannot localize spare/label or authorize the used piece"
+        },
+        "failure_count": 4,
+        "failures": [
+          {
+            "id": "segment-register-missing",
+            "status": "fail",
+            "message": "no sealed segment register: a whole-item receipt proves the assembled draft existed, but it cannot point the repair bench at which spare/label belongs to each page, nor prove the picked piece was in the entrusted recovery set",
+            "layer": "segment"
+          },
+          {
+            "id": "repair-record-missing",
+            "status": "fail",
+            "message": "no single-page repair record is present; cannot claim a restored page",
+            "layer": "spare-auth"
+          },
+          {
+            "id": "retrieval-missing",
+            "status": "fail",
+            "message": "no retrieval record: after consuming the preservation handover the item must be reassembled and actually retrieved",
+            "layer": "retrieval"
+          },
+          {
+            "id": "coverage-repairs",
+            "status": "fail",
+            "message": "declared at least 1 valid single-page repair(s), found 0",
+            "layer": "coverage"
+          }
+        ],
+        "checks": [
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "9 pinned key(s) match anchors.json",
+            "layer": "trust"
+          },
+          {
+            "id": "trust-chain",
+            "status": "pass",
+            "message": "all signatures and internal hash references verify",
+            "layer": "trust"
+          },
+          {
+            "id": "whole-item-reconstruct",
+            "status": "pass",
+            "message": "delivered pages reconstruct to sealed whole digest a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+            "layer": "whole-item"
+          },
+          {
+            "id": "segment-register-missing",
+            "status": "fail",
+            "message": "no sealed segment register: a whole-item receipt proves the assembled draft existed, but it cannot point the repair bench at which spare/label belongs to each page, nor prove the picked piece was in the entrusted recovery set",
+            "layer": "segment"
+          },
+          {
+            "id": "repair-record-missing",
+            "status": "fail",
+            "message": "no single-page repair record is present; cannot claim a restored page",
+            "layer": "spare-auth"
+          },
+          {
+            "id": "retrieval-missing",
+            "status": "fail",
+            "message": "no retrieval record: after consuming the preservation handover the item must be reassembled and actually retrieved",
+            "layer": "retrieval"
+          },
+          {
+            "id": "coverage-repairs",
+            "status": "fail",
+            "message": "declared at least 1 valid single-page repair(s), found 0",
+            "layer": "coverage"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "r08-collection-two-repairs-ok",
+      "zip": "zhan-gui-two-repairs-ok.zip",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "report": {
+        "ok": true,
+        "claim": "restoration",
+        "summary": "RESTORED: delivered bytes match the sealed whole item and the sealed per-page provenance; every repair used an entrusted, on-rack spare at its current authorised locator; and a physical retrieval reassembled to the original-edition digest.",
+        "bundle": "/tmp/restoration-review-r08-collection-two-repairs-ok-uk4x29c_/zhan-gui-two-repairs-ok",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "layers": {
+          "trust": "pass",
+          "whole-item": "pass",
+          "segment": "pass",
+          "spare-auth": "pass",
+          "basis": "pass",
+          "stock-locator": "pass",
+          "retrieval": "pass",
+          "coverage": "pass"
+        },
+        "retained_valid_proofs": [
+          "whole-item existence (receipt + reconstructed bytes)",
+          "sealed per-page provenance (segment register)",
+          "repair repair-record (authorised spare + current locator)",
+          "repair repair-record-2 (authorised spare + current locator)",
+          "retrieval retrieval-record-1",
+          "retrieval retrieval-record-2",
+          "retrieval retrieval-record-3"
+        ],
+        "break_at": null,
+        "failure_count": 0,
+        "failures": [],
+        "checks": [
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "9 pinned key(s) match anchors.json",
+            "layer": "trust"
+          },
+          {
+            "id": "trust-chain",
+            "status": "pass",
+            "message": "all signatures and internal hash references verify",
+            "layer": "trust"
+          },
+          {
+            "id": "whole-item-reconstruct",
+            "status": "pass",
+            "message": "delivered pages reconstruct to sealed whole digest a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+            "layer": "whole-item"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 0 (page-01.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 1 (page-02.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 2 (page-03.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-register",
+            "status": "pass",
+            "message": "all delivered pages match the sealed segment register",
+            "layer": "segment"
+          },
+          {
+            "id": "repair-spare-matches-seal",
+            "status": "pass",
+            "message": "repair-record: spare matches sealed page 1 digest",
+            "layer": "segment"
+          },
+          {
+            "id": "spare-in-entrusted-set",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is a member of entrusted-recovery-set",
+            "layer": "spare-auth"
+          },
+          {
+            "id": "basis-agrees-with-used-spare",
+            "status": "pass",
+            "message": "repair-record: issuance basis agrees with the used spare",
+            "layer": "basis"
+          },
+          {
+            "id": "used-spare-on-rack",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is present and on-rack",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "locator-current-and-authorised",
+            "status": "pass",
+            "message": "repair-record: locator 'SPARE-RACK-1' is current and authorised",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "repair-spare-matches-seal",
+            "status": "pass",
+            "message": "repair-record-2: spare matches sealed page 2 digest",
+            "layer": "segment"
+          },
+          {
+            "id": "spare-in-entrusted-set",
+            "status": "pass",
+            "message": "repair-record-2: SP-JIA-P3-01 is a member of entrusted-recovery-set-refreshed",
+            "layer": "spare-auth"
+          },
+          {
+            "id": "basis-agrees-with-used-spare",
+            "status": "pass",
+            "message": "repair-record-2: issuance basis agrees with the used spare",
+            "layer": "basis"
+          },
+          {
+            "id": "used-spare-on-rack",
+            "status": "pass",
+            "message": "repair-record-2: SP-JIA-P3-01 is present and on-rack",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "locator-current-and-authorised",
+            "status": "pass",
+            "message": "repair-record-2: locator 'SPARE-RACK-9' is current and authorised",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "retrieval-reassembled",
+            "status": "pass",
+            "message": "retrieval-record-1: reassembled and retrieved, digest matches receipt",
+            "layer": "retrieval"
+          },
+          {
+            "id": "retrieval-reassembled",
+            "status": "pass",
+            "message": "retrieval-record-2: reassembled and retrieved, digest matches receipt",
+            "layer": "retrieval"
+          },
+          {
+            "id": "retrieval-reassembled",
+            "status": "pass",
+            "message": "retrieval-record-3: reassembled and retrieved, digest matches receipt",
+            "layer": "retrieval"
+          },
+          {
+            "id": "coverage-met",
+            "status": "pass",
+            "message": "2 valid repair(s), 3 valid retrieval(s)",
+            "layer": "coverage"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "r09-collection-stale-second-repair",
+      "zip": "zhan-gui-two-repairs-stale-second.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "report": {
+        "ok": false,
+        "claim": "restoration",
+        "summary": "NOT RESTORED: the display case may not be labelled as the deposited edition; first break at repair-record-2. Still valid: 6 proof fragment(s) retained.",
+        "bundle": "/tmp/restoration-review-r09-collection-stale-second-repair-3u9_0nt9/zhan-gui-two-repairs-stale-second",
+        "verifier_now": "2026-11-27T09:00:00Z",
+        "layers": {
+          "trust": "pass",
+          "whole-item": "pass",
+          "segment": "pass",
+          "spare-auth": "pass",
+          "basis": "pass",
+          "stock-locator": "fail",
+          "retrieval": "pass",
+          "coverage": "fail"
+        },
+        "retained_valid_proofs": [
+          "whole-item existence (receipt + reconstructed bytes)",
+          "sealed per-page provenance (segment register)",
+          "repair repair-record (authorised spare + current locator)",
+          "retrieval retrieval-record-1",
+          "retrieval retrieval-record-2",
+          "retrieval retrieval-record-3"
+        ],
+        "break_at": {
+          "artifact_id": "repair-record-2",
+          "path": "artifacts/08b-repair-record-2.json",
+          "reason": "the used locator is stale after a stock rotation; re-verify the group"
+        },
+        "failure_count": 2,
+        "failures": [
+          {
+            "id": "stale-locator-after-rotation",
+            "status": "fail",
+            "message": "repair-record-2: repair cites locator 'SPARE-RACK-3', but after the in-house stock rotation the piece is at 'SPARE-RACK-9'; the recovery set/group must be re-verified after a rotation before signing 'restored'",
+            "layer": "stock-locator",
+            "artifact_id": "repair-record-2"
+          },
+          {
+            "id": "coverage-repairs",
+            "status": "fail",
+            "message": "declared at least 2 valid single-page repair(s), found 1",
+            "layer": "coverage"
+          }
+        ],
+        "checks": [
+          {
+            "id": "trust-anchor-fingerprint",
+            "status": "pass",
+            "message": "9 pinned key(s) match anchors.json",
+            "layer": "trust"
+          },
+          {
+            "id": "trust-chain",
+            "status": "pass",
+            "message": "all signatures and internal hash references verify",
+            "layer": "trust"
+          },
+          {
+            "id": "whole-item-reconstruct",
+            "status": "pass",
+            "message": "delivered pages reconstruct to sealed whole digest a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+            "layer": "whole-item"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 0 (page-01.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 1 (page-02.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-page-match",
+            "status": "pass",
+            "message": "page 2 (page-03.txt) matches sealed digest",
+            "layer": "segment"
+          },
+          {
+            "id": "segment-register",
+            "status": "pass",
+            "message": "all delivered pages match the sealed segment register",
+            "layer": "segment"
+          },
+          {
+            "id": "repair-spare-matches-seal",
+            "status": "pass",
+            "message": "repair-record: spare matches sealed page 1 digest",
+            "layer": "segment"
+          },
+          {
+            "id": "spare-in-entrusted-set",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is a member of entrusted-recovery-set",
+            "layer": "spare-auth"
+          },
+          {
+            "id": "basis-agrees-with-used-spare",
+            "status": "pass",
+            "message": "repair-record: issuance basis agrees with the used spare",
+            "layer": "basis"
+          },
+          {
+            "id": "used-spare-on-rack",
+            "status": "pass",
+            "message": "repair-record: SP-JIA-P2-01 is present and on-rack",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "locator-current-and-authorised",
+            "status": "pass",
+            "message": "repair-record: locator 'SPARE-RACK-1' is current and authorised",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "repair-spare-matches-seal",
+            "status": "pass",
+            "message": "repair-record-2: spare matches sealed page 2 digest",
+            "layer": "segment"
+          },
+          {
+            "id": "spare-in-entrusted-set",
+            "status": "pass",
+            "message": "repair-record-2: SP-JIA-P3-01 is a member of entrusted-recovery-set",
+            "layer": "spare-auth"
+          },
+          {
+            "id": "basis-agrees-with-used-spare",
+            "status": "pass",
+            "message": "repair-record-2: issuance basis agrees with the used spare",
+            "layer": "basis"
+          },
+          {
+            "id": "used-spare-on-rack",
+            "status": "pass",
+            "message": "repair-record-2: SP-JIA-P3-01 is present and on-rack",
+            "layer": "stock-locator"
+          },
+          {
+            "id": "stale-locator-after-rotation",
+            "status": "fail",
+            "message": "repair-record-2: repair cites locator 'SPARE-RACK-3', but after the in-house stock rotation the piece is at 'SPARE-RACK-9'; the recovery set/group must be re-verified after a rotation before signing 'restored'",
+            "layer": "stock-locator",
+            "artifact_id": "repair-record-2"
+          },
+          {
+            "id": "retrieval-reassembled",
+            "status": "pass",
+            "message": "retrieval-record-1: reassembled and retrieved, digest matches receipt",
+            "layer": "retrieval"
+          },
+          {
+            "id": "retrieval-reassembled",
+            "status": "pass",
+            "message": "retrieval-record-2: reassembled and retrieved, digest matches receipt",
+            "layer": "retrieval"
+          },
+          {
+            "id": "retrieval-reassembled",
+            "status": "pass",
+            "message": "retrieval-record-3: reassembled and retrieved, digest matches receipt",
+            "layer": "retrieval"
+          },
+          {
+            "id": "coverage-repairs",
+            "status": "fail",
+            "message": "declared at least 2 valid single-page repair(s), found 1",
+            "layer": "coverage"
+          }
+        ]
+      },
+      "stderr": "",
+      "expectation_failures": [],
+      "passed": true
+    }
+  ]
+}

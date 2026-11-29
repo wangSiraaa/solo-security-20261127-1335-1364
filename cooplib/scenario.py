@@ -73,6 +73,26 @@ AUTHORITIES: dict[str, dict[str, Any]] = {
         "valid_from": "2025-01-01T00:00:00Z",
         "trust_not_after": None,
     },
+    # Preservation vault and repair-cabinet authorities used by the
+    # segment-provenance / single-page restoration subsystem.  These are
+    # ordinary long-lived service keys (no trust expiry) that sign the sealed
+    # segment register, the entrusted recovery set, stock rotations, and the
+    # repair records themselves.
+    "vault-keeper-2026": {
+        "role": "preservation-vault-keeper",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "repair-bench-2026": {
+        "role": "repair-cabinet-technician",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "inventory-clerk-2026": {
+        "role": "inventory-rotation-clerk",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
 }
 
 QIXIA_TEXT = """\
@@ -677,6 +697,8 @@ def build_all(clean: bool = True) -> dict[str, Any]:
     closed = build_registry_closed_variant()
     qixia_closed = build_qixia_registry_closed_variant()
     statement_only = build_registry_statement_only()
+    from .restoration import build_restoration_all
+    restoration = build_restoration_all()
     publish_permissions()
     return {
         "qixia_timely": qixia_ok,
@@ -690,4 +712,5 @@ def build_all(clean: bool = True) -> dict[str, Any]:
         "registry_closed": closed,
         "qixia_registry_closed": qixia_closed,
         "statement_only": statement_only,
+        "restoration": restoration,
     }

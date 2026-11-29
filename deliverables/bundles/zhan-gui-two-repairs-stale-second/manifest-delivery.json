@@ -1,0 +1,20 @@
+{
+  "delivered_whole_item_digest": "a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+  "delivered_pages": [
+    {
+      "page_index": 0,
+      "filename": "page-01.txt",
+      "sha256": "b6ff227b3c6b93c6a04c914061fd58621bd3a9a4051591e6974cf47eeba4e4bf"
+    },
+    {
+      "page_index": 1,
+      "filename": "page-02.txt",
+      "sha256": "425511ec74f73ce6978ae56f2fcd65885c30f1c982b8894fd9288b23e49f55d5"
+    },
+    {
+      "page_index": 2,
+      "filename": "page-03.txt",
+      "sha256": "b0a55edbad8fe9934548a6b4ab1758ec64e290d3a8a4a330e29cceda8a55181d"
+    }
+  ]
+}

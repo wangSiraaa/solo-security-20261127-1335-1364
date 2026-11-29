@@ -41,6 +41,21 @@
         "role": "manuscript-owner-custody-key",
         "valid_from": "2025-01-01T00:00:00Z",
         "trust_not_after": null
+      },
+      "vault-keeper-2026": {
+        "role": "preservation-vault-keeper",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "repair-bench-2026": {
+        "role": "repair-cabinet-technician",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "inventory-clerk-2026": {
+        "role": "inventory-rotation-clerk",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": null
       }
     },
     "rules": {
@@ -50,5 +65,5 @@
       "hash_algorithm": "sha-256"
     }
   },
-  "signature_b64": "PEmNEdevM94byIMfhkW6RmEUfnKTUWQDcL4ei3ClMVqSuX9y+3EJ26Xw+bFZNhV5nwQBsn5Z184RHcvFUcqMBQ=="
+  "signature_b64": "XBCO1x++cxwyiTER9HSQIiT5SEUxbrl3BwcB+IuLLLPhfS6Zbtow3L0VAxTX3JZhKGJffKGG4JGwFtq5buLJDQ=="
 }

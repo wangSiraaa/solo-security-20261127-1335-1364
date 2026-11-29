@@ -1,0 +1,17 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "repair-bench-2026",
+  "data": {
+    "type": "issuance-spare-basis",
+    "issued_at": "2025-09-15T09:00:00Z",
+    "issuer": "repair-bench-2026",
+    "manuscript_id": "ZHAN-GUI-LU",
+    "edition": "yi-v1",
+    "page_index": 1,
+    "spare_id": "SP-YI-P2-01",
+    "page_sha256": "8f0d278dc0ff77f89f7d18e01dd38de7ba46e2e8dafc579c622b4de66b7543c5",
+    "note": "Basis switched to 乙二 while the on-site spare stayed 甲二."
+  },
+  "signature_b64": "zVeFUe9mhaGCunnQ+SiozVes3gLJvX7PPnS12HgveiWwWvSPZdhHOWGdfvgopiwPgMcJyPr/MCJH++VSTtejBw=="
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "inventory-clerk-2026",
+  "data": {
+    "type": "stock-rotation",
+    "issued_at": "2025-09-01T08:00:00Z",
+    "clerk": "inventory-clerk-2026",
+    "edition": "jia-v1",
+    "spare_id": "SP-JIA-P3-01",
+    "from_locator": "SPARE-RACK-3",
+    "to_locator": "SPARE-RACK-9",
+    "page_sha256": "b0a55edbad8fe9934548a6b4ab1758ec64e290d3a8a4a330e29cceda8a55181d"
+  },
+  "signature_b64": "Emt+SwyFH74oUyD0h9AQqLTNAJMOHZXOrRCvqoiN959aB11PC6jE2XM6S/Z2WNIF2JlMtfu5EDflypZWpDCHDw=="
+}

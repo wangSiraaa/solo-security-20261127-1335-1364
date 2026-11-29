@@ -1,0 +1,19 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "old-witness-2023",
+  "data": {
+    "type": "whole-item-receipt",
+    "receipt_id": "WHOLE-ZHAN-GUI-LU-2025",
+    "issued_at": "2025-04-01T10:05:00Z",
+    "authority": "old-witness-2023",
+    "manuscript_id": "ZHAN-GUI-LU",
+    "edition": "jia-v1",
+    "page_count": 3,
+    "whole_item_digest": "a4bf36909f7a239b6781d43a9e31bf3ed82dca31a95e0b0f0cb35044081e9107",
+    "hash_algorithm": "sha-256",
+    "whole_item_digested": true,
+    "note": "Binds the assembled bytes only; it does not enumerate spare physical pieces."
+  },
+  "signature_b64": "49iUpBl0MtCYbewQzEb5r+31zt0kJzykpac6drwywA+IoGRAK9M3nDLe071mdOVwvc4imsUAQ7L6m1lLqltpBg=="
+}

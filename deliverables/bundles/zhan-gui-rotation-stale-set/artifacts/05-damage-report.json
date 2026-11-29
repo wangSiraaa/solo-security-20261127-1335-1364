@@ -1,0 +1,17 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "repair-bench-2026",
+  "data": {
+    "type": "damage-report",
+    "issued_at": "2025-09-15T09:00:00Z",
+    "reporter": "repair-bench-2026",
+    "manuscript_id": "ZHAN-GUI-LU",
+    "edition": "jia-v1",
+    "page_index": 1,
+    "damaged_locator": "VAULT-CAB1-SHELF2-P2",
+    "cause": "ordinary-medium-damage",
+    "single_page": true
+  },
+  "signature_b64": "9djg15JPPBDn2ddfplH3S2hDXxvtz/nAVOT4lAlAynN+uiwkvuTXlTLoEOuo+6CedbniA51HOR6vTK4sTNfVDA=="
+}
