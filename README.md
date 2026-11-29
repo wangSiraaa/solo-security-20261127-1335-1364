@@ -9,7 +9,8 @@
 - 掉电后从原子写入的持久 JSON / JSONL 日志继续；
 - 按机器号解释最后到底启动了第五代、第六代，还是已停用；
 - 三个逻辑班次后的第五代统一停用；
-- 同一起点的“一直健康”和“首次成功后又失败”回放。
+- 同一起点的“一直健康”和“首次成功后又失败”回放；
+- 四格取证循环匣：完整封件、两种事前封存产品、受托三值说明、事故保单与清运交接。
 
 ## 先给结论：什么时候可以烧掉回旧版的桥？
 
@@ -213,6 +214,99 @@ python3 -m museum_update --state-dir /tmp/museum-power boot M2 --result pass
 
 真实实现中 `--power-loss-after` 是测试注入点；普通命令每次转换后也都落盘，
 因此进程意外退出后同样可用 `resume` 接续。
+
+## 四格取证循环匣
+
+在模拟设备旁挂一只只有 **四个格位** 的取证循环匣，从该机的真实入口按序收事件。
+一格保存一个事件的 **完整封件**（带 HMAC 封签，不是短摘要）；满了循环覆盖最旧格。
+除匣内格位与随状态原子落盘的登记索引外，下班清运前没有其它跨事件的永久存储。
+班报与客户口述都不能替代匣内证物。
+
+同一轮按序留下六项入口事件：
+
+| 顺序 | 入口事件 | 触发位置 |
+| ---- | -------- | -------- |
+| 1 | `package_change` 负责人换包 | 安装单字节/组件核对通过 |
+| 2 | `component_replace` 更换受限组件 | 写槽并逐文件复核通过 |
+| 3 | `trial_boot` 实际试启 | 开机自检回执生成 |
+| 4 | `boot_fail` 失败（事故触发） | 本次试启自检失败 |
+| 5 | `rollback_select` 选择回退 | 明确切回允许启动的旧槽 |
+| 6 | `recovery_self_check` 恢复自检 | 恢复自检 **成功回执** 留下 |
+
+### 开发者事前二选一，失败后不可改
+
+```bash
+# 前史匣：触发瞬间封匣，三格前史 + 失败事件
+python3 -m museum_update --state-dir /tmp/lab fbox contract M2 --product prehistory --by dev-a
+# 后果匣：保持事故取证状态，直到回退选择 + 恢复自检两项后续回执到达
+python3 -m museum_update --state-dir /tmp/lab fbox contract M2 --product consequence --by dev-b
+```
+
+- **前史匣（prehistory）**：在失败触发瞬间封匣，格位立即冻结，证明换包→换组件→
+  试启三次准备动作的先后；匣内没有后续回执，**永远不能签恢复成功**，恢复项只能记“未观察”。
+- **后果匣（consequence）**：匣保持开启，等两项后续回执；四格只能保留
+  “一项最近准备 + 失败 + 回退选择 + 恢复自检”，**最早的换包被覆盖**，因此不能替最早
+  两项补发次序证明；恢复只认真实成功回执，只有尝试没有成功回执时不得写“已恢复”。
+- 合同在 **事前** 签订，一份合同只承保签订后的第一次试启失败；看过结果后改产品或补签
+  都会被拒绝（退出码 2）。第二轮未签约的同名失败只留封件、不立案、不封匣。
+
+### 受托席：只凭真实封件出三值说明
+
+受托席区分 `unobserved`（未观察）/ `fail`（明确失败）/ `success`（证实成功），
+按案号出具并可回看说明（同案重复请求幂等返回原说明）：
+
+```bash
+python3 -m museum_update --state-dir /tmp/lab fbox boxes M2          # 看格位与覆盖记录
+python3 -m museum_update --state-dir /tmp/lab fbox observe M2        # 未立案在役匣的三值观察
+python3 -m museum_update --state-dir /tmp/lab fbox cases             # 事故案件
+python3 -m museum_update --state-dir /tmp/lab fbox statement CASE-M2-001
+python3 -m museum_update --state-dir /tmp/lab fbox statements --case-id CASE-M2-001
+```
+
+跨试启的失败回执不得拼成本案：每个封件带机器号，清运封套的机器一致性检查会拒绝
+混入的它机封件。
+
+### 真实断电：恢复自检前 vs 自检结果已留下
+
+```bash
+# 断电点在“选择回退”之后、恢复自检回执之前
+python3 -m museum_update --state-dir /tmp/lab boot M2 --result fail \
+  --power-loss-after rollback_selected        # 退出码 42
+# 此时后果匣保持 open_collecting、未封；临时电源恢复不等于完成恢复业务
+python3 -m museum_update --state-dir /tmp/lab recover M2            # 补做恢复自检，留下成功回执
+```
+
+### 事故席：独立保单、免赔，事实与赔款分别查询
+
+事故席只按自己持有的保单办理；**证据可验与赔款可付是两件事**。
+
+```bash
+python3 -m museum_update --state-dir /tmp/lab fbox policy POL-M2-C M2 \
+  --route consequence --deductible 1000 --limit 50000
+python3 -m museum_update --state-dir /tmp/lab fbox policy POL-M3-C M3 --route consequence
+python3 -m museum_update --state-dir /tmp/lab fbox claim CASE-M2-001 POL-M2-C --loss 20000  # 实付 19000
+python3 -m museum_update --state-dir /tmp/lab fbox claim CASE-M2-001 POL-M3-C --loss 20000  # 证据可验但拒赔
+python3 -m museum_update --state-dir /tmp/lab fbox statements    # 事实说明
+python3 -m museum_update --state-dir /tmp/lab fbox claims --json # 已付/拒赔账
+```
+
+### 清运：交给不接触原机日志的另一进程
+
+```bash
+python3 -m museum_update --state-dir /tmp/lab fbox clear CASE-M2-001 --json > bundle.json
+python3 -m museum_update --state-dir /tmp/lab fbox verify-bundle bundle.json
+```
+
+封套自带逐封件封签与封匣清单及整套摘要，另一进程只凭带外交接的保管密钥即可独立验证，
+不读取 `controller-state.json` 或原机日志。若后果匣到清运仍未拿到恢复成功回执，
+会被如实标记为 `incomplete`，而不是写成已恢复。
+
+端到端事实演示（含两条路线、断电、交错两轮与理赔）：
+
+```bash
+PYTHONPATH=. python3 scripts/forensics_demo.py   # 生成 records/forensics-demo.md
+```
+
 
 ## 手动复现三项首要验收
 

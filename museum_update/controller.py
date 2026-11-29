@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .errors import PowerCut, StateError, VerificationError
+from . import forensics
 from .packages import VerifiedPackage, verify_package
 from .security import sign_payload
 from .store import Store, add_event, new_device_secret, utc_now
@@ -39,6 +40,7 @@ STATE_LABELS = {
     "gen6_active_uncommitted": "第六代已接班但未烧桥；后续失败仍可回退第五代",
     "gen6_committed": "第六代已永久承诺；最低代次已提高，不能回第五代",
     "rolled_back_gen5": "第六代自检失败，已原地恢复到第五代",
+    "recovery_pending": "已按回退程序切回允许启动的旧槽，但恢复自检回执尚未留下",
     "disabled_repair_required": "已停用：无法原地恢复，需本地修复",
     "retired_stopped": "已到统一停用班点：第五代禁止启动，且无合格第六代可承诺",
 }
@@ -170,6 +172,9 @@ def initialize_state(
         "orders": {},
         "created_at_shift": 0,
     }
+    # 取证登记册（含跨进程稳定的保管密钥）在初始化时就落盘，
+    # 避免不同 CLI 进程惰性生成不同 custody_secret 导致封件验签失败。
+    forensics.registry(state)
 
     for machine_id, label, serial in MACHINES:
         machine: Dict[str, Any] = {
@@ -375,6 +380,20 @@ def install_order(
         package_set_digest=approved.set_digest,
     )
     store.save(state)
+    forensics.emit_envelope(
+        state,
+        machine_id,
+        forensics.ENTRY_PACKAGE_CHANGE,
+        {
+            "order_id": order_id,
+            "package_order_id": approved.order_id,
+            "generation": approved.generation,
+            "package_set_digest": approved.set_digest,
+            "components": approved.components,
+            "phase": "verified",
+        },
+    )
+    store.save(state)
     _power_cut_after(when, "verified")
 
     copied = store.copy_verified_payload(
@@ -402,6 +421,20 @@ def install_order(
         machine_id=machine_id,
         order_id=order_id,
         slot=target_slot,
+    )
+    store.save(state)
+    forensics.emit_envelope(
+        state,
+        machine_id,
+        forensics.ENTRY_COMPONENT_REPLACE,
+        {
+            "order_id": order_id,
+            "slot": target_slot,
+            "generation": approved.generation,
+            "package_set_digest": approved.set_digest,
+            "component_count": len(approved.components),
+            "phase": "written",
+        },
     )
     store.save(state)
     _power_cut_after(when, "written")
@@ -512,6 +545,7 @@ def boot_machine(
     note: str = "",
     receipt_data: Optional[Dict[str, Any]] = None,
     slot: Optional[str] = None,
+    power_loss_after: Optional[str] = None,
 ) -> Dict[str, Any]:
     if result not in ("pass", "fail"):
         raise StateError("开机结果只能是 pass 或 fail")
@@ -541,6 +575,19 @@ def boot_machine(
     boot_slot = receipt["slot"]
     generation = int(receipt["generation"])
     slot_info = machine["slots"][boot_slot]
+    forensics.emit_envelope(
+        state,
+        machine_id,
+        forensics.ENTRY_TRIAL_BOOT,
+        {
+            "slot": boot_slot,
+            "generation": generation,
+            "order_id": receipt.get("order_id"),
+            "result": result,
+            "shift": shift,
+        },
+        receipt_id=receipt["receipt_id"],
+    )
     block_reason = boot_block_reason(state, machine, generation, shift)
     if block_reason:
         machine["last_boot"] = {
@@ -641,55 +688,72 @@ def boot_machine(
         generation=generation,
         slot=boot_slot,
     )
+    trigger_envelope = forensics.emit_envelope(
+        state,
+        machine_id,
+        forensics.ENTRY_BOOT_FAIL,
+        {
+            "slot": boot_slot,
+            "generation": generation,
+            "order_id": receipt.get("order_id"),
+            "result": "fail",
+            "shift": shift,
+            "note": note,
+        },
+        receipt_id=receipt["receipt_id"],
+    )
+    # 每起事故由一条属于本机本次试启的失败事件触发；无事前合同则只留封件不立案。
+    forensic_case = forensics.on_trial_failure(state, machine_id, trigger_envelope)
+    store.save(state)
 
     allowed, why, old_slot = _can_rollback(state, machine, boot_slot, shift)
     if allowed and old_slot is not None:
         machine["trial_slot"] = None
         machine["active_slot"] = old_slot
         old_gen = int(machine["slots"][old_slot]["generation"])
-        recovery_receipt = _new_receipt(
-            store,
+        # 后续回执 1：维护员/控制器明确选择回退到允许启动的槽。
+        rollback_envelope = forensics.emit_envelope(
             state,
-            machine,
-            slot=old_slot,
-            result="pass",
-            kind="recovery_self_check",
-            order_id="RECOVERY",
-            note="控制器切回旧槽后的恢复自检",
-            shift=shift,
+            machine_id,
+            forensics.ENTRY_ROLLBACK_SELECT,
+            {
+                "from_slot": boot_slot,
+                "to_slot": old_slot,
+                "to_generation": old_gen,
+                "failed_receipt_id": receipt["receipt_id"],
+                "reason": why,
+            },
         )
-        machine["slots"][old_slot]["status"] = "good"
-        machine["slots"][old_slot]["last_result"] = "pass"
-        machine["last_boot"] = {
-            "shift": shift,
+        machine["state"] = "recovery_pending"
+        machine["pending_recovery"] = {
             "slot": old_slot,
             "generation": old_gen,
-            "result": "pass",
-            "receipt_id": recovery_receipt["receipt_id"],
-            "recovered_from_receipt": receipt["receipt_id"],
+            "failed_receipt_id": receipt["receipt_id"],
+            "shift": shift,
         }
-        machine["state"] = "rolled_back_gen5" if old_gen == 5 else "gen5_active"
         add_event(
             store,
             state,
-            "rollback_recovery",
-            f"满足有据可查的回退条件：已切回 {old_slot} 槽第 {old_gen} 代，恢复自检通过，服务保留。",
+            "rollback_selected",
+            f"已选择切回 {old_slot} 槽第 {old_gen} 代；恢复自检回执尚未留下。",
             machine_id=machine_id,
-            receipt_id=recovery_receipt["receipt_id"],
             failed_receipt_id=receipt["receipt_id"],
             reason=why,
         )
-        failed_order_id = receipt.get("order_id")
-        if failed_order_id and failed_order_id in state.get("orders", {}):
-            state["orders"][failed_order_id].update(
-                {
-                    "status": "trial_failed_rolled_back",
-                    "phase": "rolled_back",
-                    "resolved_shift": shift,
-                }
-            )
         store.save(state)
-        return {"blocked": False, "rolled_back": True, "receipt": receipt, "recovery": recovery_receipt}
+        if power_loss_after == "rollback_selected":
+            raise PowerCut("rollback_selected")
+
+        return complete_recovery(
+            store,
+            state,
+            machine_id,
+            receipt,
+            rollback_envelope,
+            shift=shift,
+            note=note,
+            forensic_case=forensic_case,
+        )
 
     machine["trial_slot"] = None
     machine["state"] = "disabled_repair_required"
@@ -713,7 +777,112 @@ def boot_machine(
             }
         )
     store.save(state)
-    return {"blocked": False, "rolled_back": False, "disabled": True, "reason": why, "receipt": receipt}
+    return {
+        "blocked": False,
+        "rolled_back": False,
+        "disabled": True,
+        "reason": why,
+        "receipt": receipt,
+        "forensic_case": forensic_case,
+    }
+
+
+def complete_recovery(
+    store: Store,
+    state: Dict[str, Any],
+    machine_id: str,
+    failed_receipt: Optional[Dict[str, Any]] = None,
+    rollback_envelope: Optional[Dict[str, Any]] = None,
+    *,
+    shift: Optional[int] = None,
+    note: str = "",
+    forensic_case: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """留下恢复自检回执；可在正常回退流程内调用，也可在断电后续跑时单独调用。
+
+    只有这里产生的成功回执，才能让后果匣封匣；临时电源恢复本身不等于完成恢复业务。
+    """
+    machine = _machine(state, machine_id)
+    pending = machine.get("pending_recovery")
+    if not pending:
+        raise StateError(f"{machine_id} 没有待完成的恢复自检（没有已选择但未确认的回退）")
+    old_slot = pending["slot"]
+    old_gen = int(pending["generation"])
+    shift = int(pending["shift"] if shift is None else shift)
+    failed_receipt_id = pending["failed_receipt_id"]
+    if failed_receipt is None:
+        failed_receipt = next(
+            (r for r in machine.get("receipts", []) if r.get("receipt_id") == failed_receipt_id),
+            None,
+        )
+
+    recovery_receipt = _new_receipt(
+        store,
+        state,
+        machine,
+        slot=old_slot,
+        result="pass",
+        kind="recovery_self_check",
+        order_id="RECOVERY",
+        note="控制器切回旧槽后的恢复自检",
+        shift=shift,
+    )
+    machine["slots"][old_slot]["status"] = "good"
+    machine["slots"][old_slot]["last_result"] = "pass"
+    machine["last_boot"] = {
+        "shift": shift,
+        "slot": old_slot,
+        "generation": old_gen,
+        "result": "pass",
+        "receipt_id": recovery_receipt["receipt_id"],
+        "recovered_from_receipt": failed_receipt_id,
+    }
+    machine["state"] = "rolled_back_gen5" if old_gen == 5 else "gen5_active"
+    machine.pop("pending_recovery", None)
+
+    # 后续回执 2：恢复自检成功回执的原封件。只有尝试没有成功回执时不会走到这里。
+    recovery_envelope = forensics.emit_envelope(
+        state,
+        machine_id,
+        forensics.ENTRY_RECOVERY_SELF_CHECK,
+        {
+            "slot": old_slot,
+            "generation": old_gen,
+            "result": "pass",
+            "recovery_receipt_id": recovery_receipt["receipt_id"],
+            "failed_receipt_id": failed_receipt_id,
+            "shift": shift,
+        },
+        receipt_id=recovery_receipt["receipt_id"],
+    )
+    # 后果匣在两项后续回执（含成功恢复）齐备后封匣；前史匣早已冻结，此封件进新匣。
+    open_case = forensics.on_followup(state, machine_id, recovery_envelope)
+    add_event(
+        store,
+        state,
+        "rollback_recovery",
+        f"满足有据可查的回退条件：已切回 {old_slot} 槽第 {old_gen} 代，恢复自检通过，服务保留。",
+        machine_id=machine_id,
+        receipt_id=recovery_receipt["receipt_id"],
+        failed_receipt_id=failed_receipt_id,
+    )
+    failed_order_id = failed_receipt.get("order_id") if failed_receipt else None
+    if failed_order_id and failed_order_id in state.get("orders", {}):
+        state["orders"][failed_order_id].update(
+            {
+                "status": "trial_failed_rolled_back",
+                "phase": "rolled_back",
+                "resolved_shift": shift,
+            }
+        )
+    store.save(state)
+    return {
+        "blocked": False,
+        "rolled_back": True,
+        "receipt": failed_receipt,
+        "recovery": recovery_receipt,
+        "forensic_case": open_case or forensic_case,
+    }
 
 
 def burn_bridge(
@@ -873,10 +1042,11 @@ def field_operation(
     last_boot = machine.get("last_boot") or {}
     generation = last_boot.get("generation", machine["slots"][machine["active_slot"]]["generation"])
     running_result = last_boot.get("result")
-    if machine.get("state") in ("disabled_repair_required", "retired_stopped") or running_result in (
-        "fail",
-        "blocked",
-    ):
+    if machine.get("state") in (
+        "disabled_repair_required",
+        "retired_stopped",
+        "recovery_pending",
+    ) or running_result in ("fail", "blocked"):
         raise StateError(f"{machine_id} 当前未实际运行，不能接受现场操作: {machine.get('state')}")
     reason = boot_block_reason(state, machine, int(generation), shift)
     if reason:
