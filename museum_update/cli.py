@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from . import controller
+from . import controller, continuation
 from .errors import CtlError, PowerCut
 from .packages import verify_package
 from .report import (
@@ -239,6 +239,96 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_continuation_issue(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    artifact = continuation.issue_artifact(store, state, args.order)
+    if args.json:
+        _print_json(artifact)
+    else:
+        print(f"📜 续用件 {artifact['artifact_id']} 已编成：机器 {artifact['machine']}，"
+              f"拟议结论={artifact['decision']}")
+        print(continuation.format_artifact(artifact))
+    return 0
+
+
+def cmd_continuation_trial(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    order = continuation.duty_trial_boot(store, state, args.order)
+    if args.json:
+        _print_json(order)
+    else:
+        print(f"🔎 续用单 {args.order} 目标槽试启结论：{order['actual_status']}")
+        print(continuation.format_order(continuation.query_order(store.load(), args.order)))
+    return 0
+
+
+def cmd_continuation_query(args: argparse.Namespace) -> int:
+    state = _load_state(_store(args))
+    view = continuation.query_order(state, args.order)
+    if args.json:
+        _print_json(view)
+    else:
+        print(continuation.format_order(view))
+    return 0
+
+
+def cmd_continuation_disable_evidence(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    continuation.set_evidence(store, state, args.order, args.evidence, True)
+    print(f"🧾 已撤去 {args.order} 的独立证据 {args.evidence}")
+    return 0
+
+
+def cmd_continuation_restore_evidence(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    continuation.set_evidence(store, state, args.order, args.evidence, False)
+    print(f"🧾 已恢复 {args.order} 的独立证据 {args.evidence}")
+    return 0
+
+
+def cmd_continuation_trust(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    result = continuation.set_trust(store, state, args.machine, not args.remove)
+    if args.json:
+        _print_json(result)
+    else:
+        print(f"🔐 值班处本机维修信任范围：{args.machine} "
+              f"{'移出' if args.remove else '加入'}")
+    return 0
+
+
+def cmd_continuation_replace(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    record = continuation.replace_component(
+        store, state, args.machine, args.path,
+        instance=args.instance, supplier=args.supplier, seal=args.seal,
+        batch=args.batch, by=args.by,
+    )
+    if args.json:
+        _print_json(record)
+    else:
+        print(f"🔧 {args.machine} 中途替换 {args.path}：{record['old_digest'][:18]}… → "
+              f"{record['new_digest'][:18]}…（历史盘验不重写）")
+    return 0
+
+
+def cmd_continuation_applicability(args: argparse.Namespace) -> int:
+    state = _load_state(_store(args))
+    rows = continuation.receipt_applicability(state, args.machine)
+    if args.json:
+        _print_json(rows)
+    else:
+        print(f"# {args.machine} 中途替换后已签回单的可操作性")
+        print(continuation.format_applicability(rows))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="museum_update",
@@ -335,6 +425,53 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("report", help="输出全部 Markdown 记录")
     p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("continuation-issue", help="核仓席编成续用件（从实际安装、包字节、公告与独立证据）")
+    p.add_argument("order")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_continuation_issue)
+
+    p = sub.add_parser("continuation-trial", help="值班处在目标槽试启并用本机资格真实决定维持/挂起/隔离")
+    p.add_argument("order")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_continuation_trial)
+
+    p = sub.add_parser("continuation-query", aliases=["continuation-show"], help="凭单号查询已校验槽位、独立凭据与运行/隔离状态")
+    p.add_argument("order")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_continuation_query)
+
+    p = sub.add_parser("continuation-disable-evidence", help="撤去某续用单所依据的一条独立证据")
+    p.add_argument("order")
+    p.add_argument("evidence")
+    p.set_defaults(func=cmd_continuation_disable_evidence)
+
+    p = sub.add_parser("continuation-restore-evidence", help="恢复某续用单所依据的一条独立证据")
+    p.add_argument("order")
+    p.add_argument("evidence")
+    p.set_defaults(func=cmd_continuation_restore_evidence)
+
+    p = sub.add_parser("continuation-trust", help="只改变值班处本机维修信任范围")
+    p.add_argument("machine")
+    p.add_argument("--remove", action="store_true", help="将该机移出信任范围（默认加入）")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_continuation_trust)
+
+    p = sub.add_parser("continuation-replace", help="中途替换一枚部件（不重写历史盘验）")
+    p.add_argument("machine")
+    p.add_argument("path")
+    p.add_argument("--instance", help="已知实例键，例如 B_READER_REPL")
+    p.add_argument("--supplier", default="SUP-A")
+    p.add_argument("--seal", default="retired")
+    p.add_argument("--batch", default="BATCH-REPL")
+    p.add_argument("--by", default="duty-desk")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_continuation_replace)
+
+    p = sub.add_parser("continuation-applicability", help="一次中途替换后哪些已签回单仍能据以操作")
+    p.add_argument("machine")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_continuation_applicability)
     return parser
 
 

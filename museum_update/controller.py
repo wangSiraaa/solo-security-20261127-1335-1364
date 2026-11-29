@@ -277,6 +277,9 @@ def initialize_state(
         receipt_id=receipt["receipt_id"],
         generation=6,
     )
+    from .continuation import seed_continued_use
+
+    seed_continued_use(store, state, approved)
     store.save(state)
     return state
 

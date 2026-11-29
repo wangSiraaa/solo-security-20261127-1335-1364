@@ -189,6 +189,69 @@ python3 -m museum_update --state-dir /tmp/museum-lab operate M2 \
 
 机器已停用、最近开机失败/被阻止，或当前代次已被班点策略禁止时，操作会被拒绝。
 
+## 供货签章停用后的“续用件”（独立证据保全）
+
+这一层处理**供货签章停用**之后，已装第六代终端如何凭**独立证据**继续使用：旧供货
+批准仍可查询，但**不能独自承担续用承诺**。实现在 [`museum_update/continuation.py`](museum_update/continuation.py)，
+`init` 会同时建立四台已装终端（C/A/B/D）和五张续用单。规程选择**在位续用边界**：
+以已确认的在位组合为续用边界，逐件延续，换件时定向撤回；新组合必须重新划范围，
+不冒充原先不停机的许可。
+
+```bash
+export MUSEUM_STATE_DIR=/tmp/cu
+python3 -m museum_update init --force
+
+# 核仓席：从实际旧安装、包字节、馆内公告与独立证据编成续用件
+python3 -m museum_update continuation-issue CU-C
+
+# 值班处：用实际收到的续用件与本机夜间操作资格，在原控制器目标槽试启并真实决定
+python3 -m museum_update continuation-trial CU-C
+
+# 凭单号查询已校验槽位、独立凭据、实际运行/隔离状态
+python3 -m museum_update continuation-query CU-C
+```
+
+四台终端的设定与结论：
+
+| 终端 | 组合情况 | 独立证据 | 结论 |
+| --- | --- | --- | --- |
+| C 常规 | 配对正确 | 独立盘验 + 单件凭据，本机资格有效 | 维持运营 |
+| A 连续服务 | 上次独立盘验确认的在位组合；无法卸下、今晚承诺持续服务 | 独立盘验 | 维持运营（在位续用） |
+| B 换件 | 更换一枚单独核过的同代件，新组合无合用记录 | 仅换入件单件凭据 | 挂起，定向撤回换入件 |
+| D 拼错 | 两件均单独有证，但实际拼接批次不配对 | 两件各自凭据 | 整体隔离 |
+
+每台都持有一份“字节仍验得过”的旧供货批准，但续用件里
+`old_supplier_approval_sufficient` 恒为 `False`。
+
+### 固定维修窗口下的撤件与信任范围
+
+```bash
+# 撤去 A 所依据的独立盘验，续用件应定向撤回该件（挂起）
+python3 -m museum_update continuation-disable-evidence CU-A EV-A-INV-0007
+python3 -m museum_update continuation-issue CU-A
+
+# 恢复凭件，然后只改变值班处本机维修信任范围
+python3 -m museum_update continuation-restore-evidence CU-A EV-A-INV-0007
+python3 -m museum_update continuation-trust C --remove
+python3 -m museum_update continuation-issue CU-C
+python3 -m museum_update continuation-trial CU-C   # 槽位本身仍合格，但因信任不覆盖而挂起
+```
+
+### 中途替换后哪些已签回单仍能据以操作
+
+回单按整组合签发。替换发生时**不重写历史盘验或旧批准**，只推进实际安装：
+
+```bash
+python3 -m museum_update continuation-replace A components/reader.pack \
+  --instance B_READER_REPL --batch BATCH-X
+python3 -m museum_update continuation-applicability A
+```
+
+输出会说明：整组合接班授权失效，仅未变部件仍可据以操作，变更部件被定向撤回。
+
+完整实录见 [`records/continuation-demo.md`](records/continuation-demo.md)。
+
+
 ## 掉电恢复
 
 状态在每个关键阶段后原子写入：
