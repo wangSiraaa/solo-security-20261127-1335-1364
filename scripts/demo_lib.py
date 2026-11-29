@@ -20,20 +20,19 @@ class Recorder:
         self,
         args: Iterable[str],
         *,
-        state_dir: Path,
+        state_dir: Optional[Path],
         expect: int = 0,
         note: str = "",
         record: bool = True,
     ) -> subprocess.CompletedProcess[str]:
         args = [str(a) for a in args]
-        cmd = [
-            sys.executable,
-            "-m",
-            "museum_update",
-            "--state-dir",
-            str(state_dir),
-            *args,
-        ]
+        cmd = [sys.executable, "-m", "museum_update"]
+        shown = ["python3", "-m", "museum_update"]
+        if state_dir is not None:
+            cmd += ["--state-dir", str(state_dir)]
+            shown += ["--state-dir", "<state>"]
+        cmd += args
+        shown += args
         env = dict(os.environ)
         env["PYTHONPATH"] = str(ROOT) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
         proc = subprocess.run(
@@ -49,7 +48,6 @@ class Recorder:
                 f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
             )
         if record:
-            shown = ["python3", "-m", "museum_update", "--state-dir", "<state>", *args]
             output = proc.stdout
             if proc.stderr:
                 output += ("\n" if output and not output.endswith("\n") else "") + proc.stderr

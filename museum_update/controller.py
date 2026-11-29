@@ -35,6 +35,7 @@ MACHINES = [
 
 STATE_LABELS = {
     "gen5_active": "第五代运行中（未烧桥，可回退）",
+    "ticket_write_in_progress": "施工票写入中：旧槽已移交，靠已签电量走向下一个可独立启动状态",
     "trial_awaiting_boot": "第六代已切为试启槽，等待开机自检",
     "gen6_active_uncommitted": "第六代已接班但未烧桥；后续失败仍可回退第五代",
     "gen6_committed": "第六代已永久承诺；最低代次已提高，不能回第五代",
@@ -49,6 +50,15 @@ def _machine(state: Dict[str, Any], machine_id: str) -> Dict[str, Any]:
         return state["machines"][machine_id]
     except KeyError as exc:
         raise StateError(f"未知机器号: {machine_id}") from exc
+
+
+def _update_linked_work_ticket(state: Dict[str, Any], order_id: Optional[str], **fields: Any) -> None:
+    """开机回执联动施工票：落盘恢复由实际可启动的槽证实后销票。"""
+    if not order_id:
+        return
+    ticket = state.get("work_tickets", {}).get(order_id)
+    if ticket is not None:
+        ticket.update(fields)
 
 
 def boot_block_reason(
@@ -541,6 +551,11 @@ def boot_machine(
     boot_slot = receipt["slot"]
     generation = int(receipt["generation"])
     slot_info = machine["slots"][boot_slot]
+    if slot_info.get("status") == "writing":
+        raise StateError(
+            f"{machine_id} 的 {boot_slot} 槽正在施工票写入中，不能开机；"
+            "请先完成或恢复施工票"
+        )
     block_reason = boot_block_reason(state, machine, generation, shift)
     if block_reason:
         machine["last_boot"] = {
@@ -611,6 +626,37 @@ def boot_machine(
                         "completed_shift": shift,
                     }
                 )
+            _update_linked_work_ticket(
+                state, order_id, status="completed", completed_shift=shift
+            )
+        elif machine.get("trial_slot") == boot_slot:
+            # 施工票直接写入现役槽：试启合格即登记接班，无需切换。
+            machine["trial_slot"] = None
+            if machine["bridge_burned"]:
+                machine["state"] = "gen6_committed"
+            else:
+                machine["state"] = "gen6_active_uncommitted" if generation >= 6 else "gen5_active"
+            add_event(
+                store,
+                state,
+                "takeover_registered",
+                f"现役 {boot_slot} 槽施工后试启合格，已登记第 {generation} 代接班。",
+                machine_id=machine_id,
+                generation=generation,
+                slot=boot_slot,
+            )
+            order_id = receipt.get("order_id")
+            if order_id and order_id in state.get("orders", {}):
+                state["orders"][order_id].update(
+                    {
+                        "status": "completed",
+                        "phase": "takeover_registered",
+                        "completed_shift": shift,
+                    }
+                )
+            _update_linked_work_ticket(
+                state, order_id, status="completed", completed_shift=shift
+            )
         elif machine["bridge_burned"]:
             machine["state"] = "gen6_committed"
         else:
@@ -688,6 +734,9 @@ def boot_machine(
                     "resolved_shift": shift,
                 }
             )
+        _update_linked_work_ticket(
+            state, failed_order_id, status="trial_failed_rolled_back", resolved_shift=shift
+        )
         store.save(state)
         return {"blocked": False, "rolled_back": True, "receipt": receipt, "recovery": recovery_receipt}
 
@@ -712,6 +761,9 @@ def boot_machine(
                 "resolved_shift": shift,
             }
         )
+    _update_linked_work_ticket(
+        state, failed_order_id, status="trial_failed_disabled", resolved_shift=shift
+    )
     store.save(state)
     return {"blocked": False, "rolled_back": False, "disabled": True, "reason": why, "receipt": receipt}
 

@@ -9,7 +9,8 @@
 - 掉电后从原子写入的持久 JSON / JSONL 日志继续；
 - 按机器号解释最后到底启动了第五代、第六代，还是已停用；
 - 三个逻辑班次后的第五代统一停用；
-- 同一起点的“一直健康”和“首次成功后又失败”回放。
+- 同一起点的“一直健康”和“首次成功后又失败”回放；
+- 带断电保全责任的施工票与按格签出的电池出借柜（见下文）。
 
 ## 先给结论：什么时候可以烧掉回旧版的桥？
 
@@ -33,6 +34,10 @@
 - [`records/replay-flaky-wait.md`](records/replay-flaky-wait.md)：首次成功后失败，但暂不提前烧桥；
 - [`records/whatif-flaky-burn-early.md`](records/whatif-flaky-burn-early.md)：同样失败未来中首次成功后立即烧桥的反事实。
 
+施工票与电池出借柜的验收记录在：
+
+- [`records/workticket-demo.md`](records/workticket-demo.md)：先需两格、后遇四格不可停段的票；双客现场的一致性；五格段拒签；冻结一格；旧槽始终可启动机器的 0 格保留额与断电后启动记录。
+
 ## 一键运行
 
 ```bash
@@ -42,10 +47,11 @@
 它会：
 
 1. 重新生成示例第六代包和批准摘要；
-2. 运行 8 个单元测试；
+2. 运行全部单元测试；
 3. 实际执行验收脚本并改写 `records/acceptance-demo.md`；
 4. 用三台模拟机重放两种未来和一个提前烧桥反事实；
-5. 生成 `records/summary.md`。
+5. 生成 `records/summary.md`；
+6. 实际执行施工票/电池柜验收并改写 `records/workticket-demo.md`。
 
 只跑测试：
 
@@ -213,6 +219,67 @@ python3 -m museum_update --state-dir /tmp/museum-power boot M2 --result pass
 
 真实实现中 `--power-loss-after` 是测试注入点；普通命令每次转换后也都落盘，
 因此进程意外退出后同样可用 `resume` 接续。
+
+## 施工票与电池出借柜（断电保全）
+
+维修员断开馆内网络去写备用槽时，只有持有足额断电保全保单的施工票才能保证
+中途停电后仍可启动。施工票子系统在**真实包的组件**上编制作业计划，三个输入
+共同改变可停工的边界：
+
+1. **盘内核准的包**：组件清单、角色与写入顺序来自 `verify_package` 的实际核准；
+2. **当前允许启动的代次**：防回滚地板与停用班点决定旧代次还能不能作为回退；
+3. **旧槽是否必须先移交**：目标槽就是现役旧槽（或工单显式声明）时，第一笔
+   写入后旧系统不复存在。
+
+**可独立启动状态**（安全边界）指：旧槽仍可依现行政策启动；新槽系统组件已齐
+（内核可独立启动）；或整套核准字节写完并切换试启。相邻安全边界之间是
+**不可停段**；对每个可能失去市电的写入边界，计划会算出到下一个可独立启动
+状态还要消耗几格电量。旧槽始终可启动的机器每个边界都可停工，实际需要的
+保留额是 0 格。
+
+```bash
+python3 -m museum_update --state-dir /tmp/museum-lab cabinet-init --cells 4
+python3 -m museum_update --state-dir /tmp/museum-lab \
+  plan --machine M2 --package packages/gen6 --target-slot a
+```
+
+工单是普通 JSON（见 [`orders/WT-M2-handover.json`](orders/WT-M2-handover.json)），
+组件顺序、每组件耗格、柜总量都可改，控制器不按固定机名分支：
+
+```bash
+# 两种服务二选一：full-journey 接单时签走全程最坏格数；
+# segmented 只在每个可启动边界签下一段
+python3 -m museum_update --state-dir /tmp/museum-lab \
+  ticket-issue --order orders/WT-M2-handover.json --ticket-out /tmp/A.json
+
+python3 -m museum_update --state-dir /tmp/museum-lab ticket-run WT-0001 --power-loss-after 1
+python3 -m museum_update --state-dir /tmp/museum-lab ticket-resume WT-0001
+python3 -m museum_update --state-dir /tmp/museum-lab ticket-advance WT-0001   # 分段服务换签下一段
+
+# 凭借据查询：哪一段已获供能、其余电量是否还能签给另一台
+python3 -m museum_update --state-dir /tmp/museum-lab ticket-query WT-0001
+
+# 持票人入口：只凭票文件离线自检承诺范围（断网可验）
+python3 -m museum_update ticket-check --ticket /tmp/A.json
+# 柜台入口：柜钥匙与台账核对凭据
+python3 -m museum_update --state-dir /tmp/museum-lab ticket-verify --ticket /tmp/A.json
+```
+
+规则要点：
+
+- 已签出的保单**不可追回**：格数只能由持票人在可启动边界交回/换签，或在新槽
+  可独立启动后由柜台结算；没有追回命令。
+- 同一笔电量不能重复支配：全程保单签走最坏格数后，柜中余量不足时紧急维修
+  当场签不到；分段保单下先签的段有效、后到的保单各拿各的——“甲现在能离站
+  包完整施工”和“乙已有两格可自行用”两个答复不可能同时成立。
+- 最坏一段超过柜总量时两种服务都拒开施工票；`cabinet-freeze` 可为另一单
+  冻结格数，只缩小可签余额。
+- 落盘恢复由实际可启动的槽证实：`ticket-resume` 先复核已落盘字节，最终由
+  母程序 `boot` 的开机回执销票。
+- 票体由柜钥匙签名并内含持票人自签；结算后原凭据失效，不能重复使用。
+
+完整验收（双客现场、五格段、冻结一格、0 格保留额）见
+[`records/workticket-demo.md`](records/workticket-demo.md)。
 
 ## 手动复现三项首要验收
 

@@ -1,0 +1,11 @@
+{
+  "machine": "M2",
+  "package": "packages/gen6",
+  "target_slot": "a",
+  "mode": "segmented",
+  "holder": "tech-jia",
+  "note": "施工票工单示例：目标槽就是现役旧槽 a（旧槽必须先移交）。可修改本文件或复制为新工单；component_order / cell_costs / activation_cells / handover_first 均可选，命令行参数优先。",
+  "component_order": ["core", "selftest", "reader", "archive-index", "fonts"],
+  "cell_costs": {},
+  "activation_cells": 1
+}

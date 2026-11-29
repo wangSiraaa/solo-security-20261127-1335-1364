@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from . import controller
+from . import cabinet, controller, workticket
 from .errors import CtlError, PowerCut
 from .packages import verify_package
 from .report import (
@@ -239,6 +239,225 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _work_order_options(args: argparse.Namespace) -> Dict[str, Any]:
+    """Merge an optional --order JSON with CLI overrides (CLI wins)."""
+    order = _load_json_file(args.order) if getattr(args, "order", None) else {}
+    merged: Dict[str, Any] = dict(order)
+    for name in ("machine", "package", "target_slot", "mode", "holder"):
+        value = getattr(args, name, None)
+        if value is not None:
+            merged[name] = value
+    components = getattr(args, "components", None)
+    if components:
+        merged["component_order"] = [c.strip() for c in components.split(",") if c.strip()]
+    cells = getattr(args, "cell", None)
+    if cells:
+        costs: Dict[str, int] = {}
+        for item in cells:
+            if "=" not in item:
+                raise CtlError(f"--cell 需要 组件=格数 形式: {item}")
+            name, _, value = item.partition("=")
+            costs[name.strip()] = int(value)
+        merged["cell_costs"] = costs
+    if getattr(args, "activation_cells", None) is not None:
+        merged["activation_cells"] = args.activation_cells
+    handover = getattr(args, "handover_first", None)
+    if handover is not None:
+        merged["handover_first"] = handover
+    return merged
+
+
+def _plan_kwargs(options: Dict[str, Any]) -> Dict[str, Any]:
+    missing = [k for k in ("machine", "package", "target_slot") if not options.get(k)]
+    if missing:
+        raise CtlError(f"施工票工单缺少字段: {', '.join(missing)}")
+    return {
+        "machine_id": options["machine"],
+        "package_dir": options["package"],
+        "target_slot": options["target_slot"],
+        "component_order": options.get("component_order"),
+        "cell_costs": options.get("cell_costs"),
+        "activation_cells": options.get("activation_cells", 1),
+        "handover_first": options.get("handover_first"),
+        "base_dir": Path.cwd(),
+    }
+
+
+def cmd_cabinet_init(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    cabinet.init_cabinet(store, state, args.cells, force=args.force)
+    print(f"🔋 电池出借柜已上线：总量 {args.cells} 格。")
+    return 0
+
+
+def cmd_cabinet_status(args: argparse.Namespace) -> int:
+    state = _load_state(_store(args))
+    if args.json:
+        _print_json(cabinet.cabinet_summary(state))
+    else:
+        print(cabinet.format_cabinet_status(state))
+    return 0
+
+
+def cmd_cabinet_freeze(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    hold = cabinet.freeze_cells(store, state, args.cells, ref=args.ref, note=args.note)
+    print(f"🧊 已为 {hold['ref']} 冻结 {hold['cells']} 格。")
+    print(cabinet.format_cabinet_status(store.load()))
+    return 0
+
+
+def cmd_plan(args: argparse.Namespace) -> int:
+    state = _load_state(_store(args))
+    options = _work_order_options(args)
+    plan = workticket.compile_work_plan(state, **_plan_kwargs(options))
+    if args.json:
+        _print_json(plan)
+    else:
+        print(workticket.format_plan(plan))
+    return 0
+
+
+def _write_ticket_file(path: str | Path, body: Dict[str, Any]) -> None:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(body, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def cmd_ticket_issue(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    options = _work_order_options(args)
+    if not options.get("mode"):
+        raise CtlError("施工票工单缺少字段: mode（full-journey 或 segmented）")
+    if not options.get("holder"):
+        raise CtlError("施工票工单缺少字段: holder（持票人）")
+    ticket = workticket.issue_ticket(
+        store,
+        state,
+        mode=options["mode"],
+        holder=options["holder"],
+        ticket_file=args.ticket_out,
+        **_plan_kwargs(options),
+    )
+    lease = cabinet.get_lease(state, ticket["lease_id"])
+    if args.ticket_out:
+        _write_ticket_file(args.ticket_out, lease["ticket_body"])
+    print(f"🎫 施工票 {ticket['id']} 已开出（持票人 {ticket['holder']}，服务 {ticket['mode']}）")
+    print(
+        f"   保单 {lease['lease_id']}：持有 {lease['cells_held']} 格，"
+        f"已签段 {lease['covered_through_segment']}/{lease['segment_count']}，不可追回。"
+    )
+    if args.ticket_out:
+        print(f"   凭据已写入 {args.ticket_out}；持票人可离线 ticket-check 自检。")
+    print(cabinet.format_cabinet_status(store.load()))
+    return 0
+
+
+def _ticket_progress_line(state: Dict[str, Any], ticket: Dict[str, Any]) -> str:
+    lease = cabinet.get_lease(state, ticket["lease_id"])
+    coverage = workticket._coverage_end(ticket, lease)
+    total = len(ticket["plan"]["steps"])
+    return (
+        f"   进度 {ticket['next_step']}/{total} 步；已签供能到边界 {coverage}；"
+        f"票状态 {ticket['status']}"
+    )
+
+
+def cmd_ticket_run(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    try:
+        ticket = workticket.run_ticket(
+            store, state, args.ticket_id, power_loss_after=args.power_loss_after
+        )
+    except PowerCut as cut:
+        print(f"⚡ 模拟掉电发生在写入边界 {cut.phase} 之后；进度已逐步落盘。")
+        print(f"   重新上电后运行: python -m museum_update --state-dir {store.root} ticket-resume {args.ticket_id}")
+        return cut.exit_code
+    print(f"🔧 施工票 {args.ticket_id} 已推进。")
+    print(_ticket_progress_line(store.load(), ticket))
+    return 0
+
+
+def cmd_ticket_resume(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    try:
+        ticket = workticket.resume_ticket(
+            store, state, args.ticket_id, power_loss_after=args.power_loss_after
+        )
+    except PowerCut as cut:
+        print(f"⚡ 模拟掉电发生在写入边界 {cut.phase} 之后；进度已逐步落盘。")
+        print(f"   重新上电后运行: python -m museum_update --state-dir {store.root} ticket-resume {args.ticket_id}")
+        return cut.exit_code
+    print(f"🔁 施工票 {args.ticket_id} 已恢复并推进。")
+    print(_ticket_progress_line(store.load(), ticket))
+    return 0
+
+
+def cmd_ticket_advance(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    ticket = workticket.advance_ticket(store, state, args.ticket_id)
+    lease = cabinet.get_lease(state, ticket["lease_id"])
+    out = args.ticket_out or ticket.get("ticket_file")
+    if out:
+        _write_ticket_file(out, lease["ticket_body"])
+    print(
+        f"🔏 施工票 {args.ticket_id} 已换签第 {lease['covered_through_segment']} 段，"
+        f"持有 {lease['cells_held']} 格。"
+    )
+    if out:
+        print(f"   凭据已更新 {out}")
+    return 0
+
+
+def cmd_ticket_query(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    body = _load_json_file(args.ticket) if args.ticket else None
+    if not args.ticket_id and body is None:
+        raise CtlError("ticket-query 需要票号或 --ticket 凭据文件")
+    query = workticket.query_ticket(state, args.ticket_id, ticket_body=body)
+    if args.json:
+        _print_json(query)
+    else:
+        print(workticket.format_ticket_query(query))
+    return 0
+
+
+def cmd_ticket_verify(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    if args.ticket:
+        body = _load_json_file(args.ticket)
+    elif args.ticket_id:
+        ticket = workticket._ticket(state, args.ticket_id)
+        body = cabinet.get_lease(state, ticket["lease_id"])["ticket_body"]
+    else:
+        raise CtlError("ticket-verify 需要票号或 --ticket 凭据文件")
+    result = cabinet.verify_ticket_counter(state, body)
+    for problem in result["problems"]:
+        print(f"❌ {problem}")
+    for note in result["notes"]:
+        print(f"ℹ️  {note}")
+    if result["problems"]:
+        return 2
+    print(f"✅ 柜台核对通过：票 {body['ticket_id']} / 保单 {body['lease_id']} 为本柜签出且与台账一致。")
+    return 0
+
+
+def cmd_ticket_check(args: argparse.Namespace) -> int:
+    # 持票人入口：只读票文件，不需要柜台状态，断网可验。
+    body = _load_json_file(args.ticket)
+    problems = cabinet.selfcheck_ticket_body(body)
+    print(workticket.format_ticket_body_check(body, problems))
+    return 2 if problems else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="museum_update",
@@ -335,6 +554,78 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("report", help="输出全部 Markdown 记录")
     p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("cabinet-init", help="初始化电池出借柜（总量格数可配）")
+    p.add_argument("--cells", type=int, required=True, help="柜总量（格）")
+    p.add_argument("--force", action="store_true", help="重建电池柜（已有保单作废）")
+    p.set_defaults(func=cmd_cabinet_init)
+
+    p = sub.add_parser("cabinet-status", help="查看电池柜可签电量、保单与冻结")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_cabinet_status)
+
+    p = sub.add_parser("cabinet-freeze", help="为另一单冻结若干格（只缩小可签余额）")
+    p.add_argument("--cells", type=int, required=True)
+    p.add_argument("--ref", required=True, help="冻结对象单号")
+    p.add_argument("--note", default="")
+    p.set_defaults(func=cmd_cabinet_freeze)
+
+    def add_work_order_args(p: argparse.ArgumentParser, *, with_mode: bool) -> None:
+        p.add_argument("--order", help="可修改的施工票工单 JSON；命令行参数优先")
+        p.add_argument("--machine", default=None)
+        p.add_argument("--package", default=None)
+        p.add_argument("--target-slot", dest="target_slot", default=None)
+        p.add_argument("--components", default=None, help="逗号分隔的组件写入顺序（默认按清单）")
+        p.add_argument("--cell", dest="cell", action="append", default=None,
+                       help="组件耗格，形如 reader=2；可重复")
+        p.add_argument("--activation-cells", dest="activation_cells", type=int, default=None)
+        p.add_argument("--handover-first", dest="handover_first", action="store_true",
+                       default=None, help="显式声明旧槽必须先移交")
+        p.add_argument("--no-handover-first", dest="handover_first", action="store_false",
+                       default=None, help="显式声明旧槽无需移交")
+        if with_mode:
+            p.add_argument("--mode", choices=list(cabinet.MODES), default=None)
+            p.add_argument("--holder", default=None, help="持票人")
+
+    p = sub.add_parser("plan", help="在真实包组件上编制作业计划并打印边界表")
+    add_work_order_args(p, with_mode=False)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_plan)
+
+    p = sub.add_parser("ticket-issue", help="按作业计划向电池柜签保并开出施工票")
+    add_work_order_args(p, with_mode=True)
+    p.add_argument("--ticket-out", default=None, help="把签名的持票人凭据写到该文件")
+    p.set_defaults(func=cmd_ticket_issue)
+
+    p = sub.add_parser("ticket-run", help="在已签供能范围内执行写入步骤")
+    p.add_argument("ticket_id")
+    p.add_argument("--power-loss-after", type=int, default=None, help="在该写入边界后模拟掉电")
+    p.set_defaults(func=cmd_ticket_run)
+
+    p = sub.add_parser("ticket-resume", help="掉电后复核已落盘字节并在保全覆盖内继续")
+    p.add_argument("ticket_id")
+    p.add_argument("--power-loss-after", type=int, default=None, help="在该写入边界后模拟掉电")
+    p.set_defaults(func=cmd_ticket_resume)
+
+    p = sub.add_parser("ticket-advance", help="在可独立启动边界交回上一段、签下一段")
+    p.add_argument("ticket_id")
+    p.add_argument("--ticket-out", default=None, help="换签后更新凭据文件")
+    p.set_defaults(func=cmd_ticket_advance)
+
+    p = sub.add_parser("ticket-query", help="凭借据查询哪一段已获供能、余电能否签给另一台")
+    p.add_argument("ticket_id", nargs="?", default=None)
+    p.add_argument("--ticket", default=None, help="持票人凭据文件（用来定位票号）")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_ticket_query)
+
+    p = sub.add_parser("ticket-verify", help="柜台入口：用柜钥匙与台账核对凭据")
+    p.add_argument("ticket_id", nargs="?", default=None)
+    p.add_argument("--ticket", default=None, help="持票人凭据文件")
+    p.set_defaults(func=cmd_ticket_verify)
+
+    p = sub.add_parser("ticket-check", help="持票人入口：只凭票文件离线自检承诺范围")
+    p.add_argument("--ticket", required=True, help="持票人凭据文件")
+    p.set_defaults(func=cmd_ticket_check)
     return parser
 
 

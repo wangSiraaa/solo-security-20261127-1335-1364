@@ -66,6 +66,16 @@ def format_overview(state: Dict[str, Any]) -> str:
                 ]
             )
         )
+    if state.get("cabinet"):
+        from .cabinet import free_cells
+
+        cab = state["cabinet"]
+        frozen = sum(h["cells"] for h in cab.get("holds", []))
+        lines.append("")
+        lines.append(
+            f"电池柜: 总量 {cab['capacity']} 格 / 可签 {free_cells(state)} 格 / "
+            f"冻结 {frozen} 格 / 在施工票 {len(state.get('work_tickets', {}))} 张"
+        )
     return "\n".join(lines)
 
 
