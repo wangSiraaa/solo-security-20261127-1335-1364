@@ -11,10 +11,19 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from subtitle_studio import FontStudio, LayoutProfile  # noqa: E402
-from subtitle_studio.acceptance import run_acceptance  # noqa: E402
-from subtitle_studio.errors import PackageQuotaError, StaleAdmissionError  # noqa: E402
+from subtitle_studio.acceptance import run_acceptance, run_drill_acceptance  # noqa: E402
+from subtitle_studio.cards import CardDesk  # noqa: E402
+from subtitle_studio.errors import (  # noqa: E402
+    AuthorityError,
+    CardError,
+    PackageQuotaError,
+    StaleAdmissionError,
+    StaleCardScheduleError,
+)
+from subtitle_studio.gate import ChannelController  # noqa: E402
 
 PACKAGES = ROOT / "packages"
+PASSAGE = PACKAGES / "drill_passage.json"
 
 
 class StudioTests(unittest.TestCase):
@@ -129,6 +138,204 @@ class StudioTests(unittest.TestCase):
     def test_profile_rejects_bad_mode(self) -> None:
         with self.assertRaises(ValueError):
             LayoutProfile(text="x", mode="weird")
+
+
+class DutyCardTests(unittest.TestCase):
+    COMMANDS = [
+        {"command_id": "east", "label": "改走东廊", "glyph_char": "东"},
+        {"command_id": "west", "label": "改走西廊", "glyph_char": "西"},
+        {"command_id": "home", "label": "归位", "glyph_char": "归"},
+    ]
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.studio = FontStudio(store_dir=self.tmp.name)
+        self.studio.import_path(PASSAGE)
+        self.desk = CardDesk(self.studio, store_dir=Path(self.tmp.name) / "cards")
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _schedule(self, mode="single", approval="appr-1"):
+        return self.desk.make_schedule(
+            shift="A",
+            package_id="drill-passage",
+            commands=self.COMMANDS,
+            approval_id=approval,
+            card_mode=mode,
+            valid_from=0,
+            valid_until=100,
+        )
+
+    def test_drill_narrative_both_modes(self) -> None:
+        for mode in ("single", "auxiliary"):
+            result = run_drill_acceptance(verbose=False, mode=mode)
+            self.assertTrue(result["ok"])
+            self.assertGreaterEqual(len(result["checks"]), 12)
+
+    def test_schedule_row0_and_shared_lower_rows(self) -> None:
+        sched = self._schedule()
+        self.assertEqual(sched.commands["east"]["board"][0], [1, 1, 0])
+        self.assertEqual(sched.commands["west"]["board"][0], [1, 0, 1])
+        self.assertEqual(sched.commands["home"]["board"][0], [0, 0, 1])
+        for cid in ("west", "home"):
+            self.assertEqual(sched.commands[cid]["board"][1:], sched.commands["east"]["board"][1:])
+
+    def test_no_approval_cannot_issue(self) -> None:
+        sched = self._schedule()
+        with self.assertRaises(AuthorityError):
+            self.desk.issue_main(sched.schedule_id, approval_id="")
+        with self.assertRaises(AuthorityError):
+            self.desk.issue_main(sched.schedule_id, approval_id="wrong")
+
+    def test_first_cell_ambiguity_and_reread(self) -> None:
+        sched = self._schedule(mode="auxiliary")
+        main = self.desk.issue_main(sched.schedule_id, approval_id="appr-1", truth_command="east")
+        ctrl = ChannelController(self.desk, trusted_signer=self.desk.signer, current_shift="A")
+        r = ctrl.present(main.card_id, observed_cells=[[0, 0]], observed_values="1", observed_at=1)
+        self.assertEqual(r["status"], "needs_reread")
+        self.assertEqual(set(r["candidates"]), {"east", "west"})
+        self.assertIsNone(r["opened"])
+        proposal = self.desk.propose_reread(main.card_id, observed_cells=[[0, 0]], observed_at=2)
+        self.assertIn([1, 0], proposal["required_cells"])
+
+    def test_broken_middle_cell_still_separates(self) -> None:
+        sched = self._schedule()
+        main = self.desk.issue_main(sched.schedule_id, approval_id="appr-1", truth_command="east")
+        ctrl = ChannelController(self.desk, trusted_signer=self.desk.signer, current_shift="A")
+        r = ctrl.present(main.card_id, broken_cells=[[1, 0]], observed_at=1)
+        self.assertEqual(r["command"], "east")
+        self.assertEqual(r["opened"], "east")
+
+    def test_supplier_package_swap_keeps_isolation(self) -> None:
+        sched = self._schedule()
+        main = self.desk.issue_main(sched.schedule_id, approval_id="appr-1", truth_command="east")
+        before = self.studio.import_path(PASSAGE)["content_hash"]
+        mutated = json.loads(PASSAGE.read_text(encoding="utf-8"))
+        mutated["primitives"]["ask"][0]["x"] = 2
+        self.studio.import_dict(mutated)
+        with self.assertRaises(StaleCardScheduleError):
+            self.desk.issue_main(sched.schedule_id, approval_id="appr-1", truth_command="east")
+        ctrl = ChannelController(self.desk, trusted_signer=self.desk.signer, current_shift="A")
+        r = ctrl.present(main.card_id, observed_at=2)
+        self.assertIsNone(r["opened"])
+        self.assertIn("package_revision_not_approved_for_this_shift", r["trust"]["reasons"])
+        # Restore original theme to leave the store consistent for tearDown.
+        self.studio.import_dict(json.loads(PASSAGE.read_text(encoding="utf-8")))
+
+    def test_identical_shapes_are_unresolvable(self) -> None:
+        raw = json.loads(PASSAGE.read_text(encoding="utf-8"))
+        raw["primitives"]["west"] = raw["primitives"]["east"]
+        studio = FontStudio(store_dir=Path(self.tmp.name) / "ident")
+        studio.import_dict(raw)
+        desk = CardDesk(studio, store_dir=Path(self.tmp.name) / "ident-cards")
+        sched = desk.make_schedule(
+            shift="A", package_id="drill-passage", commands=self.COMMANDS, approval_id="a1",
+        )
+        main = desk.issue_main(sched.schedule_id, approval_id="a1", truth_command="east")
+        ctrl = ChannelController(desk, trusted_signer=desk.signer, current_shift="A")
+        r = ctrl.present(main.card_id, observed_at=1)
+        self.assertEqual(r["status"], "ambiguous")
+        self.assertIsNone(r["opened"])
+        with self.assertRaises(CardError):
+            desk.propose_reread(main.card_id)
+
+    def test_reused_card_at_other_shift_refused(self) -> None:
+        sched = self._schedule()
+        main = self.desk.issue_main(sched.schedule_id, approval_id="appr-1", truth_command="east")
+        ctrl = ChannelController(self.desk, trusted_signer=self.desk.signer, current_shift="B")
+        r = ctrl.present(main.card_id, observed_at=1)
+        self.assertIsNone(r["opened"])
+        self.assertIn("card_from_other_shift", r["trust"]["reasons"])
+
+    def test_auxiliary_crossread_and_blind_backup(self) -> None:
+        sched = self._schedule(mode="auxiliary")
+        main = self.desk.issue_main(sched.schedule_id, approval_id="appr-1", truth_command="east")
+        self.desk.issue_backup(
+            sched.schedule_id, approval_id="appr-1",
+            candidate_region=["east", "west"], truth_command="east",
+        )
+        ctrl = ChannelController(self.desk, trusted_signer=self.desk.signer, current_shift="A")
+        cross = ctrl.request_open(main.card_id, observed_cells=[[0, 0]], observed_values="1", observed_at=1)
+        self.assertEqual(cross["opened"], "east")
+        blind = ctrl.request_open(
+            main.card_id, observed_cells=[[0, 0]], observed_values="1",
+            backup_broken_cells=[[0, 0], [1, 0], [2, 0]], observed_at=2,
+        )
+        self.assertIsNone(blind["opened"])
+        self.assertEqual(blind["reason"], "backup_not_cleanly_readable")
+
+    def test_delivery_and_handover(self) -> None:
+        sched = self._schedule()
+        main = self.desk.issue_main(sched.schedule_id, approval_id="appr-1", truth_command="east")
+        ctrl = ChannelController(self.desk, trusted_signer=self.desk.signer, current_shift="A")
+        ctrl.deliver(main.card_id, note="drill")
+        self.assertEqual(ctrl.present(main.card_id, observed_at=1)["opened"], "east")
+        hand = ctrl.handover(main.card_id, by="lead")
+        self.assertTrue(hand["delivered"])
+        self.assertEqual(hand["final_state"]["east"], "open")
+        self.assertTrue(any(g["target"] == "east" for g in hand["guidance"]))
+
+    def test_persistence_across_reopen(self) -> None:
+        sched = self._schedule(mode="auxiliary")
+        main = self.desk.issue_main(sched.schedule_id, approval_id="appr-1", truth_command="east")
+        self.desk.issue_backup(sched.schedule_id, approval_id="appr-1", candidate_region=["east", "west"])
+        reopened = CardDesk(self.studio, store_dir=Path(self.tmp.name) / "cards")
+        self.assertEqual(reopened.get_card(main.card_id).serial, main.serial)
+        self.assertIsNotNone(reopened.backup_card(main.card_id))
+
+    def test_supplied_command_name_ignored(self) -> None:
+        sched = self._schedule()
+        main = self.desk.issue_main(sched.schedule_id, approval_id="appr-1", truth_command="east")
+        ctrl = ChannelController(self.desk, trusted_signer=self.desk.signer, current_shift="A")
+        r = ctrl.present(main.card_id, command_name_hint="west", observed_at=1)
+        self.assertFalse(r["supplier_hint_used"])
+        self.assertEqual(r["opened"], "east")
+
+    def test_card_validity_window_enforced(self) -> None:
+        sched = self.desk.make_schedule(
+            shift="A", package_id="drill-passage", commands=self.COMMANDS,
+            approval_id="appr-1", card_mode="single", valid_from=0, valid_until=1000,
+        )
+        main = self.desk.issue_main(
+            sched.schedule_id, approval_id="appr-1", truth_command="east",
+            valid_from=100, valid_until=200,
+        )
+        ctrl = ChannelController(self.desk, trusted_signer=self.desk.signer, current_shift="A")
+        early = ctrl.present(main.card_id, observed_at=50)
+        self.assertIsNone(early["opened"])
+        self.assertIn("outside_valid_window", early["issuing_authority"]["reasons"])
+        self.assertEqual(ctrl.present(main.card_id, observed_at=150)["opened"], "east")
+
+    def test_non_channel_command_is_guided_not_opened(self) -> None:
+        sched = self._schedule()
+        main = self.desk.issue_main(sched.schedule_id, approval_id="appr-1", truth_command="home")
+        ctrl = ChannelController(self.desk, trusted_signer=self.desk.signer, current_shift="A")
+        r = ctrl.present(main.card_id, observed_at=1)
+        self.assertEqual(r["command"], "home")
+        self.assertIsNone(r["opened"])
+        self.assertEqual(r["request"], "guided_only")
+
+    def test_wrong_signer_cannot_open(self) -> None:
+        from subtitle_studio.signing import Signer
+
+        sched = self._schedule()
+        main = self.desk.issue_main(sched.schedule_id, approval_id="appr-1", truth_command="east")
+        attacker = ChannelController(
+            self.desk, trusted_signer=Signer("evil", b"\x00" * 32), current_shift="A"
+        )
+        r = attacker.present(main.card_id, observed_at=1)
+        self.assertIsNone(r["opened"])
+        self.assertIn("signature_not_from_approved_desk", r["issuing_authority"]["reasons"])
+
+    def test_receipt_states_both_bases(self) -> None:
+        sched = self._schedule()
+        main = self.desk.issue_main(sched.schedule_id, approval_id="appr-1", truth_command="east")
+        ctrl = ChannelController(self.desk, trusted_signer=self.desk.signer, current_shift="A")
+        r = ctrl.present(main.card_id, observed_at=1)
+        self.assertTrue(r["issuing_authority"]["approved"])
+        self.assertTrue(r["onsite_distinguishability"]["unique_candidate"])
+        self.assertEqual(r["onsite_distinguishability"]["basis"], "unique_pattern")
 
 
 if __name__ == "__main__":

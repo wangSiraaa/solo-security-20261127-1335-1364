@@ -1,0 +1,5 @@
+[
+  {"command_id": "east", "label": "改走东廊", "glyph_char": "东"},
+  {"command_id": "west", "label": "改走西廊", "glyph_char": "西"},
+  {"command_id": "home", "label": "归位", "glyph_char": "归"}
+]

@@ -226,3 +226,91 @@ python3 -m unittest discover -s tests -v
 
 所有测试均使用仓库内 JSON 包和内置声明式替代字；不会读取 `/usr/share/fonts`、
 fontconfig 或任何系统字体。
+
+## 值班通知牌：发牌与读牌
+
+隔离演练期间，值班屏只露出一小块灯板，接收席没有排版员提交的字串，只能凭
+“实读格 + 已知坏格 + 当天牌谱”恢复完整指令。本服务（`CardDesk` +
+`ChannelController`）在既有排版/准入之上再加一层**发牌、读牌、门控**。
+
+### 三方各自的本地资料
+
+- **发布席 / 班前审批**：`approval_id`、字包精确修订、牌谱有效时段、可执行指令集。
+  没有这张审批，供应商不能签发任何通道指令。
+- **供应商（换字包）**：可随时更新演练**主题**字包，使 `content_hash` 变化；但其
+  指令名、同名包或旧班次牌**不能**直接开通道。
+- **门控岗**：只信本班签名牌 + 当前包修订 + 有效时段 + 现场实读；从不按供应商
+  给的指令名开通道。回单分别给出“签发资格”与“现场可辨性”两套依据。
+- **接收席**：手里只有灯板实读格、已知坏格、当天牌谱；从可读位图恢复指令。多条
+  可能时宁可请求补读，也不凭“最像”的那条引导。
+
+### 牌谱按“当前包、画幅、逐字替代结果”算真实亮格
+
+`make_schedule(...)` 对每条指令执行当前包的真实图元，记录真正能亮的格。示例
+字模包 `packages/drill_passage.json` 让 东/西/归位 三面牌第一行分别为
+`110 / 101 / 001`，其余可观察格完全相同：
+
+```python
+from subtitle_studio import FontStudio, CardDesk, ChannelController
+
+studio = FontStudio(store_dir="/tmp/drill")
+studio.import_path("packages/drill_passage.json")
+desk = CardDesk(studio, store_dir="/tmp/drill/cards")
+
+sched = desk.make_schedule(
+    shift="A", package_id="drill-passage",
+    approval_id="approval-A-001",
+    commands=[
+        {"command_id": "east", "label": "改走东廊", "glyph_char": "东"},
+        {"command_id": "west", "label": "改走西廊", "glyph_char": "西"},
+        {"command_id": "home", "label": "归位",     "glyph_char": "归"},
+    ],
+)
+assert sched.commands["east"]["board"][0] == [1, 1, 0]
+assert sched.commands["west"]["board"][0] == [1, 0, 1]
+assert sched.commands["home"]["board"][0] == [0, 0, 1]
+```
+
+只坏中间格时东/西仍可分；只剩第一格可读时读到 `1`，东、西都仍可能——读牌返回
+`needs_reread` 并给出**真正能消除歧义**的补读格；若整窗都无法区分（例如供应商把
+西的图元换成东的），则返回 `ambiguous` 且拒绝补读，门控不开。
+
+### 两种运行方式（择一跑通）
+
+- **`auxiliary`（常附备用码牌）**：备用码牌占用展位，用可读格把当前候选区编码成
+  不同位；主牌歧义时门控直接对读码牌。码牌若自身也读不全，则拒绝而非猜测。
+- **`single`（次次到场）**：主牌歧义时先请求补读；只有补读无法消除歧义时才盲发
+  **续牌**（第二次到场才放行）。
+
+### 门控与交接
+
+```python
+ctrl = ChannelController(desk, trusted_signer=desk.signer, current_shift="A")
+main = desk.issue_main(sched.schedule_id, approval_id="approval-A-001", truth_command="east")
+ctrl.deliver(main.card_id, note="东廊演练签发")
+decision = ctrl.present(main.card_id)          # -> opened == "east"
+decision["issuing_authority"]                  # 签名/修订/班次/时段
+decision["onsite_distinguishability"]          # 实读格/候选/可辨性
+hand = ctrl.handover(main.card_id, by="next_shift_lead")
+# hand["seen"] / hand["guidance"] 读回当时实读格与实际引导
+```
+
+供应商换包后，旧牌与旧牌谱立即失效（`StaleCardScheduleError`，且门控回单给出
+`package_revision_not_approved_for_this_shift`）；即便新包经本班审批，若两条可执行
+指令仍渲染同形，主牌依旧 `ambiguous` 不能解除隔离。
+
+### CLI / HTTP
+
+```bash
+python3 -m subtitle_studio --store /tmp/drill import packages/drill_passage.json
+python3 -m subtitle_studio --store /tmp/drill card-schedule --shift A \
+  --package drill-passage --commands-json commands.json --approval-id approval-A-001
+python3 -m subtitle_studio --store /tmp/drill card-issue <schedule_id> \
+  --approval-id approval-A-001 --truth east
+python3 -m subtitle_studio --store /tmp/drill card-gate <card_id> --shift A
+python3 -m subtitle_studio drill --mode auxiliary      # 端到端演练叙事
+```
+
+HTTP：`POST /api/cards/schedules`、`POST /api/cards/issue`、
+`POST /api/cards/<id>/read`、`POST /api/cards/<id>/gate`、
+`POST /api/cards/<id>/handover`、`GET /api/cards/<id>/journal`。

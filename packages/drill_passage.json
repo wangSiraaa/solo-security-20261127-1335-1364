@@ -1,0 +1,47 @@
+{
+  "schema": "grid-font-pack/1",
+  "id": "drill-passage",
+  "name": "隔离演练通道字模包",
+  "version": "1.0.0",
+  "fallback": "?",
+  "glyphs": {
+    "东": {"primitive": "east", "advance": 4},
+    "西": {"primitive": "west", "advance": 4},
+    "归": {"primitive": "home", "advance": 4},
+    "?": {"primitive": "ask", "advance": 4}
+  },
+  "primitives": {
+    "common_mid": [
+      {"op": "square", "x": 0, "y": 1},
+      {"op": "square", "x": 2, "y": 1},
+      {"op": "square", "x": 1, "y": 2},
+      {"op": "square", "x": 0, "y": 3},
+      {"op": "square", "x": 2, "y": 3},
+      {"op": "square", "x": 0, "y": 4},
+      {"op": "square", "x": 1, "y": 4},
+      {"op": "square", "x": 2, "y": 4}
+    ],
+    "east": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 1, "y": 0},
+      {"op": "ref", "ref": "common_mid"}
+    ],
+    "west": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 2, "y": 0},
+      {"op": "ref", "ref": "common_mid"}
+    ],
+    "home": [
+      {"op": "square", "x": 2, "y": 0},
+      {"op": "ref", "ref": "common_mid"}
+    ],
+    "ask": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 1, "y": 0},
+      {"op": "square", "x": 2, "y": 0},
+      {"op": "square", "x": 2, "y": 1},
+      {"op": "square", "x": 1, "y": 2},
+      {"op": "square", "x": 1, "y": 4}
+    ]
+  }
+}

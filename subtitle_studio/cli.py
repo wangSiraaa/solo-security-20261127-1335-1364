@@ -165,13 +165,162 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_selftest(args: argparse.Namespace) -> int:
-    from .acceptance import run_acceptance
+# --------------------------------------------------------------------------- #
+# duty notice cards
+# --------------------------------------------------------------------------- #
 
-    result = run_acceptance(verbose=not args.quiet)
+
+def _card_desk(args: argparse.Namespace):
+    from .cards import CardDesk
+
+    store = args.store or ".subtitle_studio"
+    studio = FontStudio(store_dir=store)
+    return studio, CardDesk(studio, store_dir=Path(store) / "cards")
+
+
+def _commands_from_json(path: str | None) -> list[dict[str, Any]]:
+    if not path:
+        raise SystemExit("--commands-json is required")
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def cmd_card_schedule(args: argparse.Namespace) -> int:
+    _, desk = _card_desk(args)
+    commands = _commands_from_json(args.commands_json)
+    sched = desk.make_schedule(
+        shift=args.shift,
+        package_id=args.package_id,
+        commands=commands,
+        profile=json.loads(args.profile_json) if args.profile_json else None,
+        observation_rows=list(args.observation_rows) if args.observation_rows else None,
+        broken_cells=json.loads(args.broken_json) if args.broken_json else None,
+        approved_commands=list(args.approved) if args.approved else None,
+        card_mode=args.mode,
+        approval_id=args.approval_id,
+        valid_from=args.valid_from,
+        valid_until=args.valid_until,
+    )
+    payload = sched.to_dict()
+    if args.format == "json":
+        _print_json(payload)
+    else:
+        print(f"scheduled {sched.schedule_id} for shift {sched.shift} ({sched.card_mode} mode)")
+        print(f"  package: {sched.package_id}@{sched.package_revision[:12]}")
+        for cid, c in sched.commands.items():
+            row0 = "".join(str(v) for v in c["board"][0])
+            print(f"  {cid}: {c['label']}  row0={row0}  r={c['rendered_char']}")
+        print(f"  observation cells: {sched.observation_cells}")
+    return 0
+
+
+def cmd_card_issue(args: argparse.Namespace) -> int:
+    _, desk = _card_desk(args)
+    if args.kind == "main":
+        card = desk.issue_main(
+            args.schedule_id,
+            approval_id=args.approval_id,
+            command_ids=list(args.commands) if args.commands else None,
+            truth_command=args.truth,
+        )
+    elif args.kind == "backup":
+        card = desk.issue_backup(
+            args.schedule_id,
+            approval_id=args.approval_id,
+            candidate_region=list(args.commands) if args.commands else None,
+            truth_command=args.truth,
+        )
+    else:
+        card = desk.issue_continuation(
+            args.base,
+            approval_id=args.approval_id,
+            candidates=list(args.commands) if args.commands else None,
+            truth_command=args.truth,
+        )
+    if args.format == "json":
+        _print_json(card.to_dict())
+    else:
+        print(f"issued {card.card_id} ({card.kind})")
+        print(f"  serial: {card.serial}")
+        print(f"  allowed: {card.allowed_commands}  truth: {card.truth_command}")
+        print(f"  signed by: {card.signer_fingerprint}")
+    return 0
+
+
+def cmd_card_read(args: argparse.Namespace) -> int:
+    _, desk = _card_desk(args)
+    record = desk.read_card(
+        args.card_id,
+        observed_cells=json.loads(args.cells_json) if args.cells_json else None,
+        observed_values=args.values,
+        broken_cells=json.loads(args.broken_json) if args.broken_json else None,
+        truth_command=args.truth,
+        reader=args.reader,
+        observed_at=args.at,
+    )
+    if args.format == "json":
+        _print_json(record.to_dict())
+    else:
+        print(f"read {record.read_id} on card {record.card_id}")
+        print(f"  status: {record.status}  candidates: {record.candidates}")
+        if record.command:
+            print(f"  command: {record.command} ({record.command_label})")
+        if record.reread_cells:
+            print(f"  re-read cells that could separate: {record.reread_cells}")
+        if not record.permission.get("open_authorised", False):
+            print(f"  NOT authorised: {record.permission.get('reasons')}")
+    return 0
+
+
+def cmd_card_gate(args: argparse.Namespace) -> int:
+    from .gate import ChannelController
+
+    store = args.store or ".subtitle_studio"
+    _, desk = _card_desk(args)
+    controller = ChannelController(
+        desk,
+        trusted_signer=desk.signer,
+        store_dir=Path(store) / "gate",
+        current_shift=args.shift,
+    )
+    result = controller.request_open(
+        args.card_id,
+        observed_at=args.at,
+        command_name_hint=args.supplier_name,
+    )
+    if args.format == "json":
+        _print_json(result)
+    else:
+        print(f"gate result for {args.card_id}: opened={result.get('opened')}")
+        print(f"  main: {result['main']['status']} candidates={result['main']['candidates']}")
+        if "backup" in result:
+            print(f"  backup: {result['backup']['status']} command={result['backup'].get('command')}")
+        if result.get("request") and result.get("opened") is None:
+            print(f"  request: {result['request']}  reason: {result.get('reason')}")
+    return 0
+
+
+def cmd_drill(args: argparse.Namespace) -> int:
+    from .acceptance import run_drill_acceptance
+
+    result = run_drill_acceptance(verbose=not args.quiet, mode=args.mode)
     if args.format == "json":
         _print_json(result)
     return 0 if result["ok"] else 1
+
+
+def cmd_selftest(args: argparse.Namespace) -> int:
+    from .acceptance import run_acceptance, run_drill_acceptance
+
+    verbose = not args.quiet and args.format != "json"
+    result = run_acceptance(verbose=verbose)
+    drill = run_drill_acceptance(verbose=verbose)
+    combined = {
+        "ok": result["ok"] and drill["ok"],
+        "checks": result["checks"] + drill["checks"],
+    }
+    if args.format == "json":
+        _print_json(combined)
+    return 0 if combined["ok"] else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -245,6 +394,57 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8765)
     p_serve.set_defaults(func=cmd_serve)
+
+    p_sched = add_parser("card-schedule", help="approve+schedule a duty notice card run")
+    p_sched.add_argument("--shift", required=True)
+    p_sched.add_argument("--package", dest="package_id", default=None)
+    p_sched.add_argument("--commands-json", required=True,
+                         help="JSON file: [{command_id,label,glyph_char}, ...]")
+    p_sched.add_argument("--profile-json", default=None)
+    p_sched.add_argument("--observation-rows", nargs="*", type=int, default=None)
+    p_sched.add_argument("--broken-json", default=None)
+    p_sched.add_argument("--approved", nargs="*", default=None)
+    p_sched.add_argument("--mode", choices=["single", "auxiliary"], default="single")
+    p_sched.add_argument("--approval-id", required=True)
+    p_sched.add_argument("--valid-from", type=int, default=0)
+    p_sched.add_argument("--valid-until", type=int, default=10**9)
+    p_sched.add_argument("--format", choices=["text", "json"], default="text")
+    p_sched.set_defaults(func=cmd_card_schedule)
+
+    p_issue = add_parser("card-issue", help="issue a main/backup/continuation card")
+    p_issue.add_argument("schedule_id", nargs="?")
+    p_issue.add_argument("--kind", choices=["main", "backup", "continuation"], default="main")
+    p_issue.add_argument("--base", default=None, help="base card id for a continuation")
+    p_issue.add_argument("--approval-id", required=True)
+    p_issue.add_argument("--commands", nargs="*", default=None)
+    p_issue.add_argument("--truth", default=None, help="the physically displayed command")
+    p_issue.add_argument("--format", choices=["text", "json"], default="text")
+    p_issue.set_defaults(func=cmd_card_issue)
+
+    p_read = add_parser("card-read", help="read a card through its indicator window")
+    p_read.add_argument("card_id")
+    p_read.add_argument("--cells-json", default=None)
+    p_read.add_argument("--values", default=None, help="e.g. 101 or 1?1")
+    p_read.add_argument("--broken-json", default=None)
+    p_read.add_argument("--truth", default=None)
+    p_read.add_argument("--reader", default="receiving_post")
+    p_read.add_argument("--at", type=int, default=0)
+    p_read.add_argument("--format", choices=["text", "json"], default="text")
+    p_read.set_defaults(func=cmd_card_read)
+
+    p_gate = add_parser("card-gate", help="present a card at the gate and try to open a channel")
+    p_gate.add_argument("card_id")
+    p_gate.add_argument("--shift", default=None)
+    p_gate.add_argument("--supplier-name", default=None, help="a supplier-supplied command name (ignored)")
+    p_gate.add_argument("--at", type=int, default=0)
+    p_gate.add_argument("--format", choices=["text", "json"], default="text")
+    p_gate.set_defaults(func=cmd_card_gate)
+
+    p_drill = add_parser("drill", help="run the isolation-drill card acceptance narrative")
+    p_drill.add_argument("--mode", choices=["single", "auxiliary"], default="auxiliary")
+    p_drill.add_argument("--quiet", action="store_true")
+    p_drill.add_argument("--format", choices=["text", "json"], default="text")
+    p_drill.set_defaults(func=cmd_drill)
 
     p_test = add_parser("selftest", aliases=["acceptance"], help="run the built-in acceptance narrative")
     p_test.add_argument("--quiet", action="store_true")

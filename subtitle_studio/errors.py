@@ -59,3 +59,19 @@ class CycleDetected(GlyphRenderError):
 
 class LayoutOverflow(StudioError):
     """The locked profile has no feasible canvas area for the text."""
+
+
+class CardError(StudioError):
+    """Base class for duty notice-card schedule / issue / read failures."""
+
+
+class StaleCardScheduleError(CardError):
+    """A card schedule is bound to a package revision that is no longer current."""
+
+
+class AuthorityError(CardError):
+    """The presenter has no approval-backed authority to issue channel commands."""
+
+
+class AmbiguousCommandError(CardError):
+    """A read leaves more than one executable command possible."""

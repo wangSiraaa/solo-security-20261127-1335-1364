@@ -1,12 +1,16 @@
 """Restricted declarative grid-font importer and safe subtitle compositor."""
 
 from .errors import (
+    AmbiguousCommandError,
+    AuthorityError,
     BudgetExceeded,
     CanvasOverflow,
+    CardError,
     CycleDetected,
     PackageFormatError,
     PackageQuotaError,
     StaleAdmissionError,
+    StaleCardScheduleError,
     StudioError,
 )
 from .studio import FontStudio
@@ -15,6 +19,9 @@ from .studio import FontStudio
 FontImporter = FontStudio
 SubtitleCompositor = FontStudio
 from .profiles import LayoutProfile, MachinePolicy
+from .signing import Signer
+from .cards import CardDesk
+from .gate import ChannelController
 
 __all__ = [
     "FontStudio",
@@ -22,6 +29,9 @@ __all__ = [
     "SubtitleCompositor",
     "LayoutProfile",
     "MachinePolicy",
+    "Signer",
+    "CardDesk",
+    "ChannelController",
     "StudioError",
     "PackageFormatError",
     "PackageQuotaError",
@@ -29,6 +39,10 @@ __all__ = [
     "BudgetExceeded",
     "CanvasOverflow",
     "CycleDetected",
+    "CardError",
+    "StaleCardScheduleError",
+    "AuthorityError",
+    "AmbiguousCommandError",
 ]
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
