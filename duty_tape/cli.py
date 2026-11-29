@@ -13,6 +13,8 @@ from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifa
 from .query import QueryEndpoint, QueryError
 from .receiver import RecoveryError, RecoveryTerminal
 from .sealer import ReceiptError, TestSealer, new_revocation
+from .correction import CorrectionError, issue_correction, verify_correction
+from .branch import BranchDesk, BranchError
 
 
 def _print_json(obj: Any) -> None:
@@ -232,6 +234,179 @@ def cmd_revoke(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_correct_issue(args: argparse.Namespace) -> int:
+    terminal = RecoveryTerminal(args.root, sealer=_sealer(args))
+    field_values: Dict[str, str] = {}
+    for spec in args.set or []:
+        field, sep, value = spec.partition("=")
+        if not sep:
+            raise SystemExit(f"bad --set {spec!r}; expected FIELD=VALUE")
+        field_values[field] = value
+    handoff = issue_correction(
+        terminal,
+        change_id=args.change_id,
+        period=args.period,
+        person_id=args.person_id,
+        field_values=field_values,
+        evidence=args.evidence,
+        issued_at=args.now or "2026-01-01T00:00:00+00:00",
+        shift=args.shift,
+        branch=args.branch,
+        approved_external=args.approve_external or [],
+    )
+    Path(args.out).write_text(
+        json.dumps(handoff, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    _print_json({"wrote": args.out, "change_id": args.change_id, "handoff": handoff})
+    return 0
+
+
+def _branch_desk(args: argparse.Namespace) -> BranchDesk:
+    _sealer(args)
+    return BranchDesk(args.branch_root, branch=args.branch, sealer=_sealer(args))
+
+
+def cmd_branch_receive_paper(args: argparse.Namespace) -> int:
+    terminal = RecoveryTerminal(args.root, sealer=_sealer(args))
+    manifest = terminal.current_manifest()
+    entry = manifest.get("artifacts", {}).get("duty")
+    if entry is None:
+        raise BranchError("no effective duty paper is mounted at the issuing terminal")
+    duty = terminal.get_artifact(entry["digest"])
+    if duty is None:
+        raise BranchError("effective duty paper is missing from the issuing store")
+    desk = _branch_desk(args)
+    _print_json(desk.receive_paper(duty))
+    return 0
+
+
+def cmd_branch_intake(args: argparse.Namespace) -> int:
+    desk = _branch_desk(args)
+    handoff = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    _print_json(
+        desk.intake_correction(handoff, contract_allows=not args.contract_disallows)
+    )
+    return 0
+
+
+def cmd_branch_local_contact(args: argparse.Namespace) -> int:
+    desk = _branch_desk(args)
+    _print_json(
+        desk.set_local_contact(
+            period=args.period,
+            person_id=args.person_id,
+            value=args.value,
+            authority=args.authority,
+            shift=args.shift,
+        )
+    )
+    return 0
+
+
+def cmd_branch_local_time(args: argparse.Namespace) -> int:
+    desk = _branch_desk(args)
+    _print_json(
+        desk.set_local_time(
+            period=args.period,
+            person_id=args.person_id,
+            value=args.value,
+            authority=args.authority,
+            shift=args.shift,
+        )
+    )
+    return 0
+
+
+def cmd_branch_prepare(args: argparse.Namespace) -> int:
+    desk = _branch_desk(args)
+    result = desk.prepare_external(
+        period=args.period,
+        person_id=args.person_id,
+        approved_external=args.approve_external or [],
+        change_id=args.change_id,
+        shift=args.shift,
+    )
+    Path(args.out).write_text(
+        json.dumps(result["prepared"], ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    result["wrote"] = args.out
+    _print_json(result)
+    return 0
+
+
+def cmd_branch_sign_back(args: argparse.Namespace) -> int:
+    desk = _branch_desk(args)
+    prepared = json.loads(Path(args.prepared).read_text(encoding="utf-8"))
+    overrides: Dict[str, str] = {}
+    for spec in args.set or []:
+        field, sep, value = spec.partition("=")
+        if not sep:
+            raise SystemExit(f"bad --set {spec!r}; expected FIELD=VALUE")
+        overrides[field] = value
+    signed = desk.sign_back(prepared, overrides=overrides, signer=args.signer)
+    Path(args.out).write_text(
+        json.dumps(signed, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    _print_json({"wrote": args.out, "signed": signed})
+    return 0
+
+
+def cmd_branch_receive_signback(args: argparse.Namespace) -> int:
+    desk = _branch_desk(args)
+    signed = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    _print_json(desk.receive_signed_back(signed))
+    return 0
+
+
+def cmd_branch_resolve(args: argparse.Namespace) -> int:
+    desk = _branch_desk(args)
+    _print_json(
+        desk.resolve_conflict(args.conflict_id, value=args.value, authority=args.authority)
+    )
+    return 0
+
+
+def cmd_branch_export(args: argparse.Namespace) -> int:
+    desk = _branch_desk(args)
+    prepared = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    _print_json(desk.export_external(prepared))
+    return 0
+
+
+def cmd_branch_in_use(args: argparse.Namespace) -> int:
+    desk = _branch_desk(args)
+    if args.period:
+        _print_json(
+            desk.in_use_summary(
+                period=args.period, person_id=args.person_id, shift=args.shift
+            )
+        )
+    else:
+        _print_json(desk.in_use_paper()["meta"])
+    return 0
+
+
+def cmd_branch_status(args: argparse.Namespace) -> int:
+    desk = _branch_desk(args)
+    _print_json(desk.status())
+    return 0
+
+
+def cmd_branch_policy(args: argparse.Namespace) -> int:
+    desk = _branch_desk(args)
+    _print_json(desk.set_adjust_allowed(not args.disallow))
+    return 0
+
+
+def cmd_branch_delivery(args: argparse.Namespace) -> int:
+    desk = _branch_desk(args)
+    _print_json(desk.set_delivery(args.mode))
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     endpoint = QueryEndpoint(
         args.root,
@@ -380,6 +555,119 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--file", required=True)
     sp.set_defaults(func=cmd_revoke)
 
+    sp = sub.add_parser("correct", help="issuing desk: build an approved correction handoff")
+    sp.add_argument("--change-id", required=True)
+    sp.add_argument("--period", required=True)
+    sp.add_argument("--person-id", required=True)
+    sp.add_argument("--shift")
+    sp.add_argument("--branch")
+    sp.add_argument("--set", action="append", metavar="FIELD=VALUE")
+    sp.add_argument("--evidence", required=True)
+    sp.add_argument("--approve-external", action="append", metavar="FIELD")
+    sp.add_argument("--now")
+    sp.add_argument("--out", required=True)
+    sp.set_defaults(func=cmd_correct_issue)
+
+    bs = sub.add_parser("branch", help="branch-side in-use paper operations")
+    bsub = bs.add_subparsers(dest="branch_command", required=True)
+
+    bp = bsub.add_parser("receive-paper", help="sign for the effective duty paper")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.set_defaults(func=cmd_branch_receive_paper)
+
+    bp = bsub.add_parser("intake", help="accept a correction handoff")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.add_argument("--file", required=True)
+    bp.add_argument("--contract-disallows", action="store_true")
+    bp.set_defaults(func=cmd_branch_intake)
+
+    bp = bsub.add_parser("local-contact", help="commit an on-site contact seat")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.add_argument("--period", required=True)
+    bp.add_argument("--person-id", required=True)
+    bp.add_argument("--shift")
+    bp.add_argument("--value", required=True)
+    bp.add_argument("--authority", required=True)
+    bp.set_defaults(func=cmd_branch_local_contact)
+
+    bp = bsub.add_parser("local-time", help="site fills its also-authorised time")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.add_argument("--period", required=True)
+    bp.add_argument("--person-id", required=True)
+    bp.add_argument("--shift")
+    bp.add_argument("--value", required=True)
+    bp.add_argument("--authority", required=True)
+    bp.set_defaults(func=cmd_branch_local_time)
+
+    bp = bsub.add_parser("prepare", help="prepare an external, approved-only view")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.add_argument("--period", required=True)
+    bp.add_argument("--person-id", required=True)
+    bp.add_argument("--shift")
+    bp.add_argument("--change-id")
+    bp.add_argument("--approve-external", action="append", metavar="FIELD")
+    bp.add_argument("--out", required=True)
+    bp.set_defaults(func=cmd_branch_prepare)
+
+    bp = bsub.add_parser("sign-back", help="issuing desk signs the prepared page back")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.add_argument("--prepared", required=True)
+    bp.add_argument("--set", action="append", metavar="FIELD=VALUE")
+    bp.add_argument("--signer", default="issuing-desk")
+    bp.add_argument("--out", required=True)
+    bp.set_defaults(func=cmd_branch_sign_back)
+
+    bp = bsub.add_parser("receive-signback", help="merge a whole-page sign-back locally")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.add_argument("--file", required=True)
+    bp.set_defaults(func=cmd_branch_receive_signback)
+
+    bp = bsub.add_parser("resolve", help="adjudicate an open field conflict")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.add_argument("--conflict-id", required=True)
+    bp.add_argument("--value", required=True)
+    bp.add_argument("--authority", required=True)
+    bp.set_defaults(func=cmd_branch_resolve)
+
+    bp = bsub.add_parser("export", help="export only the prepared external fields")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.add_argument("--file", required=True)
+    bp.set_defaults(func=cmd_branch_export)
+
+    bp = bsub.add_parser("in-use", help="show the composed in-use paper")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.add_argument("--period")
+    bp.add_argument("--person-id")
+    bp.add_argument("--shift")
+    bp.set_defaults(func=cmd_branch_in_use)
+
+    bp = bsub.add_parser("status")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.set_defaults(func=cmd_branch_status)
+
+    bp = bsub.add_parser("policy", help="allow/disallow local adjustment")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.add_argument("--disallow", action="store_true")
+    bp.set_defaults(func=cmd_branch_policy)
+
+    bp = bsub.add_parser("delivery", help="choose field_signed or whole_page")
+    bp.add_argument("--branch-root", required=True)
+    bp.add_argument("--branch", required=True)
+    bp.add_argument("--mode", required=True, choices=["field_signed", "whole_page"])
+    bp.set_defaults(func=cmd_branch_delivery)
+
     sp = sub.add_parser("serve")
     sp.add_argument("--host", default="127.0.0.1")
     sp.add_argument("--port", type=int, default=8765)
@@ -393,7 +681,8 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError,
+            CorrectionError, BranchError) as e:
         _print_json({"error": str(e)})
         return 1
 

@@ -10,6 +10,8 @@ from .protocol import (
 from .query import QueryEndpoint
 from .receiver import RecoveryTerminal
 from .sealer import TestSealer
+from .correction import build_correction, issue_correction
+from .branch import BranchDesk
 
 __all__ = [
     "Dependency",
@@ -20,4 +22,7 @@ __all__ = [
     "build_artifact",
     "dependency_pin",
     "write_tape",
+    "build_correction",
+    "issue_correction",
+    "BranchDesk",
 ]

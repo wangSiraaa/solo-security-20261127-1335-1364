@@ -171,6 +171,89 @@ def main() -> None:
     p2 = QueryEndpoint(mixed_state).person("p2", "2026-11-27")
     print("After exact A locker arrives, p2 =>", p2["locker_number"])
 
+    print_header("7. Correction of issuer fields + branch-kept contact seat")
+    from duty_tape.branch import BranchDesk
+    from duty_tape.correction import build_correction
+
+    # Build a formal duty paper with explicit time/contact_slot fields.
+    paper_body = (
+        "date,shift,person_id,name,locker_id,time,contact_slot\n"
+        "2026-11-27,day,p2,Chen An,L2,08:00,\n"
+    )
+    paper_lockers = new[1]
+    paper = build_artifact(
+        batch="B-PAPER",
+        kind="duty",
+        generation=10,
+        body=paper_body,
+        issued_at=NOW,
+        dependencies=[dependency_pin(paper_lockers)],
+    )
+    seal_artifact(paper, SEALER)
+
+    branch = BranchDesk(demo_root / "branch", branch="Branch-A", sealer=SEALER, clock=lambda: NOW)
+    branch.receive_paper(paper)
+    branch.set_local_contact(
+        period="2026-11-27", person_id="p2", value="L7",
+        authority="duty-officer", shift="day",
+    )
+    handoff = build_correction(
+        SEALER,
+        original_artifact=paper,
+        change_id="CH-1",
+        period="2026-11-27",
+        person_id="p2",
+        field_values={"time": "9"},
+        evidence="upstream timetable correction",
+        issued_at=NOW,
+        shift="day",
+        branch="Branch-A",
+        approved_external=["contact_slot"],
+        lockers_artifact=paper_lockers,
+    )
+    intake = branch.intake_correction(handoff)
+    summary = branch.in_use_summary(period="2026-11-27", person_id="p2", shift="day")
+    print("Intake status:", intake["status"], "applied:", intake["applied_fields"])
+    print("In-use paper shows time:", summary["time"], "on-site contact seat:", summary["contact_slot"])
+
+    print_header("8. Conflicting on-site time change waits for an authorised person")
+    local10 = branch.set_local_time(
+        period="2026-11-27", person_id="p2", value="10",
+        authority="site-supervisor", shift="day",
+    )
+    print("Site commits 10 ->", local10["status"], "needs review:", local10["needs_review"])
+    before = branch.in_use_summary(period="2026-11-27", person_id="p2", shift="day")
+    print("In-use keeps the freshly committed value (not reverted):", before["time"])
+    conflict_id = local10["conflicts"][0]["id"]
+    resolved = branch.resolve_conflict(conflict_id, value="9", authority="duty-manager")
+    print("Authorised adjudicator picks:", resolved["value"])
+
+    print_header("9. Whole-page sign-back cannot revert a newer on-site seat")
+    # Start a fresh branch with L7 + a time correction, then let the site move to L8
+    # while the sign-back is paused.
+    b2 = BranchDesk(demo_root / "branch-2", branch="Branch-C", sealer=SEALER, clock=lambda: NOW)
+    b2.receive_paper(paper)
+    b2.set_local_contact(period="2026-11-27", person_id="p2", value="L7",
+                         authority="officer", shift="day")
+    b2.set_delivery("whole_page", period="2026-11-27")
+    h2 = build_correction(
+        SEALER, original_artifact=paper, change_id="CH-2", period="2026-11-27",
+        person_id="p2", field_values={"time": "9"}, evidence="fix", issued_at=NOW,
+        shift="day", branch="Branch-C", approved_external=["contact_slot"],
+        lockers_artifact=paper_lockers,
+    )
+    b2.intake_correction(h2)
+    prep = b2.prepare_external(period="2026-11-27", person_id="p2",
+                               approved_external=["contact_slot"], change_id="CH-2", shift="day")
+    b2.set_local_contact(period="2026-11-27", person_id="p2", value="L8",
+                         authority="officer-2", shift="day")
+    signed = b2.sign_back(prep["prepared"], overrides={"time": "9"})
+    merged = b2.receive_signed_back(signed)
+    after = b2.in_use_summary(period="2026-11-27", person_id="p2", shift="day")
+    print("Sign-back result:", merged["status"], "stale:", merged["stale_fields"])
+    print("In-use time:", after["time"], "contact seat stays L8:", after["contact_slot"])
+    print("Needs re-sign by:", merged["needs_resign"][0]["owner"])
+
     print("\nAll demo assertions/queries completed. Run `python3 -m unittest discover -s tests -v`.")
 
 
