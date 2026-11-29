@@ -10,8 +10,9 @@
 ## 快速开始
 
 ```bash
-python3 demo.py          # 逐条演示下面每个场景
-python3 -m tests.run_tests   # 35 项自检（无 pytest 也可运行）
+python3 demo.py          # 逐条演示下面每个场景（探头认证站）
+python3 demo_custody.py  # 样瓶保全链场景（见文末“保全链”一节）
+python3 -m tests.run_tests   # 57 项自检（无 pytest 也可运行）
 ```
 
 ## 总体结构
@@ -116,4 +117,70 @@ P-D4 10101   P-E5 11010   P-F6 11111
 
 - 承诺仅在“每槽整轮至多缺 1 格”内成立；越界时输出可查歧义而非猜测，且
   **任何已写出的名字在穷举 720 种插入下都正确**（`test_beyond_guarantee_never_wrong_on_exhaustive_scan`）。
+- 这是演练模拟：密钥、随机数与设备均为虚构，不作真实安全用途。
+
+---
+
+# 样瓶保全链（`custodychain/`）
+
+回答的问题：**同一支探头搬了三回，留样架上的瓶还是原来那只吗？** 判定只
+依据“首次交存实体 + 全程绑定该实体的保全证据”，**不**依据工人手填、贴在
+可更换外套上的瓶号。标准库 HMAC-SHA256，无第三方依赖，全为虚构设备。
+
+```
+custodychain/
+  crypto.py     HMAC、规范化编码、内瓶内容指纹、会话 nonce
+  entities.py   内瓶/可更换外套、探头与测量记录、参与方密钥簿、随瓶封签
+  events.py     追加式台账：起点凭证/移架/换外套/分装/入库 + 哈希链
+  verify.py     公共底线 + 两条证据路线（封签路线 / 台账路线）
+  stations.py   定号冷却架、独立复核室（柜位/委托/保留期/按原入口回溯）
+  scenarios.py  各演练场景的装配与“答案单”
+tests/test_custody.py  22 项自检；demo_custody.py 端到端演示
+```
+
+## 身份模型（关键设计）
+
+- **内瓶身份不可变**：`bottle_id` + 内容指纹 `content_fp`，首次交存登记后
+  无论换几次外套、移几次架都不变；`Bottle.relabel` 只改外套标签。
+- **外套标签不是来源**：`jacket_label` 可手填可更换，只作被记录的显示字
+  段，验链从不据它判定身份。
+- **探头可复用、测量绑死内瓶**：`Probe.measure` 的签名字段同时含探头身份
+  与**被测内瓶的内容指纹**和会话 nonce。同一探头上午对甲瓶的记录改挂乙瓶
+  时，指纹对不上即被公共底线拒收（`test_foreign_measurement_rejected_even_if_validly_signed`）。
+- **哈希链 + 双方签名**：每条事件的 `event_id` 是对业务 body 的 SHA256，
+  下一条用 `prev_hash` 指向它；移架由出库站与接收站在同一事件上主签/副签。
+  改任一事件 body 即复算不符，旧班 nonce 不符即拒收。
+
+## 两条证据路线（同一交接台、同一班站员，任一干净走通即可）
+
+1. **封签路线**：从首次取样随瓶封签，每站查封签、交接状态与实际对象，换
+   外套须证明未换内瓶。依赖瓶上证物持续可验；**封签损伤即挂起**
+   （`test_damaged_seal_holds_seal_route_but_ledger_route_stands`）。
+2. **台账路线**：保管点用自己的定位和原样出入动作逐段签收，下一站“实收”
+   关联前一站真实“出库”，不依赖外套标签持续；**单站出入证/观察断了即挂
+   起**（`test_broken_ledger_segment_holds`、`test_ledger_route_detects_location_gap`）。
+
+无争议的普通换外套，两条路线都办到底
+（`test_relabel_survives_label_change_both_routes`）。
+
+## 指定场景
+
+- **普通单**：新瓶在一号架靠左 → 换外套 → 二号架右侧，物/测量/保全证据
+  始终套得上，委托与柜齐全，实际入库并可按原入口回溯
+  （`normal_order` / `test_normal_order_both_routes_and_intake`）。
+- **张瓶李戴**：改源方登记，把同探头对另一只瓶的有效测量拿来当本瓶证据，
+  固定复核窗口也不接收（`foreign_measurement_rejected`）。
+- **占柜**：恢复合法起点后原保留柜被以前一单占用，不得写成当前已交柜；
+  换空柜则正常受理（`occupied_cabinet_not_rewritten`）。
+- **重开查验**：瓶在站间停留一次，再由持单者对同一实体发起查验，结论一
+  致、可回溯（`reopen_round`）。
+- **分装**：已声明分装的子单如实引用父实体；原单静默指向另一样件即被拒
+  （`declared_subdivision` / `silent_retarget_after_subdivision_rejected`）。
+- **受理委托**：缺委托或委托失效，限制访问入库不予办理
+  （`test_commission_required_for_intake`）。
+
+## 已知边界
+
+- 挂起（holds，可补证）与拒收（rejected，硬伤）严格区分：公共底线一旦有
+  硬伤，两条路线都不再“等待”，直接拒收。
 - 这是演练模拟：密钥、随机数与设备均为虚构，不作真实安全用途。
