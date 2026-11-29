@@ -129,3 +129,59 @@ OLD_DIGEST=$(./duty-tape --root /tmp/duty-old status |
 ```
 
 撤销令是后续效力控制和追加审计事件，不是历史橡皮擦：已复制到其他值班台的文件不会被本程序删除，`table_copied/external_copy_noticed` 事件也仍在哈希链账本中。
+
+## 模拟寄存室（`duty_tape.cloakroom`）
+
+在已挂载的柜号目录上接出一间寄存室，把题面里的三层身份严格分开：
+
+| 身份 | 含义 | 数据来源 |
+|---|---|---|
+| 门体号 `door_id`（甲 L1 / 乙 L2 / 旁排 L3） | 固定的物理门体，永不随卷变化 | 寄存室登记 |
+| 门牌编号（01/02/03） | 门上对外编号，随新卷更换 | **每次实时读取当前挂载的 lockers 制品**，本地不另存可变副本 |
+| 封袋号 `seal_id` | 实物封签，包装和姓名相同的两件寄存物靠它区分 | 兑付时在门内实物上实读 |
+
+### 两种只能二选一的承诺（每张寄存单选一种，只兑付选定的那份）
+
+- **`door_pinned` 原门不动**：封袋未经物主同意不得挪门；换牌后旧票仍解析到同一物理门体，即使该门现在显示别的编号。搬运席在没有 `owner_consent` 时接这种袋会被拒并记审计事件。
+- **`address_stable` 旧号永久有效**：旧票上的对外柜号必须永远能领到原袋。换号时袋子付托给搬运席，留下 `entrust`/`receive` 两份封签与内容摘要证据，在新门验收**同一封袋**；旧编号地址无需对外更正。
+
+甲乙两门交换编号时，同一袋的两份承诺无法同时兑现，纸票已交出也不能召回重印，所以合同按单选。兑付规则：
+
+- 领件端永远先在解析出的门内**实读封签**，与订单封袋号不符（例如外观一样的 T 调包了 S）即拒付并写 `claim_refused_seal_mismatch`；改写单号换不掉袋号。
+- 搬运途中（`with_mover`）、重号窗口未解除（同一物理编号同时贴在两扇门上）时，地址稳定单拒付；门不动单只认原门，不受重号影响。
+- 补印把旧纸票核销（`void`）到同一封袋号，订单 `seal_id` 不变；成功兑付后纸票一次性 `consumed`，再次出示拒付。
+- 贴签验收要求计划摘要等于**当前挂载**柜号表：恢复台仍 pin 旧代时，新卷即使已验签也只能准备、不能验收，并记 `relabel_acceptance_blocked`。
+
+### 复位场景（对应题目末段）
+
+1. 只锁旧柜号代：新卷可喂入并验证，但 `room accept` 被拒、物理门牌不变，门不动旧票仍在原门（显示旧号）兑付；
+2. 恢复新代后把目的门读到的 S 换成外观一样的 T：兑付被封签检查拒绝，`room restore` 放回原袋后旧票才兑付；旁排 03 的正常单全程照办。
+
+### 寄存室 CLI
+
+```bash
+# 寄存（--contract door_pinned | address_stable），打印带承诺的纸票
+./duty-tape --root <state> room deposit --seal SEAL-S --owner 'Lin Zhao' \
+  --description envelope --content cert-S --door L1 --contract door_pinned
+
+# 换牌席：先准备、现场贴签后验收（挂载代不符会被拒）
+./duty-tape --root <state> room prepare --door L1 --candidate-digest sha256:...
+./duty-tape --root <state> room accept PL-0001
+
+# 搬运席：地址稳定单的途中保管与到袋证据
+./duty-tape --root <state> room entrust CK-0001
+./duty-tape --root <state> room receive CST-0001
+
+# 领件端：另一进程只凭纸票定位并一次性交出原袋
+./duty-tape --root <state> room locate T-0001
+./duty-tape --root <state> room claim T-0001
+./duty-tape --root <state> room handovers
+./duty-tape --root <state> room history --verify
+
+# 补印核销、调包演练与恢复
+./duty-tape --root <state> room reprint CK-0001 --reason wet
+./duty-tape --root <state> room substitute --door L2 --decoy-seal SEAL-T --content cert-T
+./duty-tape --root <state> room restore --door L2
+```
+
+寄存室状态在 `<root>/cloakroom/state.json`，审计事件在同目录 `ledger.jsonl`（与值班终端同款 `prev_hash/event_hash` 哈希链，可用 `room history --verify` 校验）。叙述性演示：`python3 cloakroom_demo.py`。

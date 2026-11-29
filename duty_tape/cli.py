@@ -13,6 +13,16 @@ from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifa
 from .query import QueryEndpoint, QueryError
 from .receiver import RecoveryError, RecoveryTerminal
 from .sealer import ReceiptError, TestSealer, new_revocation
+from .cloakroom import (
+    ADDRESS_STABLE,
+    DOOR_PINNED,
+    ClaimEndpoint,
+    Cloakroom,
+    CloakroomError,
+    IntakeWindow,
+    MovingDesk,
+    RelabelDesk,
+)
 
 
 def _print_json(obj: Any) -> None:
@@ -288,6 +298,106 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+# --------------------------------------------------------------- cloakroom
+
+def _room(args: argparse.Namespace) -> Cloakroom:
+    terminal = RecoveryTerminal(args.root, sealer=_sealer(args))
+    return Cloakroom(args.root, terminal=terminal, endpoint=QueryEndpoint(args.root, terminal=terminal))
+
+
+def cmd_room_status(args: argparse.Namespace) -> int:
+    _print_json(_room(args).status())
+    return 0
+
+
+def cmd_room_deposit(args: argparse.Namespace) -> int:
+    room = _room(args)
+    result = room.deposit(
+        seal_id=args.seal,
+        owner=args.owner,
+        description=args.description,
+        content=args.content,
+        door_id=args.door,
+        contract=args.contract,
+    )
+    _print_json(result)
+    return 0
+
+
+def cmd_room_locate(args: argparse.Namespace) -> int:
+    _print_json(_room(args).resolve_ticket(args.paper_serial))
+    return 0
+
+
+def cmd_room_reprint(args: argparse.Namespace) -> int:
+    _print_json(_room(args).reprint_ticket(args.order_id, reason=args.reason))
+    return 0
+
+
+def cmd_room_prepare(args: argparse.Namespace) -> int:
+    _print_json(_room(args).prepare_relabel(args.door, candidate_digest=args.candidate_digest))
+    return 0
+
+
+def cmd_room_accept(args: argparse.Namespace) -> int:
+    _print_json(_room(args).accept_relabel(args.plan_id))
+    return 0
+
+
+def cmd_room_entrust(args: argparse.Namespace) -> int:
+    room = _room(args)
+    _print_json(
+        room.entrust_to_mover(
+            args.order_id,
+            mover_id=args.mover_id,
+            owner_consent=args.owner_consent,
+        )
+    )
+    return 0
+
+
+def cmd_room_receive(args: argparse.Namespace) -> int:
+    _print_json(_room(args).receive_at_destination(args.custody_id, door_id=args.door))
+    return 0
+
+
+def cmd_room_substitute(args: argparse.Namespace) -> int:
+    _print_json(
+        _room(args).substitute_bag_at_door(
+            args.door,
+            decoy_seal_id=args.decoy_seal,
+            content=args.content,
+            owner=args.owner,
+            description=args.description,
+        )
+    )
+    return 0
+
+
+def cmd_room_restore(args: argparse.Namespace) -> int:
+    _print_json(_room(args).restore_original_bag(args.door))
+    return 0
+
+
+def cmd_room_claim(args: argparse.Namespace) -> int:
+    _print_json(_room(args).claim(args.paper_serial))
+    return 0
+
+
+def cmd_room_handovers(args: argparse.Namespace) -> int:
+    _print_json(_room(args).handover_records())
+    return 0
+
+
+def cmd_room_history(args: argparse.Namespace) -> int:
+    room = _room(args)
+    if args.verify:
+        _print_json(room.verify_history())
+    else:
+        _print_json(room.history(args.event))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="duty-tape", description=__doc__)
     p.add_argument("--root", default="./duty-terminal-state", help="terminal state directory")
@@ -385,7 +495,79 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--port", type=int, default=8765)
     sp.set_defaults(func=cmd_serve)
 
+    _build_cloakroom_parser(sub)
+
     return p
+
+
+def _build_cloakroom_parser(sub: argparse._SubParsersAction) -> None:
+    room = sub.add_parser("room", help="simulated cloakroom over the mounted locker catalog")
+    rsub = room.add_subparsers(dest="room_command", required=True)
+
+    sp = rsub.add_parser("status")
+    sp.set_defaults(func=cmd_room_status)
+
+    sp = rsub.add_parser("deposit", help="intake window: store a sealed bag and print a ticket")
+    sp.add_argument("--seal", required=True)
+    sp.add_argument("--owner", required=True)
+    sp.add_argument("--description", required=True)
+    sp.add_argument("--content", required=True)
+    sp.add_argument("--door", required=True, help="fixed physical door id, e.g. L1")
+    sp.add_argument("--contract", required=True, choices=[DOOR_PINNED, ADDRESS_STABLE])
+    sp.set_defaults(func=cmd_room_deposit)
+
+    sp = rsub.add_parser("locate", help="resolve an old paper ticket without handing over")
+    sp.add_argument("paper_serial")
+    sp.set_defaults(func=cmd_room_locate)
+
+    sp = rsub.add_parser("reprint", help="void earlier papers of one order and reprint")
+    sp.add_argument("order_id")
+    sp.add_argument("--reason", default="reprint")
+    sp.set_defaults(func=cmd_room_reprint)
+
+    sp = rsub.add_parser("prepare", help="relabel desk: prepare a door for a new locker roll")
+    sp.add_argument("--door", required=True)
+    sp.add_argument("--candidate-digest")
+    sp.set_defaults(func=cmd_room_prepare)
+
+    sp = rsub.add_parser("accept", help="relabel desk: accept the on-site sticker against mounted catalog")
+    sp.add_argument("plan_id")
+    sp.set_defaults(func=cmd_room_accept)
+
+    sp = rsub.add_parser("entrust", help="moving desk: take a stable-address bag into transit")
+    sp.add_argument("order_id")
+    sp.add_argument("--mover-id", default="mover-1")
+    sp.add_argument("--owner-consent", action="store_true")
+    sp.set_defaults(func=cmd_room_entrust)
+
+    sp = rsub.add_parser("receive", help="moving desk: accept the same sealed bag at destination")
+    sp.add_argument("custody_id")
+    sp.add_argument("--door")
+    sp.set_defaults(func=cmd_room_receive)
+
+    sp = rsub.add_parser("substitute", help="drill: swap the bag in a door for a look-alike")
+    sp.add_argument("--door", required=True)
+    sp.add_argument("--decoy-seal", required=True)
+    sp.add_argument("--content", required=True)
+    sp.add_argument("--owner")
+    sp.add_argument("--description")
+    sp.set_defaults(func=cmd_room_substitute)
+
+    sp = rsub.add_parser("restore", help="drill: bring the quarantined original bag back")
+    sp.add_argument("--door", required=True)
+    sp.set_defaults(func=cmd_room_restore)
+
+    sp = rsub.add_parser("claim", help="claim endpoint: physically hand over the original bag once")
+    sp.add_argument("paper_serial")
+    sp.set_defaults(func=cmd_room_claim)
+
+    sp = rsub.add_parser("handovers", help="list one-time handover records")
+    sp.set_defaults(func=cmd_room_handovers)
+
+    sp = rsub.add_parser("history")
+    sp.add_argument("--event", action="append")
+    sp.add_argument("--verify", action="store_true")
+    sp.set_defaults(func=cmd_room_history)
 
 
 def main(argv: List[str] | None = None) -> int:
@@ -393,7 +575,7 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+    except (RecoveryError, QueryError, ReceiptError, ProtocolError, CloakroomError, OSError) as e:
         _print_json({"error": str(e)})
         return 1
 
