@@ -174,6 +174,18 @@ def cmd_selftest(args: argparse.Namespace) -> int:
     return 0 if result["ok"] else 1
 
 
+def cmd_kiosk_acceptance(args: argparse.Namespace) -> int:
+    from .kiosk.acceptance import run_kiosk_acceptance
+
+    verbose = not args.quiet and args.format == "text"
+    result = run_kiosk_acceptance(verbose=verbose)
+    if args.format == "json":
+        _print_json(result)
+        return 0 if result["ok"] else 1
+    print(f"PASS: {len(result['checks'])} kiosk acceptance checks")
+    return 0 if result["ok"] else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m subtitle_studio",
@@ -250,6 +262,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_test.add_argument("--quiet", action="store_true")
     p_test.add_argument("--format", choices=["text", "json"], default="text")
     p_test.set_defaults(func=cmd_selftest)
+
+    p_kiosk = add_parser(
+        "kiosk-acceptance",
+        aliases=["kiosk-selftest"],
+        help="run the local collection-kiosk consent acceptance narrative",
+    )
+    p_kiosk.add_argument("--quiet", action="store_true")
+    p_kiosk.add_argument("--format", choices=["text", "json"], default="text")
+    p_kiosk.set_defaults(func=cmd_kiosk_acceptance)
 
     return parser
 

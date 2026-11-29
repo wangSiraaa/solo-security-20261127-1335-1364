@@ -226,3 +226,51 @@ python3 -m unittest discover -s tests -v
 
 所有测试均使用仓库内 JSON 包和内置声明式替代字；不会读取 `/usr/share/fonts`、
 fontconfig 或任何系统字体。
+
+## 本地巡展征集亭（受保护同意通路）
+
+`subtitle_studio/kiosk` 在 FontStudio 之上搭了一座本地征集亭，回答一个问题：
+**照片送进公开名册前，终端能否证明观众确实看见并确认了哪一幅图。** 证据链为：
+
+```
+申请（照片 + 公开用途 + 比对图）
+  -> 真实呈现（FontStudio 锁定用途字样，记录可见取景范围）
+  -> 受保护输入通路（实体同意键 / 受保护取景框；节目内勾选不算）
+  -> 同意回执（固化 lock_id、可见范围、用途、名册实际收到的版本）
+  -> 公开名册（独立重算全部哈希，只凭馆方真实同意件收件，幂等）
+```
+
+两份在布展前二选一的可兑现合同：
+
+- **独立小窗 + 实体同意键**（`independent_panel`）：小窗只有固定用途栏，不能选
+  局部；主屏原比例全幅对照，漏看一列即拒，只签全幅整件。
+- **触屏受保护取景框**（`touchscreen`）：馆方操作带占两列，取景框只剩
+  `面板宽 - 2` 列；观众只能确认取景框内实际看过的全幅或经授权裁切版，没看过
+  的列不能成为同意证据，原件哈希不会出现在名册条目里。
+
+关键不变量（均有测试与验收覆盖）：节目内的勾永不被当作馆方控件；唯一受保护
+通路断开后任何签单都失败；换照片后重投旧确认、同号异回执、被篡改回执都被名册
+独立复核拒绝；同一件回执送两次只产生一件条目。
+
+```bash
+# 端到端验收叙述（甲全幅 / 乙局部 / 五列小单 / 两次篡改 / 幂等重投）
+python3 -m subtitle_studio kiosk-acceptance
+python3 -m subtitle_studio kiosk-acceptance --format json
+```
+
+Python API 速览：
+
+```python
+from subtitle_studio.kiosk import (
+    Kiosk, DeviceProfile, InputEvent, Photo, Scope, Viewport,
+    PANEL_KEY_PATH, TOUCH_VIEWFINDER_PATH,
+)
+
+panel = Kiosk.bootstrap(DeviceProfile.independent_panel(), store_dir="/tmp/kiosk")
+panel.import_program_font("packages/fangyuan.json")
+photo = Photo("甲", tuple(tuple((x + y) % 7 + 1 for x in range(9)) for y in range(5)))
+comparison = Photo("对照", tuple(tuple((x * 2 + y) % 7 + 1 for x in range(9)) for y in range(5)))
+app = panel.apply("ORDER-A", photo, "巡展图录全幅公开", comparison, Scope.whole())
+receipt = panel.present_and_sign(app, InputEvent(PANEL_KEY_PATH))
+entry = panel.submit_to_registry(receipt, app)  # 回执号可反查实际入册版本
+```
