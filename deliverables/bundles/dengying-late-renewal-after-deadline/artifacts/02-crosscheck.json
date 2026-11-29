@@ -12,8 +12,8 @@
     "result": "match",
     "old_receipt": {
       "artifact_id": "old-receipt",
-      "sha256": "66348c8287ab666a74985d89d47df5488120f74a021d1696bcd9a5a37ea978cd"
+      "sha256": "a7ff65583c1c93e23d752e6d1e4d8216f473b8b6927755d461168b678d825c45"
     }
   },
-  "signature_b64": "G7Mx2GIr0Bn/Z2r7TxzOTOxvm/HUCZAVv+TbCH8vSw2HwgEe2U3d9zecqLv32ImKnKnDEzbOq32T4ELE562yAQ=="
+  "signature_b64": "8eJvxhcoL0pI4AyS546rEVXAqlaT8m3eMsy3YLK/xIyrVZZIMEtSbdQtI3vtkezbeptUy3GGDbPSRo3ABk70Cg=="
 }

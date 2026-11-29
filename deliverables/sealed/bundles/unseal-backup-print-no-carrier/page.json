@@ -1,0 +1,18 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "sealed-witness-2026",
+  "data": {
+    "schema": "sealed-intake-page/1",
+    "type": "sealed-intake-page",
+    "page_version": 1,
+    "submission_id": "DENG-YING-FINAL-2026",
+    "arrival_no": "INTAKE-2026-0007",
+    "arrival_date": "2026-11-25T03:40:00Z",
+    "commit_id": "C-72053cb93d50e2d1",
+    "seal_commitment": "5718f4b2dc5c0c21d5c7b2e6efd65feae5677ee1dd13acb295082d7b9af236df",
+    "issuer": "intake-clerk-2026",
+    "witness": "sealed-witness-2026"
+  },
+  "signature_b64": "JYTF7/jooG19vSCM0QYPgb6F/avkfMAMZxPYbKwC3dAc/1Ww1SFeV1HEZw1YFKoXtVl3JlSYNStis651NBkMCQ=="
+}

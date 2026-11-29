@@ -1,0 +1,18 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "unseal-office-2026",
+  "data": {
+    "schema": "sealed-opening/1",
+    "type": "sealed-opening",
+    "commit_id": "C-72053cb93d50e2d1",
+    "submission_id": "DENG-YING-FINAL-2026",
+    "cryptosystem": "sha256-randomized-commitment/1",
+    "digest": "9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
+    "randomizer": "7a45d78d4b8014e5e2e11ee1a398e1773f2b9d159e49176a7df8fbfcca89f182",
+    "carrier_key": "fec2bc7d93df4015d5ae81664316e93475983cffe5ed53264865659d2cd46bd6",
+    "opened_by": "unseal-office-2026",
+    "issued_at": "2026-12-05T10:00:00Z"
+  },
+  "signature_b64": "eUg38wOUioozhcTi1rUjKauJCvQJYFbT5FA5GQ7ne9CLKJfHxy2jujl0kaHfPRqiMi7O1Kln1WopNCf73R9vDA=="
+}

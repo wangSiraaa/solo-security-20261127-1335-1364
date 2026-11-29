@@ -1,0 +1,114 @@
+{
+  "passed": 9,
+  "total": 9,
+  "results": [
+    {
+      "case": "s01-public-intake-sealed",
+      "zip": "public-intake.zip",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "break_id": null,
+      "expected_break_id": null,
+      "summary": "VERIFIED: public front page exposes a witnessed arrival date and an independent contest number with an opaque commitment, and no manuscript-selecting material.",
+      "expectation_failures": [],
+      "passed": true,
+      "stderr": ""
+    },
+    {
+      "case": "s02-public-intake-plaintext",
+      "zip": "public-intake-plain.zip",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "break_id": null,
+      "expected_break_id": null,
+      "summary": "VERIFIED: public front page exposes a witnessed arrival date and an independent contest number with an opaque commitment, and no manuscript-selecting material.",
+      "expectation_failures": [],
+      "passed": true,
+      "stderr": ""
+    },
+    {
+      "case": "s03-unseal-authorized-v1",
+      "zip": "unseal-authorized-v1.zip",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "break_id": null,
+      "expected_break_id": null,
+      "summary": "VERIFIED: authorized opening binds the released bytes and the exact witnessed carrier to the originally published commitment and roster.",
+      "expectation_failures": [],
+      "passed": true,
+      "stderr": ""
+    },
+    {
+      "case": "s04-unseal-authorized-plaintext",
+      "zip": "unseal-authorized-v1-plain.zip",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "break_id": null,
+      "expected_break_id": null,
+      "summary": "VERIFIED: authorized opening binds the released bytes and the exact witnessed carrier to the originally published commitment and roster.",
+      "expectation_failures": [],
+      "passed": true,
+      "stderr": ""
+    },
+    {
+      "case": "s05-backup-print-no-opening",
+      "zip": "unseal-backup-print-only.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "break_id": "opening",
+      "expected_break_id": "opening",
+      "summary": "NOT VERIFIED (1 failure(s)); first break: opening.",
+      "expectation_failures": [],
+      "passed": true,
+      "stderr": ""
+    },
+    {
+      "case": "s06-backup-print-no-carrier",
+      "zip": "unseal-backup-print-no-carrier.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "break_id": "carrier-witness",
+      "expected_break_id": "carrier-witness",
+      "summary": "NOT VERIFIED (1 failure(s)); first break: carrier-witness.",
+      "expectation_failures": [],
+      "passed": true,
+      "stderr": ""
+    },
+    {
+      "case": "s07-carrier-resealed-v2",
+      "zip": "unseal-carrier-resealed-v2.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "break_id": "carrier-witness",
+      "expected_break_id": "carrier-witness",
+      "summary": "NOT VERIFIED (1 failure(s)); first break: carrier-witness.",
+      "expectation_failures": [],
+      "passed": true,
+      "stderr": ""
+    },
+    {
+      "case": "s08-v2-bytes-v1-opening",
+      "zip": "unseal-v2-with-v1-opening.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "break_id": "opening",
+      "expected_break_id": "opening",
+      "summary": "NOT VERIFIED (1 failure(s)); first break: opening.",
+      "expectation_failures": [],
+      "passed": true,
+      "stderr": ""
+    },
+    {
+      "case": "s09-page-swapped-vs-initial",
+      "zip": "unseal-page-swapped.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "break_id": "public-page",
+      "expected_break_id": "public-page",
+      "summary": "NOT VERIFIED (2 failure(s)); first break: public-page.",
+      "expectation_failures": [],
+      "passed": true,
+      "stderr": ""
+    }
+  ]
+}

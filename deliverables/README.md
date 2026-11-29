@@ -5,7 +5,9 @@
 ## 先看结论
 
 - 交割选择、期限、谁持有什么：[`DECISION.md`](DECISION.md)
+- 保密决赛稿的入库/公开页/开封：[`SEALED_INTAKE.md`](SEALED_INTAKE.md)
 - 实际交付 ZIP 的跨进程复核结果：[`reviews/EXTERNAL_REVIEW.md`](reviews/EXTERNAL_REVIEW.md)
+- 保密决赛稿外部复核结果：[`reviews/SEALED_REVIEW.md`](reviews/SEALED_REVIEW.md)
 - “先验证 → 移晚续存 → 恢复日期 → 换第二版”的连续操作报告：[`reviews/MUTATION_SEQUENCE.md`](reviews/MUTATION_SEQUENCE.md)
 - 公钥指纹：[`trust/FINGERPRINTS.txt`](trust/FINGERPRINTS.txt)
 
@@ -15,6 +17,7 @@
 - `policy.json`：签名制度策略，规定各见证员有效期和替代见证生效日。
 - `trust/`：公开钥匙、钥匙映射和指纹固定文件。
 - `bundles/*.zip`：可直接拿走的证据包。
+- `sealed/`：保密决赛稿子系统（公开入场页、授权开封包、独立验证器、审计）。
 - `reader-originals/`：模拟“读者/复核进程自己带来的原件”，包括只差一字的 v1/v2。它们**不在** `dengying-registry-timely.zip` 轻量证据包内；放在这里只是让本题跨进程复核可重复，真实流程中应由持件读者自行提供。
 - `reviews/`：另一个进程从临时目录解压 ZIP 后跑出的 JSON/Markdown 报告。
 

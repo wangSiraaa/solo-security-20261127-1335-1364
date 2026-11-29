@@ -1,0 +1,17 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "contest-roster-2026",
+  "data": {
+    "schema": "contest-results-announcement/1",
+    "type": "results-announcement",
+    "announcement_id": "ROSTER-DENGYING-2026-FINAL",
+    "published_at": "2026-12-05T10:00:00Z",
+    "submission_id": "DENG-YING-FINAL-2026",
+    "arrival_no": "INTAKE-2026-0007",
+    "selected_edition": "v1-tui",
+    "selected_commitment": "5718f4b2dc5c0c21d5c7b2e6efd65feae5677ee1dd13acb295082d7b9af236df",
+    "roster": "contest-roster-2026"
+  },
+  "signature_b64": "tM1BxqR8ZGJdQQHwyXyD81BF5lwv7tO04vI0ZkiC1jncfQtgJa8FWCF4Jyzjvk6vvONPTZ6QuOKoJBITl4eEDQ=="
+}

@@ -7,8 +7,8 @@
   "report": {
     "ok": false,
     "summary": "NOT VERIFIED (1 failure(s)); first break is renewal-4.",
-    "bundle": "/tmp/external-review-04-dengying-last-renewal-late-s4398afy/dengying-late-renewal-after-deadline",
-    "reader_original": "/tmp/external-review-04-dengying-last-renewal-late-s4398afy/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
+    "bundle": "/tmp/external-review-04-dengying-last-renewal-late-q4aar1_k/dengying-late-renewal-after-deadline",
+    "reader_original": "/tmp/external-review-04-dengying-last-renewal-late-q4aar1_k/reader-brought-by-foreign-process/DENG-YING-v1-tui.txt",
     "verifier_now": "2026-11-27T09:00:00Z",
     "earliest_admissible_anchor": {
       "artifact_id": "crosscheck-2025",
@@ -41,7 +41,7 @@
       {
         "id": "trust-anchor-fingerprint",
         "status": "pass",
-        "message": "6 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
+        "message": "12 pinned public key(s) match anchors.json; the anchor file itself must still be distributed out of band"
       },
       {
         "id": "original-hash",

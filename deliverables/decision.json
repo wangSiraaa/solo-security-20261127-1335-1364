@@ -60,6 +60,45 @@
   "reviews": {
     "external": "reviews/EXTERNAL_REVIEW.md",
     "external_json": "reviews/external-review-summary.json",
-    "mutation_sequence": "reviews/MUTATION_SEQUENCE.md"
+    "mutation_sequence": "reviews/MUTATION_SEQUENCE.md",
+    "sealed": "reviews/SEALED_REVIEW.md",
+    "sealed_json": "reviews/sealed-review-summary.json"
+  },
+  "sealed_intake_choice": {
+    "submission_id": "DENG-YING-FINAL-2026",
+    "arrival_no": "INTAKE-2026-0007",
+    "arrival_date": "2026-11-25T03:40:00Z",
+    "results_time": "2026-12-05T10:00:00Z",
+    "cryptosystem": "sha256-randomized-commitment/1",
+    "method": "randomized-commitment-plus-independent-ticket-plus-split-custody",
+    "public_page_fields": ["schema", "type", "page_version", "submission_id",
+                            "arrival_no", "arrival_date", "commit_id",
+                            "seal_commitment", "issuer", "witness"],
+    "not_public_before_results": ["digest", "randomizer", "carrier_key", "carrier_sha256"],
+    "custody": {
+      "vault-alpha": "sealed ciphertext carrier (and optional trusted plaintext)",
+      "vault-beta": "randomizer + carrier key",
+      "note": "neither vault alone can read the text or decide the ending"
+    },
+    "storage_modes_supported": ["sealed", "plaintext"],
+    "unseal_requires": ["published results roster", "permit-table holder row",
+                        "signed unseal authorization"],
+    "stops_before_materials_when": ["results-not-announced", "holder-not-authorized",
+                                     "authorization-withheld"],
+    "expected_verdicts": [
+      {"case": "public-intake-sealed", "exit_code": 0, "ok": true},
+      {"case": "public-intake-plaintext", "exit_code": 0, "ok": true},
+      {"case": "unseal-authorized-v1", "exit_code": 0, "ok": true},
+      {"case": "unseal-authorized-plaintext", "exit_code": 0, "ok": true},
+      {"case": "backup-print-no-opening", "exit_code": 2, "ok": false, "break_at": "opening"},
+      {"case": "backup-print-no-carrier", "exit_code": 2, "ok": false, "break_at": "carrier-witness"},
+      {"case": "carrier-resealed-v2", "exit_code": 2, "ok": false, "break_at": "carrier-witness"},
+      {"case": "v2-bytes-v1-opening", "exit_code": 2, "ok": false, "break_at": "opening"},
+      {"case": "page-swapped-vs-initial", "exit_code": 2, "ok": false, "break_at": "public-page"}
+    ],
+    "audits": {
+      "indistinguishability": "sealed/indistinguishability-audit.json",
+      "vault_separation": "sealed/vault-separation-audit.json"
+    }
   }
 }

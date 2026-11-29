@@ -1,0 +1,50 @@
+{
+  "schema": "sealed-unseal-manifest/1",
+  "case_id": "DENG-YING-FINAL-2026-unseal-unseal-authorized-v1",
+  "claim": "sealed-unseal",
+  "submission_id": "DENG-YING-FINAL-2026",
+  "arrival_no": "INTAKE-2026-0007",
+  "commit_id": "C-72053cb93d50e2d1",
+  "storage_mode": "sealed",
+  "cryptosystem": "sha256-randomized-commitment/1",
+  "requires_results_announcement": true,
+  "holder_id": "holder-original-submitter",
+  "policy": "policy.json",
+  "trust_dir": "trust",
+  "page": "page.json",
+  "commitment": "commitment.json",
+  "carrier_witness": "artifacts/03-carrier-witness.json",
+  "opening": "artifacts/04-opening.json",
+  "released_manuscript": "released/manuscript.txt",
+  "carrier": "carrier/carrier.json",
+  "artifacts": [
+    {
+      "id": "unseal-authorization",
+      "path": "artifacts/01-unseal-authorization.json"
+    },
+    {
+      "id": "results-roster",
+      "path": "artifacts/02-results-roster.json"
+    },
+    {
+      "id": "carrier-witness",
+      "path": "artifacts/03-carrier-witness.json"
+    },
+    {
+      "id": "public-page",
+      "path": "page.json"
+    },
+    {
+      "id": "sealed-commitment",
+      "path": "commitment.json"
+    },
+    {
+      "id": "arrival-receipt",
+      "path": "arrival-receipt.json"
+    },
+    {
+      "id": "opening",
+      "path": "artifacts/04-opening.json"
+    }
+  ]
+}

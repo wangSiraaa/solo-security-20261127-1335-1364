@@ -1,0 +1,17 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "intake-clerk-2026",
+  "data": {
+    "schema": "seal-commitment/1",
+    "type": "sealed-commitment",
+    "commit_id": "C-56316f028dbbed93",
+    "submission_id": "DENG-YING-FINAL-2026-PLAIN",
+    "arrival_no": "INTAKE-2026-0008",
+    "cryptosystem": "sha256-randomized-commitment/1",
+    "seal_commitment": "6da5c6931e5947cd365c48594e24c6de1169a16167920f4536b031c50609ddb5",
+    "created_at": "2026-11-25T03:40:00Z",
+    "issuer": "intake-clerk-2026"
+  },
+  "signature_b64": "Yvo+W6DTwC8cid0RCyyKgPKBGwF6ipER6AGQhpjNahVUU3a9/QdMl9mZ4ivYorgWOg+Medoakz/PGWAYJ+FKBQ=="
+}

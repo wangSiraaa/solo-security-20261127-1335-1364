@@ -31,6 +31,7 @@ echo
 echo "[4/5] Running independent local process from staged ZIP deliverables..."
 python3 scripts/external_review.py
 python3 scripts/mutation_sequence.py
+python3 scripts/sealed_review.py
 
 echo
 echo "[5/5] Writing public SHA-256 manifest..."
@@ -43,6 +44,13 @@ paths = [root / 'verify_independent.py', root / 'policy.json',
 paths += sorted((root / 'trust').glob('*'))
 paths += sorted((root / 'bundles').glob('*.zip'))
 paths += sorted((root / 'reader-originals').glob('*'))
+paths += sorted((root / 'sealed').glob('*.zip'))
+paths += sorted((root / 'sealed/bundles').glob('*.zip'))
+paths += [root / 'sealed/verify_sealed.py',
+          root / 'sealed/indistinguishability-audit.json',
+          root / 'sealed/vault-separation-audit.json',
+          root / 'sealed/release-gates.json',
+          root / 'SEALED_INTAKE.md']
 lines = []
 for p in paths:
     if p.is_file():

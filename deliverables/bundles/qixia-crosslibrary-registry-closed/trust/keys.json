@@ -4,5 +4,11 @@
   "new-witness-2026": "new-witness-2026.pub.pem",
   "registry-2026": "registry-2026.pub.pem",
   "clerk-li-2025": "clerk-li-2025.pub.pem",
-  "owner-qixia": "owner-qixia.pub.pem"
+  "owner-qixia": "owner-qixia.pub.pem",
+  "sealed-witness-2026": "sealed-witness-2026.pub.pem",
+  "intake-clerk-2026": "intake-clerk-2026.pub.pem",
+  "custodian-alpha-2026": "custodian-alpha-2026.pub.pem",
+  "custodian-beta-2026": "custodian-beta-2026.pub.pem",
+  "unseal-office-2026": "unseal-office-2026.pub.pem",
+  "contest-roster-2026": "contest-roster-2026.pub.pem"
 }

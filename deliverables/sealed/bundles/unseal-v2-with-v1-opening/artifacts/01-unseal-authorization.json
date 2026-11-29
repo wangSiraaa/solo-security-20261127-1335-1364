@@ -1,0 +1,28 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "unseal-office-2026",
+  "data": {
+    "schema": "sealed-unseal-authorization/1",
+    "type": "unseal-authorization",
+    "permit_id": "GRANT-INTAKE-2026-0007-holder-original-submitter",
+    "submission_id": "DENG-YING-FINAL-2026",
+    "arrival_no": "INTAKE-2026-0007",
+    "commit_id": "C-72053cb93d50e2d1",
+    "holder_id": "holder-original-submitter",
+    "granted_by": "unseal-office-2026",
+    "issued_at": "2026-12-05T10:00:00Z",
+    "results_announcement": {
+      "artifact_id": "results-roster",
+      "sha256": "663eac931be382bb89b209ed2d8656a6063f8fcd954eec50e7b11af006c2563d"
+    },
+    "evidence_release": {
+      "to_holder": "holder-original-submitter",
+      "ticket_presented": "INTAKE-2026-0007",
+      "not_before": "2026-12-05T10:00:00Z",
+      "permit_table": "PERMITS-2026-12"
+    },
+    "selected_edition": "v1-tui"
+  },
+  "signature_b64": "Lz4r+7cHas7HHGA1VjXl07p3d7E4xTQgsqsU7IQCvrEi1nCLSyxqz7S7fdocssO5XOwIXyYem8j6MNwgzEeaCw=="
+}

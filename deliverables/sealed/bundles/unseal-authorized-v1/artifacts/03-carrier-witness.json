@@ -1,0 +1,21 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "sealed-witness-2026",
+  "data": {
+    "schema": "sealed-carrier-witness/1",
+    "type": "sealed-carrier-witness",
+    "witness_id": "CARRIER-INTAKE-2026-0007",
+    "submission_id": "DENG-YING-FINAL-2026",
+    "arrival_no": "INTAKE-2026-0007",
+    "commit_id": "C-72053cb93d50e2d1",
+    "carrier_format": "coop-sealed-carrier/1",
+    "carrier_sha256": "2ab9338dcff08b3b7e9253b08928522111f05c79d75beff4a915f3d55c61560d",
+    "hash_algorithm": "sha-256",
+    "witnessed_at": "2026-11-25T03:40:00Z",
+    "witness": "sealed-witness-2026",
+    "storage_mode": "sealed",
+    "note": "binds the exact bytes of the carrier as sealed at intake"
+  },
+  "signature_b64": "yWUXAXL1VDOTrt5DUWh/k6yC5uGA1bVtigDGixUK1XIL1nFnt1wq8iid+hciAE8+RGQVN+cSkS3VbqQU/YhSCw=="
+}

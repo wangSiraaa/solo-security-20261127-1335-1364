@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "public_page_fields": [
+    "schema",
+    "type",
+    "page_version",
+    "submission_id",
+    "arrival_no",
+    "arrival_date",
+    "commit_id",
+    "seal_commitment",
+    "issuer",
+    "witness"
+  ],
+  "both_custody_modes_same_field_set": true,
+  "no_digest_on_page": true,
+  "no_randomizer_on_page": true,
+  "no_carrier_key_on_page": true,
+  "candidate_guess_without_randomizer_fails": true,
+  "repeated_ending_not_detectable": true,
+  "v2_page_same_shape_and_opaque": true,
+  "explanation": "The public page carries a randomized commitment plus an independent ticket number.  No digest, randomizer or carrier key is present; without vault-B's randomizer one cannot test a candidate ending, and a fresh randomizer per intake hides repetition of last year's ending. Merely hiding the receipt behind an unbound number is NOT done: the commitment does bind the exact bytes and is opened only under permit."
+}

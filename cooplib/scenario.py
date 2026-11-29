@@ -73,6 +73,41 @@ AUTHORITIES: dict[str, dict[str, Any]] = {
         "valid_from": "2025-01-01T00:00:00Z",
         "trust_not_after": None,
     },
+    # --- sealed contest-intake roles (see cooplib/sealed.py) -----------------
+    # The front-page arrival date is certified by a dedicated witness; the
+    # two custody vaults are held by different people; the unsealing office
+    # checks the local roster/permit table/deposit; the roster authority
+    # publishes the results list.
+    "sealed-witness-2026": {
+        "role": "sealed-intake-timestamp-witness",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "intake-clerk-2026": {
+        "role": "sealed-intake-custody-clerk",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "custodian-alpha-2026": {
+        "role": "sealed-custody-vault-alpha",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "custodian-beta-2026": {
+        "role": "sealed-custody-vault-beta",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "unseal-office-2026": {
+        "role": "sealed-unsealing-office",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "contest-roster-2026": {
+        "role": "contest-announcement-roster",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
 }
 
 QIXIA_TEXT = """\
@@ -677,6 +712,8 @@ def build_all(clean: bool = True) -> dict[str, Any]:
     closed = build_registry_closed_variant()
     qixia_closed = build_qixia_registry_closed_variant()
     statement_only = build_registry_statement_only()
+    from .sealed import build_all_sealed
+    sealed = build_all_sealed()
     publish_permissions()
     return {
         "qixia_timely": qixia_ok,
@@ -690,4 +727,8 @@ def build_all(clean: bool = True) -> dict[str, Any]:
         "registry_closed": closed,
         "qixia_registry_closed": qixia_closed,
         "statement_only": statement_only,
+        "sealed_intake": sealed["intake_bundle"],
+        "sealed_intake_zip": sealed["intake_zip"],
+        "sealed_authorized_v1": sealed["results"]["authorized_v1"].get("bundle"),
+        "sealed_ops_record": sealed["ops"]["custody_ops"],
     }

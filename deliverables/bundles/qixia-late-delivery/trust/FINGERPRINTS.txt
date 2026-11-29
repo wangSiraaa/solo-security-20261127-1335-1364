@@ -1,9 +1,15 @@
 # Archive Cooperative public-key fingerprints
 # Distribute this file through a second/out-of-band channel in a real deployment.
 
-6e0826edb2a494e9146bc2de7049d657e7d8205aa3de2206b33ee21cf130a012  coop-governance-2026.pub.pem  # coop-governance-2026
-58e69a7e495cd895703dde683224154c6c876646ff648297be1b474901f3862a  old-witness-2023.pub.pem  # old-witness-2023
-6c09c12b7020f49eadbf79a230b5a7e7e5d2ab1dac21666527442fca816e738f  new-witness-2026.pub.pem  # new-witness-2026
-be5612baf9bbb4fba8de25e13d1933d8e6b0da6b02f27a715be790c5b6d49e9c  registry-2026.pub.pem  # registry-2026
-f7ce8480d568f0786ccd78f46d422d56ed0e53183d2455ce8c57e6a1255bc244  clerk-li-2025.pub.pem  # clerk-li-2025
-d1b0313e1f7b5a8e2b9227d7849cf99647df27d927ad6964c855fee16ee18552  owner-qixia.pub.pem  # owner-qixia
+980b0f6dc57ca9864e2354cf027d82941615aaf0942f8abf2f7f795857409f14  coop-governance-2026.pub.pem  # coop-governance-2026
+f3bce575db0e43e89a367331fdad1b0d2005f4c1752a272de830eb622c2326a1  old-witness-2023.pub.pem  # old-witness-2023
+2d426ddf681bd0f4bf95135b13dfbf0c95b1b1c3688e7b7b2a5986970c9593e1  new-witness-2026.pub.pem  # new-witness-2026
+2e228c68e1be450b6db38f6cb15b7039b7fe63d9b950104ee425a73b21ccbb90  registry-2026.pub.pem  # registry-2026
+3069db4825807e9ce67cf91db94ccc2dab69090bbe0b554645a98e8d90e0a550  clerk-li-2025.pub.pem  # clerk-li-2025
+b56e7610dadffdbde14cf0f2139d4c28597d4c5f7fcb2efdeebf184a58644010  owner-qixia.pub.pem  # owner-qixia
+bdc61623e122e04e85addf212e6aa4f9265b0ddb9f6b92bae7f0949512a339c8  sealed-witness-2026.pub.pem  # sealed-witness-2026
+12a354f9f3f64149bf4f5e5256a2353374c3fa6f343a1b808bb82702c2149d78  intake-clerk-2026.pub.pem  # intake-clerk-2026
+b9fb8e933b0fa87bb31a0018650ff7f59136a6aa936b61fd798559cd67163b68  custodian-alpha-2026.pub.pem  # custodian-alpha-2026
+6bc03529c472da7e2fa86d3746fe10630531a898b500890f9e6f1cd41138feac  custodian-beta-2026.pub.pem  # custodian-beta-2026
+09a8d1d460686e30e715296c280cc6959c2fe6bc29b303efbf34c351409b2c73  unseal-office-2026.pub.pem  # unseal-office-2026
+1b9d5c5793d2ef8b5ca9564478e5101ecdbaf61f0d89708517896c8a9716edb7  contest-roster-2026.pub.pem  # contest-roster-2026

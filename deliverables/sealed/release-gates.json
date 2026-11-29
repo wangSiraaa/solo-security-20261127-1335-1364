@@ -1,0 +1,18 @@
+{
+  "schema": "sealed-release-gates/1",
+  "gates": {
+    "before_results": {
+      "released": false,
+      "tag": "unseal-before-results",
+      "reason": "results-not-announced",
+      "materials_produced": []
+    },
+    "no_permit_allocated": {
+      "released": false,
+      "tag": "unseal-no-permit",
+      "reason": "holder-not-authorized",
+      "materials_produced": []
+    }
+  },
+  "note": "In both gate cases the desk returns released=false and produces no bundle; the front page still only shows the date and ticket."
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "sealed-witness-2026",
+  "data": {
+    "schema": "intake-arrival-receipt/1",
+    "type": "intake-arrival-receipt",
+    "receipt_id": "ARRIVAL-INTAKE-2026-0007",
+    "submission_id": "DENG-YING-FINAL-2026",
+    "arrival_no": "INTAKE-2026-0007",
+    "arrival_date": "2026-11-25T03:40:00Z",
+    "commit_id": "C-72053cb93d50e2d1",
+    "seal_commitment": "5718f4b2dc5c0c21d5c7b2e6efd65feae5677ee1dd13acb295082d7b9af236df",
+    "hash_algorithm": "sha-256",
+    "witness": "sealed-witness-2026"
+  },
+  "signature_b64": "z0P6HojU2oGEMq9P52qfhgJ/ShO0dROvSwmGzR89ckH34ecA9vS7JfW5e03ApT8ArquXVdy37D2c200visCgDA=="
+}

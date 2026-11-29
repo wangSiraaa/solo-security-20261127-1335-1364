@@ -60,10 +60,13 @@ python3 "$tmp/qixia-crosslibrary/verify_independent.py" "$tmp/qixia-crosslibrary
 
 ```text
 cooplib/                 合作社/见证服务/场景生成代码（承办方）
+  sealed.py              保密决赛稿收稿/两库保管/授权开封
+  assets/verify_sealed.py 馆外核验器源文件（构建时复制进交付包）
 cabinet/private/         模拟私钥和私有工作副本，权限 700；外部核验不读取
 deliverables/            可交给陌生读者/异馆的实际交付物
   verify_independent.py  独立验证器，仅标准库 + openssl
   bundles/*.zip          自包含包、轻量链、负面变异
+  sealed/                保密决赛稿：公开入场页、授权开封包、审计
   reader-originals/      读者带来的两版差一字原稿
   reviews/               另一本地进程的实际复核报告
 scripts/external_review.py
@@ -83,3 +86,22 @@ scripts/online_flow.py   启动 HTTP 见证进程并办理在线正常稿
 - 登记处闭馆后，完整历史签名包仍可离线验证，但报告在线核对不可用。
 
 具体交割选择和谁持有材料见 [`deliverables/DECISION.md`](deliverables/DECISION.md)；陌生读者操作说明见 [`deliverables/README.md`](deliverables/README.md)。
+
+## 扩展：保密决赛稿的入库与开封
+
+除了上面“旧见证移存 / 续存链”的通用程序，本仓库还实现了征文馆日常收稿的一个专门流程：
+两篇极短的保密决赛稿，发榜前不得泄露选中了哪种结尾，首页只公开可信到件日期与独立参评号。
+
+- 公开页 = 到件日期 + 独立参评号 + **隐藏式承诺**（不含摘要/随机数/载体密钥）；
+- 两个私库分人管理：vault-alpha 存密文载体，vault-beta 存随机数+载体密钥，单库无法读出正文；
+- 发榜后由开封处按本地名册、持票人授权表和交存实物核办，签发揭示件并放出**当时被见证的载体**；
+- 馆外验证器无需私钥即可把释放字节绑定到旧承诺、名册与柜内载体。
+
+详见 [`deliverables/SEALED_INTAKE.md`](deliverables/SEALED_INTAKE.md)。
+
+```bash
+./coop build
+python3 scripts/sealed_review.py     # 9 项 sealed 外部复核
+python3 deliverables/sealed/verify_sealed.py \
+  deliverables/sealed/public-intake --json
+```

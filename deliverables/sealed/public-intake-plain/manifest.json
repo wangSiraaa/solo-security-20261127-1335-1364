@@ -1,0 +1,39 @@
+{
+  "schema": "sealed-intake-manifest/1",
+  "case_id": "DENG-YING-FINAL-2026-PLAIN-public-intake",
+  "claim": "sealed-intake",
+  "submission_id": "DENG-YING-FINAL-2026-PLAIN",
+  "arrival_no": "INTAKE-2026-0008",
+  "storage_mode": "plaintext",
+  "cryptosystem": "sha256-randomized-commitment/1",
+  "public_page_fields": [
+    "schema",
+    "type",
+    "page_version",
+    "submission_id",
+    "arrival_no",
+    "arrival_date",
+    "commit_id",
+    "seal_commitment",
+    "issuer",
+    "witness"
+  ],
+  "page": "page.json",
+  "commitment": "commitment.json",
+  "policy": "policy.json",
+  "trust_dir": "trust",
+  "artifacts": [
+    {
+      "id": "public-page",
+      "path": "page.json"
+    },
+    {
+      "id": "sealed-commitment",
+      "path": "commitment.json"
+    },
+    {
+      "id": "arrival-receipt",
+      "path": "arrival-receipt.json"
+    }
+  ]
+}

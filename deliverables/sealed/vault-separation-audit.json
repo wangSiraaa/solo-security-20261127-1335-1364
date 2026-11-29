@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "sealed_mode_only": true,
+  "plaintext_absent_from_carrier": true,
+  "wrong_key_cannot_open": true,
+  "both_vaults_together_open": true,
+  "vault_b_has_no_ciphertext": true,
+  "vault_a_has_no_randomizer": true
+}
