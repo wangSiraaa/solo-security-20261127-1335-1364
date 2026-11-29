@@ -1,0 +1,3 @@
+signer,role,person_id,location,employee_id,employee_batch,delegator_person_id,slip,box_seal,shift,batch,when
+A,self,jia,SITE-1,1001,L1,,S-1,BOX-1,night,B-1,2026-11-27T21:00:00+00:00
+B,proxy,jia,SITE-1,1001,L1,yi,S-1,BOX-1,night,B-1,2026-11-27T21:05:00+00:00

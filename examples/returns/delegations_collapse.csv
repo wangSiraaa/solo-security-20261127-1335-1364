@@ -1,0 +1,2 @@
+delegator_person_id,proxy_person_id,slip,shift,batch,box_seal,location,delegation_id,active,revoked
+yi,jia,S-1,night,B-1,BOX-1,SITE-1,D-1,True,False

@@ -11,8 +11,18 @@ from typing import Any, Dict, List
 
 from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifact, write_tape
 from .query import QueryEndpoint, QueryError
-from .receiver import RecoveryError, RecoveryTerminal
+from .receiver import RecoveryError, RecoveryTerminal, utc_now
 from .sealer import ReceiptError, TestSealer, new_revocation
+
+from .attestation import AttestationAuthority, AttestationError
+from .custody import CustodyError, CustodyPost, build_evidence_body
+from .returns import ReturnDesk, ReturnDeskError, return_id_for
+from .witness import (
+    POLICY_NORMAL,
+    delegations_from_csv,
+    posts_from_csv,
+    signatures_from_csv,
+)
 
 
 def _print_json(obj: Any) -> None:
@@ -232,6 +242,247 @@ def cmd_revoke(args: argparse.Namespace) -> int:
     return 0
 
 
+def _load_posts(path: str | None):
+    if not path:
+        return []
+    from pathlib import Path as _P
+
+    return posts_from_csv(_P(path).read_text(encoding="utf-8"))
+
+
+def _load_signatures(path: str | None):
+    if not path:
+        return []
+    from pathlib import Path as _P
+
+    return signatures_from_csv(_P(path).read_text(encoding="utf-8"))
+
+
+def _load_delegations(path: str | None):
+    if not path:
+        return []
+    from pathlib import Path as _P
+
+    return delegations_from_csv(_P(path).read_text(encoding="utf-8"))
+
+
+def cmd_return_explain(args: argparse.Namespace) -> int:
+    desk = ReturnDesk(_sealer(args), clock=utc_now)
+    result = desk.explain(
+        slip=args.slip,
+        box_seal=args.box_seal,
+        shift=args.shift,
+        batch=args.batch,
+        policy=args.policy,
+        posts=_load_posts(args.posts),
+        delegations=_load_delegations(args.delegations),
+        signatures=_load_signatures(args.signatures),
+    )
+    _print_json(result)
+    return 0
+
+
+def cmd_return_issue(args: argparse.Namespace) -> int:
+    from pathlib import Path as _P
+
+    desk = ReturnDesk(_sealer(args), root=args.desk_state, clock=lambda: args.now or "2026-01-01T00:00:00+00:00")
+    result = desk.issue(
+        slip=args.slip,
+        box_seal=args.box_seal,
+        field_seal=args.field_seal or "",
+        shift=args.shift,
+        batch=args.batch,
+        policy=args.policy,
+        posts=_load_posts(args.posts),
+        delegations=_load_delegations(args.delegations),
+        signatures=_load_signatures(args.signatures),
+        locker_id=args.locker or "",
+        now=args.now,
+    )
+    write_tape(args.out, [result.artifact])
+    out = result.summary()
+    out["tape"] = args.out
+    _print_json(out)
+    # A withheld (ungranted) authorization is still sealed and readable, but
+    # the caller sees a non-zero exit so scripts notice it was not granted.
+    return 0 if result.granted else 3
+
+
+def cmd_return_records(args: argparse.Namespace) -> int:
+    desk = ReturnDesk(_sealer(args), root=args.desk_state, clock=utc_now)
+    _print_json({"person_id": args.person, "records": desk.records_for(args.person)})
+    return 0
+
+
+def cmd_return_replenish(args: argparse.Namespace) -> int:
+    """Produce a new sealed field-evidence record for a redo after a stop."""
+    from pathlib import Path as _P
+
+    body = build_evidence_body(
+        return_id=args.return_id,
+        slip=args.slip,
+        box_seal=args.box_seal,
+        field_seal=args.field_seal,
+        acceptance_no=args.acceptance_no,
+        item=args.item,
+        locker_id=args.locker or "",
+        batch=args.batch,
+        shift=args.shift,
+        received_at=args.now or "2026-01-01T00:00:00+00:00",
+        custodian=args.custodian,
+        notes=args.notes or "",
+    )
+    art = build_artifact(
+        batch=args.batch,
+        kind="physical_seal",
+        generation=args.generation,
+        body=body,
+        issued_at=args.now or "2026-01-01T00:00:00+00:00",
+    )
+    seal_artifact(art, _sealer(args))
+    write_tape(args.out, [art])
+    _print_json({"tape": args.out, "artifact_id": art["artifact_id"], "digest": art["digest"]})
+    return 0
+
+
+def cmd_attest_issue(args: argparse.Namespace) -> int:
+    """A location custodian issues one co-verification receipt for this ticket."""
+    from pathlib import Path as _P
+
+    authority = AttestationAuthority(_sealer(args))
+    rec = authority.issue_receipt(
+        location=args.location,
+        custodian=args.custodian,
+        slot=args.slot,
+        role=args.role,
+        person_id=args.person,
+        slip=args.slip,
+        box_seal=args.box_seal,
+        shift=args.shift,
+        batch=args.batch,
+        delegation_id=args.delegation_id or "",
+        challenge=args.challenge,
+        return_id=args.return_id or return_id_for(args.slip, args.box_seal, args.shift, args.batch, args.policy),
+        issued_at=args.now or "2026-01-01T00:00:00+00:00",
+        valid_until=args.valid_until,
+    )
+    _P(args.out).write_text(json.dumps(rec.to_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    _print_json({"wrote": args.out, "location": rec.location, "person_commitment": rec.person_commitment})
+    return 0
+
+
+def cmd_attest_conclude(args: argparse.Namespace) -> int:
+    """Co-verify two location receipts into one checkable conclusion."""
+    from pathlib import Path as _P
+
+    authority = AttestationAuthority(_sealer(args))
+    receipts = [json.loads(_P(p).read_text(encoding="utf-8")) for p in args.receipts]
+    try:
+        conclusion = authority.co_verify(
+            receipts,
+            now=args.now or "2026-01-01T00:00:00+00:00",
+            slip=args.slip,
+            box_seal=args.box_seal,
+            shift=args.shift,
+            batch=args.batch,
+            delegation_id=args.delegation_id or "",
+            expected_return_id=args.return_id or "",
+        )
+    except AttestationError as e:
+        _print_json({"ok": False, "error": str(e)})
+        return 4
+    _P(args.out).write_text(json.dumps(conclusion, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    _print_json({"wrote": args.out, "ok": True, "person_count": conclusion["person_count"], "locations": conclusion["locations"]})
+    return 0
+
+
+def _custody_post(args: argparse.Namespace) -> CustodyPost:
+    terminal = RecoveryTerminal(args.root, sealer=_sealer(args), clock=lambda: args.now or "2026-01-01T00:00:00+00:00")
+    return CustodyPost(terminal, attester=AttestationAuthority(_sealer(args)), clock=lambda: args.now or "2026-01-01T00:00:00+00:00")
+
+
+def cmd_custody_evaluate(args: argparse.Namespace) -> int:
+    from pathlib import Path as _P
+
+    post = _custody_post(args)
+    attestation = None
+    if args.attestation:
+        attestation = json.loads(_P(args.attestation).read_text(encoding="utf-8"))
+    receipts = None
+    if args.receipts:
+        receipts = [json.loads(_P(p).read_text(encoding="utf-8")) for p in args.receipts]
+    decision = post.evaluate(
+        args.return_id,
+        now=args.now,
+        attestation=attestation,
+        attestation_receipts=receipts,
+        expected_acceptance_no=args.acceptance_no,
+    )
+    _print_json(decision.to_dict())
+    return 0 if decision.window == "normal" else 5
+
+
+def cmd_custody_handover(args: argparse.Namespace) -> int:
+    from pathlib import Path as _P
+
+    post = _custody_post(args)
+    attestation = None
+    if args.attestation:
+        attestation = json.loads(_P(args.attestation).read_text(encoding="utf-8"))
+    receipts = None
+    if args.receipts:
+        receipts = [json.loads(_P(p).read_text(encoding="utf-8")) for p in args.receipts]
+    try:
+        record = post.hand_over(
+            args.return_id,
+            now=args.now,
+            attestation=attestation,
+            attestation_receipts=receipts,
+            expected_acceptance_no=args.acceptance_no,
+            claimant=args.claimant or "",
+        )
+    except CustodyError as e:
+        _print_json({"ok": False, "error": str(e)})
+        return 5
+    _print_json({"ok": True, "record": record})
+    return 0
+
+
+def cmd_custody_retain(args: argparse.Namespace) -> int:
+    post = _custody_post(args)
+    record = post.refuse_and_retain(
+        args.return_id,
+        reason=args.reason,
+        now=args.now,
+        acceptance_no=args.acceptance_no or "",
+        item=args.item or "",
+    )
+    _print_json({"ok": True, "record": record})
+    return 0
+
+
+def cmd_custody_lookup(args: argparse.Namespace) -> int:
+    post = _custody_post(args)
+    found = post.lookup_acceptance(args.acceptance_no)
+    if found is None:
+        _print_json({"acceptance_no": args.acceptance_no, "found": False})
+        return 6
+    _print_json({"acceptance_no": args.acceptance_no, "found": True, "record": found})
+    return 0
+
+
+def cmd_custody_inventory(args: argparse.Namespace) -> int:
+    post = _custody_post(args)
+    _print_json(post.inventory())
+    return 0
+
+
+def cmd_custody_tickets(args: argparse.Namespace) -> int:
+    post = _custody_post(args)
+    _print_json({"tickets": post.tickets()})
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     endpoint = QueryEndpoint(
         args.root,
@@ -385,6 +636,127 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--port", type=int, default=8765)
     sp.set_defaults(func=cmd_serve)
 
+    # ---- sealed evidence returns: issuing desk ---------------------------
+    sp = sub.add_parser("return-explain", help="explain which witnesses jointly cover a return")
+    sp.add_argument("--slip", required=True)
+    sp.add_argument("--box-seal", required=True)
+    sp.add_argument("--shift", required=True)
+    sp.add_argument("--batch", required=True)
+    sp.add_argument("--policy", default=POLICY_NORMAL)
+    sp.add_argument("--posts", help="CSV with post,person_id,location,name")
+    sp.add_argument("--delegations", help="CSV of delegations")
+    sp.add_argument("--signatures", help="CSV of witness signatures")
+    sp.set_defaults(func=cmd_return_explain)
+
+    sp = sub.add_parser("return-issue", help="seal a return authorization onto a tape")
+    sp.add_argument("--slip", required=True)
+    sp.add_argument("--box-seal", required=True)
+    sp.add_argument("--field-seal")
+    sp.add_argument("--shift", required=True)
+    sp.add_argument("--batch", required=True)
+    sp.add_argument("--policy", default=POLICY_NORMAL)
+    sp.add_argument("--posts", required=True)
+    sp.add_argument("--delegations")
+    sp.add_argument("--signatures", required=True)
+    sp.add_argument("--locker")
+    sp.add_argument("--out", required=True)
+    sp.add_argument("--desk-state", help="directory for issuing-desk records")
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_return_issue)
+
+    sp = sub.add_parser("return-records", help="query the issuing desk's own records for a person")
+    sp.add_argument("--person", required=True)
+    sp.add_argument("--desk-state", required=True)
+    sp.set_defaults(func=cmd_return_records)
+
+    sp = sub.add_parser("evidence-issue", help="seal a physical-evidence record onto a tape")
+    sp.add_argument("--return-id", required=True)
+    sp.add_argument("--slip", required=True)
+    sp.add_argument("--box-seal", required=True)
+    sp.add_argument("--field-seal", required=True)
+    sp.add_argument("--acceptance-no", required=True)
+    sp.add_argument("--item", required=True)
+    sp.add_argument("--batch", required=True)
+    sp.add_argument("--shift", required=True)
+    sp.add_argument("--locker")
+    sp.add_argument("--custodian", default="custody-1")
+    sp.add_argument("--notes")
+    sp.add_argument("--generation", type=int, default=1)
+    sp.add_argument("--out", required=True)
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_return_replenish)
+
+    # ---- cross-location attestation -------------------------------------
+    sp = sub.add_parser("attest-issue", help="one location's co-verification receipt")
+    sp.add_argument("--location", required=True)
+    sp.add_argument("--custodian", required=True)
+    sp.add_argument("--slot", required=True)
+    sp.add_argument("--role", default="self")
+    sp.add_argument("--person", required=True)
+    sp.add_argument("--slip", required=True)
+    sp.add_argument("--box-seal", required=True)
+    sp.add_argument("--shift", required=True)
+    sp.add_argument("--batch", required=True)
+    sp.add_argument("--delegation-id")
+    sp.add_argument("--challenge", required=True)
+    sp.add_argument("--return-id")
+    sp.add_argument("--policy", default="anti_loss")
+    sp.add_argument("--valid-until", required=True)
+    sp.add_argument("--out", required=True)
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_attest_issue)
+
+    sp = sub.add_parser("attest-conclude", help="co-verify two receipts into a conclusion")
+    sp.add_argument("--receipts", nargs="+", required=True)
+    sp.add_argument("--slip", required=True)
+    sp.add_argument("--box-seal", required=True)
+    sp.add_argument("--shift", required=True)
+    sp.add_argument("--batch", required=True)
+    sp.add_argument("--delegation-id")
+    sp.add_argument("--return-id")
+    sp.add_argument("--out", required=True)
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_attest_conclude)
+
+    # ---- custody post ----------------------------------------------------
+    sp = sub.add_parser("custody-evaluate", help="decide normal / dual-only / retain")
+    sp.add_argument("--return-id", required=True)
+    sp.add_argument("--attestation")
+    sp.add_argument("--receipts", nargs="+")
+    sp.add_argument("--acceptance-no")
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_custody_evaluate)
+
+    sp = sub.add_parser("custody-handover", help="perform a real local handover")
+    sp.add_argument("--return-id", required=True)
+    sp.add_argument("--attestation")
+    sp.add_argument("--receipts", nargs="+")
+    sp.add_argument("--acceptance-no")
+    sp.add_argument("--claimant")
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_custody_handover)
+
+    sp = sub.add_parser("custody-retain", help="record that evidence is retained")
+    sp.add_argument("--return-id", required=True)
+    sp.add_argument("--reason", required=True)
+    sp.add_argument("--acceptance-no")
+    sp.add_argument("--item")
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_custody_retain)
+
+    sp = sub.add_parser("custody-lookup", help="claimant checks an acceptance number")
+    sp.add_argument("--acceptance-no", required=True)
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_custody_lookup)
+
+    sp = sub.add_parser("custody-inventory", help="reconcile evidence, authorizations, handovers")
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_custody_inventory)
+
+    sp = sub.add_parser("custody-tickets", help="all current custody ticket states")
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_custody_tickets)
+
     return p
 
 
@@ -393,7 +765,16 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+    except (
+        RecoveryError,
+        QueryError,
+        ReceiptError,
+        ProtocolError,
+        OSError,
+        ReturnDeskError,
+        CustodyError,
+        AttestationError,
+    ) as e:
         _print_json({"error": str(e)})
         return 1
 

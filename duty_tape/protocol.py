@@ -12,7 +12,7 @@ from .sealer import TestSealer
 
 ARTIFACT_SCHEMA = "duty-tape.artifact/v1"
 TAPE_SCHEMA = 1
-VALID_KINDS = ("contacts", "lockers", "duty")
+VALID_KINDS = ("contacts", "lockers", "duty", "return_auth", "physical_seal")
 
 
 class ProtocolError(ValueError):

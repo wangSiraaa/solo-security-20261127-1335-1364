@@ -171,7 +171,109 @@ def main() -> None:
     p2 = QueryEndpoint(mixed_state).person("p2", "2026-11-27")
     print("After exact A locker arrives, p2 =>", p2["locker_number"])
 
+    demo_returns(demo_root)
+
     print("\nAll demo assertions/queries completed. Run `python3 -m unittest discover -s tests -v`.")
+
+
+def demo_returns(demo_root: Path) -> None:
+    """Sealed evidence-return narrative (witness independence + custody)."""
+    from duty_tape.custody import CustodyPost, build_evidence_body
+    from duty_tape.protocol import build_artifact, seal_artifact
+    from duty_tape.returns import ReturnDesk
+    from duty_tape.witness import (
+        POLICY_ANTI_LOSS,
+        Delegation,
+        Post,
+        Signature,
+    )
+
+    state = demo_root / "returns-terminal"
+    desk = ReturnDesk(SEALER, root=demo_root / "returns-desk", clock=lambda: NOW)
+    custody = CustodyPost(make_terminal(state), clock=lambda: NOW)
+
+    posts = [
+        Post(post="A", person_id="jia", location="SITE-1"),
+        Post(post="B", person_id="yi", location="SITE-1"),
+    ]
+    normal_sigs = [
+        Signature(signer="A", role="self", person_id="jia", slip="S-1", shift="night", batch="B-1"),
+        Signature(signer="B", role="self", person_id="yi", slip="S-1", shift="night", batch="B-1"),
+    ]
+
+    print_header("7. Normal return: two real, independent self witnesses -> release")
+    res = desk.issue(slip="S-1", box_seal="BOX-1", shift="night", batch="B-1",
+                     posts=posts, signatures=normal_sigs)
+    print("Authorization granted:", res.granted, "| return_id:", res.return_id)
+    _feed_one(state, res.artifact)
+    ev_body = build_evidence_body(
+        return_id=res.return_id, slip="S-1", box_seal="BOX-1", field_seal="BOX-1",
+        acceptance_no="ACC-1001", item="flagged radio", batch="B-1", shift="night",
+        received_at=NOW, custodian="custody-1",
+    )
+    ev = build_artifact(batch="B-1", kind="physical_seal", generation=1, body=ev_body, issued_at=NOW)
+    seal_artifact(ev, SEALER)
+    _feed_one(state, ev)
+    custody = CustodyPost(make_terminal(state), clock=lambda: NOW)
+    print("Decision:", custody.evaluate(res.return_id, now=NOW).window)
+    released = custody.hand_over(res.return_id, now=NOW, claimant="clerk-7")
+    print("Released acceptance no:", released["acceptance_no"])
+
+    print_header("8. Only the upstream signatures change: one person self+proxy -> retain")
+    dlg = [Delegation(delegator_person_id="yi", proxy_person_id="jia", slip="S-2",
+                      shift="night", batch="B-1", delegation_id="D-2")]
+    collapse_sigs = [
+        Signature(signer="A", role="self", person_id="jia", slip="S-2", shift="night", batch="B-1"),
+        Signature(signer="B", role="proxy", person_id="jia", delegator_person_id="yi",
+                  slip="S-2", shift="night", batch="B-1"),
+    ]
+    res2 = desk.issue(slip="S-2", box_seal="BOX-2", shift="night", batch="B-1",
+                      posts=posts, delegations=dlg, signatures=collapse_sigs)
+    print("Authorization granted:", res2.granted, "| reasons:", res2.analysis.reasons)
+    _feed_one(state, res2.artifact)
+    ev2_body = build_evidence_body(
+        return_id=res2.return_id, slip="S-2", box_seal="BOX-2", field_seal="BOX-2",
+        acceptance_no="ACC-1002", item="sealed tray", batch="B-1", shift="night",
+        received_at=NOW, custodian="custody-1",
+    )
+    ev2 = build_artifact(batch="B-1", kind="physical_seal", generation=1, body=ev2_body, issued_at=NOW)
+    seal_artifact(ev2, SEALER)
+    _feed_one(state, ev2)
+    custody = CustodyPost(make_terminal(state), clock=lambda: NOW)
+    decision2 = custody.evaluate(res2.return_id, now=NOW)
+    print("Decision:", decision2.window, "| reasons:", decision2.reasons)
+
+    print_header("9. Restore valid authorization but swap the field seal -> still retain")
+    res3 = desk.issue(slip="S-3", box_seal="BOX-3", field_seal="BOX-3", shift="night", batch="B-1",
+                      posts=posts, signatures=[
+                          Signature(signer="A", role="self", person_id="jia", slip="S-3", shift="night", batch="B-1"),
+                          Signature(signer="B", role="self", person_id="yi", slip="S-3", shift="night", batch="B-1"),
+                      ])
+    _feed_one(state, res3.artifact)
+    ev3_body = build_evidence_body(
+        return_id=res3.return_id, slip="S-3", box_seal="BOX-3", field_seal="BOX-TAMPERED",
+        acceptance_no="ACC-1003", item="sealed tray", batch="B-1", shift="night",
+        received_at=NOW, custodian="custody-1",
+    )
+    ev3 = build_artifact(batch="B-1", kind="physical_seal", generation=1, body=ev3_body, issued_at=NOW)
+    seal_artifact(ev3, SEALER)
+    _feed_one(state, ev3)
+    custody = CustodyPost(make_terminal(state), clock=lambda: NOW)
+    decision3 = custody.evaluate(res3.return_id, now=NOW)
+    print("Decision:", decision3.window, "| reasons:", decision3.reasons)
+    print("Witness re-check passed:", decision3.witness_ok, "| physical check passed:", decision3.physical_ok)
+    print("\nClaimant lookup after reopening:", custody.lookup_acceptance("ACC-1001") is not None)
+    print("Inventory awaiting:", custody.inventory()["awaiting"])
+
+
+def _feed_one(state: Path, artifact) -> None:
+    blob = "".join(
+        json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n"
+        for record in artifact_records(artifact)
+    ).encode("utf-8")
+    result = make_terminal(state).feed_bytes(blob)
+    if result["rejected"]:
+        raise RuntimeError(result["rejected"])
 
 
 if __name__ == "__main__":
