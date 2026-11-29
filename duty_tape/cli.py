@@ -294,6 +294,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seal-key-file", default=None, help="HMAC key; defaults to public test key")
     sub = p.add_subparsers(dest="command", required=True)
 
+    from .archive.cli import build_archive_parser
+
+    build_archive_parser(sub)
+
     sp = sub.add_parser("init")
     sp.set_defaults(func=cmd_init)
 

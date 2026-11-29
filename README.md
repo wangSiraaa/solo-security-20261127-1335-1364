@@ -129,3 +129,61 @@ OLD_DIGEST=$(./duty-tape --root /tmp/duty-old status |
 ```
 
 撤销令是后续效力控制和追加审计事件，不是历史橡皮擦：已复制到其他值班台的文件不会被本程序删除，`table_copied/external_copy_noticed` 事件也仍在哈希链账本中。
+
+# 档案室：保管承诺与件级处置（`duty_tape.archive`）
+
+## 先回答问题
+
+整本值班簿退回时，**只有“实物确实入库、被发行声明列为普通到期件、且当前没有任何有效长期委托”的那一页可以真正销毁**。在本批甲、乙加一份纵向比较摘件里：
+
+- **甲**：普通保留已到期、没有有效委托 → 实际移出，只留摘要墓碑；普通借阅入口此后读不到内容。
+- **乙**：持有仍有效的长期委托 → 不得销毁，保留可核来源，仍在普通架上可读。
+- **摘件**：处置前按所选服务处理其出处，甲销毁后乙仍能独立回查，但不能据以恢复甲。
+- **外部从未交来的东西**：只能登记为 `unknown`，处置证明绝不能写成“已移除”。
+
+发行端的声明只是**外部主张**；档案端独立掌握实物入库与委托效力，因此可以拒绝、延后或锁入待拆区，而不是照单全收。
+
+## 两条职责边界
+
+| 侧 | 模块 | 掌握的事实 |
+|---|---|---|
+| 发行端 | `archive/issuer.py` | 正常出带时核定可保留原页、摘件由哪些原页（连页/版本/次序）产生、谁委托长期保管哪一部分；用封条器签封 `DispositionStatement` |
+| 档案端 | `archive/vault.py` | 实物入库（accession）、当前哪些委托仍有效、每件本地件的实际状态与处置；可重开的本地目录 |
+
+页码、班次相同但属不同人/不同代的材料，其摘要由 `PageRef`（含 owner、generation）与正文共同绑定，摘要不同，不会互相顶替。整表摘要在入库时记录，销毁后仍可凭墓碑查回；同摘要的多个复制物各有独立本地号，按各自是否实际交存分别处理（见 `copies_of`/`retained_copies`）。
+
+## 二选一的出处服务
+
+档案员只能选择一种服务，决定处置后哪些事实还能出证：
+
+1. **独立证明 `independent_certificate`**：销毁前为摘件出具最小出处证明。乙方可见自己那一页的完整出处，甲只保留不可逆的定位符与摘要（无正文、无属主内容），足以证明曾有配对却不能恢复甲。甲销毁后乙的接班保管员凭该证明独立回查。
+2. **受限整册 `restricted_vault`**：整册封签入受限库，普通借阅入口全部关闭，按次由有权人（如早上授权时段内的公证人）独立检查真实出处与配对次序。一旦该受限库也收到合法销毁令，封签标记 `broken`，不得再借整册为完整出处作证；独立页没有保留全次序。
+
+角色读取控制：`public` 普通入口、`custodian` 保管员（可进出待拆区）、`successor` 接班保管员（仅限本属主页或证明本属主页的摘件）、`notary` 公证人（仅授权时段内整册见证）。
+
+## 件级处置状态
+
+`held`（普通架可读）、`quarantined`（仅保管员可找回的待拆区）、`destroyed`（物理移除、仅摘要墓碑）、`vaulted`（封入受限库）。处置证明写明每件本地件的实际结果（`destroyed/retained/quarantined/unknown`）、同内容仍有正当保留依据的副本，以及受影响摘件，并由封条器签封。
+
+## 运行
+
+```bash
+python3 -m unittest discover -s tests -v   # 含 tests/test_archive.py
+python3 demo_archive.py
+```
+
+CLI（子命令 `archive`，用 `--service` 选择出处服务）：
+
+```bash
+./duty-tape archive --root /tmp/archive-vault build-statement \
+  --statement-id S-1 --retain-after 2026-11-29 \
+  --page "duty-book-2026-11:7:day:jia:2:/path/jia.csv:2026-11-28" \
+  --page "duty-book-2026-11:8:night:yi:2:/path/yi.csv:2027-12-31" \
+  --out /tmp/stmt.json
+./duty-tape archive --root /tmp/archive-vault consume --statement /tmp/stmt.json
+./duty-tape archive --root /tmp/archive-vault register-mandate --mandate /tmp/yi-mandate.json
+./duty-tape archive --root /tmp/archive-vault accession --accession-id ACC-1 --items /tmp/items.json
+./duty-tape archive --root /tmp/archive-vault dispose \
+  --statement-id S-1 --accession-id ACC-1 --digest sha256:... --today 2026-11-29
+```
+
