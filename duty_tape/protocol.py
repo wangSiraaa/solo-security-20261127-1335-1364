@@ -12,7 +12,11 @@ from .sealer import TestSealer
 
 ARTIFACT_SCHEMA = "duty-tape.artifact/v1"
 TAPE_SCHEMA = 1
-VALID_KINDS = ("contacts", "lockers", "duty")
+# ``words`` and ``stop_order`` are the locker-stop extension.  They travel as
+# ordinary sealed artifacts over the same tape/proxy as contacts/lockers/duty,
+# but the duty catalog intentionally ignores them; they are consumed by the
+# stop-order issuance desk and the cabinet-control desk instead.
+VALID_KINDS = ("contacts", "lockers", "duty", "words", "stop_order")
 
 
 class ProtocolError(ValueError):

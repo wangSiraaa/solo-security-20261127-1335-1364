@@ -171,7 +171,95 @@ def main() -> None:
     p2 = QueryEndpoint(mixed_state).person("p2", "2026-11-27")
     print("After exact A locker arrives, p2 =>", p2["locker_number"])
 
+    stop_order_demo(demo_root)
+
     print("\nAll demo assertions/queries completed. Run `python3 -m unittest discover -s tests -v`.")
+
+
+def stop_order_demo(demo_root: Path) -> None:
+    """Locker-stop order: issuance-time meaning, witnessed manifest, replay."""
+    from duty_tape.cabinet import (
+        ApprovingAuthority,
+        CabinetDesk,
+        StopError,
+        preset_layout,
+        words_artifact,
+    )
+    from duty_tape.protocol import build_artifact, seal_artifact
+
+    print_header("7. Locker-stop order: the row proven by the witnessed manifest")
+    state = demo_root / "stop-state"
+    iss = ApprovingAuthority(state, sealer=SEALER, clock=lambda: NOW)
+    desk = CabinetDesk(state, sealer=SEALER, clock=lambda: NOW)
+
+    in_force = {"valid_from": "2026-11-01T00:00:00+00:00", "valid_to": "2026-12-31T23:59:59+00:00"}
+    words = words_artifact("old", batch="B-W", generation=1, issued_at=NOW, sealer=SEALER)
+    lockers = seal_artifact(
+        build_artifact(
+            batch="B-L", kind="lockers", generation=1,
+            body="locker_id,locker_number\nL2,N2\n", issued_at=NOW,
+        ),
+        SEALER,
+    )
+    iss.approve(words, **in_force)
+    iss.approve(lockers, **in_force)
+
+    rows, rank = preset_layout("old")
+    issuer_layout = {"rows": {r["label"]: r for r in rows}, "rank": rank, "side_order": 1}
+    issuer_layout["rows"]["N2"]["objects"] = [{"id": "o1", "business": "biz-A"}]
+    order = iss.issue(
+        business="biz-A", short_word="内侧", fact_digest=lockers["digest"],
+        words_digest=words["digest"], duty_date="2026-11-29", active_at=NOW,
+        layout=issuer_layout, witnessed_objects=[{"id": "o1", "business": "biz-A"}],
+        witness={"by": "officer-wang", "at": NOW},
+    )
+    print("Interpretation fixed at issuance:", order["interpretation"])
+    print("Scope basis (label from pinned words):", order["scope"]["row_labels"])
+
+    rows, rank = preset_layout("old")
+    rows[1]["objects"] = [{"id": "o1", "business": "biz-A"}]
+    desk.install_layout(rows, rank=rank)
+    receipt = desk.receive_order(order, verified_by="duty-officer-li")
+    print("Positive execution:", receipt["result"], "->", [r["label"] for r in receipt["physical_rows"]])
+    print("Night intake:", desk.night_intake())
+
+    print_header("8. Editing approved words validity removes the old order's basis")
+    iss.set_validity(words["digest"], valid_from=None, valid_to="2026-06-30T23:59:59+00:00")
+    try:
+        iss.issue(
+            business="biz-A", short_word="内侧", fact_digest=lockers["digest"],
+            words_digest=words["digest"], duty_date="2026-11-30", active_at=NOW,
+            layout=issuer_layout, witnessed_objects=["o1"], witness={"by": "officer-wang"},
+        )
+        print("FAIL: order issued without lawful basis")
+    except StopError as e:
+        print("No order issued:", e)
+    iss.set_validity(words["digest"], **in_force)
+
+    print_header("9. Replay: migration unconfirmed -> pending, then N7 only when proven")
+    # Fresh desk state for the replay narrative so the previous execution does
+    # not bleed into these open/closed readings.
+    replay_desk = CabinetDesk(demo_root / "stop-state-replay", sealer=SEALER, clock=lambda: NOW)
+    # Restored old table again reads N2 but holds no o1: number does not prove scope.
+    rows, rank = preset_layout("old")
+    for r in rows:
+        r["objects"] = []
+    rows[1]["objects"] = [{"id": "o9", "business": "biz-A"}]
+    replay_desk.install_layout(rows, rank=rank)
+    pending = replay_desk.replay(order)
+    print("Restored N2 without the proven object ->", pending["result"], ":", pending["reason"])
+    print("N2 still open:", replay_desk.query_open()["rows"]["N2"]["open"])
+
+    # Objects provably in N7 -> executes N7, only ours.
+    rows, rank = preset_layout("old")
+    for r in rows:
+        r["objects"] = []
+    rows[4]["objects"] = [{"id": "o1", "business": "biz-A"}]
+    replay_desk.install_layout(rows, rank=rank)
+    done = replay_desk.replay(order)
+    print("Proven N7 ->", done["result"], "->", [r["label"] for r in done["physical_rows"]])
+    print("N7 open:", replay_desk.query_open()["rows"]["N7"]["open"],
+          "| N2 open:", replay_desk.query_open()["rows"]["N2"]["open"])
 
 
 if __name__ == "__main__":

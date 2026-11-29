@@ -418,6 +418,103 @@ class RevocationAndCopyTests(DutyTapeTestCase):
         self.assertEqual(events[0]["location"], "desk-7:/var/duty/contacts.csv")
 
 
+class StopCliSmokeTest(unittest.TestCase):
+    def test_stop_order_issue_receive_and_status_cli(self):
+        workspace = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "state"
+            base = [sys.executable, "-m", "duty_tape", "--root", str(root)]
+
+            def run(*args):
+                proc = subprocess.run(
+                    base + list(args),
+                    cwd=workspace,
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                return proc.returncode, (
+                    json.loads(proc.stdout) if proc.stdout.strip() else {}
+                )
+
+            words_tape = Path(td) / "words.jsonl"
+            rc, words = run(
+                "words-preset", "old", "--out", str(words_tape), "--batch", "B-W"
+            )
+            self.assertEqual(rc, 0)
+            words_digest = words["digest"]
+
+            # Build one sealed lockers artifact via the library and approve both.
+            lockers = build_artifact(
+                batch="B-L",
+                kind="lockers",
+                generation=1,
+                body="locker_id,locker_number\nL2,N2\n",
+                issued_at="2026-11-29T08:00:00+00:00",
+            )
+            from duty_tape.protocol import seal_artifact
+
+            seal_artifact(lockers, TestSealer())
+            lock_tape = Path(td) / "lockers.jsonl"
+            write_tape(lock_tape, [lockers])
+
+            since = "2026-11-01T00:00:00+00:00"
+            until = "2026-12-31T23:59:59+00:00"
+            rc, _ = run("stop-approve", "--artifact", str(words_tape),
+                        "--valid-from", since, "--valid-to", until)
+            self.assertEqual(rc, 0)
+            rc, _ = run("stop-approve", "--artifact", str(lock_tape),
+                        "--valid-from", since, "--valid-to", until)
+            self.assertEqual(rc, 0)
+
+            layout_path = Path(td) / "layout.json"
+            layout = {
+                "rows": {
+                    "N1": {"label": "N1", "byte": 0, "side": "middle"},
+                    "N2": {"label": "N2", "byte": 1, "side": "inner",
+                           "objects": [{"id": "o1"}]},
+                    "N3": {"label": "N3", "byte": 2, "side": "inner"},
+                    "N4": {"label": "N4", "byte": 3, "side": "outer"},
+                    "N7": {"label": "N7", "byte": 4, "side": "outer"},
+                },
+                "rank": [["N2", "N3"], ["N1"], ["N4", "N7"]],
+                "side_order": 1,
+            }
+            layout_path.write_text(json.dumps(layout), encoding="utf-8")
+            order_path = Path(td) / "order.json"
+            rc, order = run(
+                "stop-issue",
+                "--business", "biz-A",
+                "--word", "内侧",
+                "--fact-digest", lockers["digest"],
+                "--words-digest", words_digest,
+                "--duty-date", "2026-11-29",
+                "--active-at", "2026-11-29T08:00:00+00:00",
+                "--layout", str(layout_path),
+                "--objects", '["o1"]',
+                "--witness", "wofficer",
+                "--out", str(order_path),
+            )
+            self.assertEqual(rc, 0, order)
+            self.assertEqual(order["scope"]["row_labels"], ["N2"])
+            self.assertEqual(order["interpretation"]["scope"], "ordinal")
+
+            rows_path = Path(td) / "rows.json"
+            rows_path.write_text(json.dumps(list(layout["rows"].values())), encoding="utf-8")
+            rc, _ = run("stop-install-layout", "--rows", str(rows_path))
+            self.assertEqual(rc, 0)
+            rc, receipt = run(
+                "stop-receive", "--order", str(order_path), "--verified-by", "alice"
+            )
+            self.assertEqual(rc, 0, receipt)
+            self.assertEqual(receipt["result"], "executed")
+            self.assertEqual([r["label"] for r in receipt["physical_rows"]], ["N2"])
+
+            rc, status = run("stop-status")
+            self.assertEqual(rc, 0)
+            self.assertEqual(status["night_intake"]["closed_rows"], ["N2"])
+
+
 class CliSmokeTest(unittest.TestCase):
     def test_issue_feed_query_and_verify_cli(self):
         workspace = Path(__file__).resolve().parents[1]

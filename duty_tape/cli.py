@@ -10,6 +10,12 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifact, write_tape
+from .cabinet import (
+    ApprovingAuthority,
+    CabinetDesk,
+    StopError,
+    words_artifact,
+)
 from .query import QueryEndpoint, QueryError
 from .receiver import RecoveryError, RecoveryTerminal
 from .sealer import ReceiptError, TestSealer, new_revocation
@@ -232,6 +238,142 @@ def cmd_revoke(args: argparse.Namespace) -> int:
     return 0
 
 
+def _issuer(args: argparse.Namespace) -> ApprovingAuthority:
+    return ApprovingAuthority(args.root, sealer=_sealer(args))
+
+
+def _desk(args: argparse.Namespace) -> CabinetDesk:
+    return CabinetDesk(args.root, sealer=_sealer(args))
+
+
+def cmd_words_preset(args: argparse.Namespace) -> int:
+    art = words_artifact(
+        args.convention,
+        batch=args.batch,
+        generation=args.generation,
+        issued_at=args.now or "2026-01-01T00:00:00+00:00",
+        sealer=_sealer(args),
+    )
+    tape = args.out
+    write_tape(tape, [art])
+    _print_json(
+        {
+            "tape": tape,
+            "artifact_id": art["artifact_id"],
+            "digest": art["digest"],
+            "convention": args.convention,
+        }
+    )
+    return 0
+
+
+def cmd_stop_approve(args: argparse.Namespace) -> int:
+    art = _load_words_or_lockers(args.artifact)
+    fact = _issuer(args).approve(
+        art, valid_from=args.valid_from, valid_to=args.valid_to
+    )
+    _print_json(
+        {
+            "approved": fact["kind"],
+            "artifact_id": fact["artifact_id"],
+            "digest": fact["digest"],
+            "valid_from": fact["valid_from"],
+            "valid_to": fact["valid_to"],
+        }
+    )
+    return 0
+
+
+def _load_words_or_lockers(path: str) -> Any:
+    """Reconstruct a single sealed artifact from a one-artifact tape file."""
+    records = [
+        json.loads(line)
+        for line in Path(path).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    head = next((r for r in records if r.get("record") == "head"), None)
+    receipt = next((r for r in records if r.get("record") == "receipt"), None)
+    if head is None or receipt is None:
+        raise StopError("artifact file must contain one sealed artifact (head+lines+receipt)")
+    lines = {int(r["index"]): r["text"] for r in records if r.get("record") == "line"}
+    count = int(head["header"]["line_count"])
+    body = "\n".join(lines[i] for i in range(count)) + ("\n" if count else "")
+    return {
+        "schema": head["header"]["schema"],
+        "header": head["header"],
+        "body": body,
+        "digest": head["digest"],
+        "artifact_id": head["artifact_id"],
+        "receipt": receipt["receipt"],
+    }
+
+
+def cmd_stop_validity(args: argparse.Namespace) -> int:
+    fact = _issuer(args).set_validity(
+        args.digest, valid_from=args.valid_from, valid_to=args.valid_to
+    )
+    _print_json({"digest": fact["digest"], "valid_from": fact["valid_from"], "valid_to": fact["valid_to"]})
+    return 0
+
+
+def cmd_stop_issue(args: argparse.Namespace) -> int:
+    objects = json.loads(args.objects)
+    layout = json.loads(Path(args.layout).read_text(encoding="utf-8"))
+    order = _issuer(args).issue(
+        business=args.business,
+        short_word=args.word,
+        fact_digest=args.fact_digest,
+        words_digest=args.words_digest,
+        duty_date=args.duty_date,
+        active_at=args.active_at,
+        layout=layout,
+        witnessed_objects=objects,
+        witness={"by": args.witness, "at": args.now or "2026-01-01T00:00:00+00:00"},
+    )
+    _issuer(args).dispatch_order(order, args.out)
+    _print_json(order)
+    return 0
+
+
+def cmd_stop_install_layout(args: argparse.Namespace) -> int:
+    rows = json.loads(Path(args.rows).read_text(encoding="utf-8"))
+    rank = json.loads(Path(args.rank).read_text(encoding="utf-8")) if args.rank else []
+    _desk(args).install_layout(rows, rank=rank, side_order=args.side_order)
+    _print_json({"installed": str(_desk(args).root / "layout.json")})
+    return 0
+
+
+def cmd_stop_receive(args: argparse.Namespace) -> int:
+    order = json.loads(Path(args.order).read_text(encoding="utf-8"))
+    result = _desk(args).receive_order(order, verified_by=args.verified_by)
+    _print_json(result)
+    return 0 if result["result"] == "executed" else 3
+
+
+def cmd_stop_replay(args: argparse.Namespace) -> int:
+    order = json.loads(Path(args.order).read_text(encoding="utf-8"))
+    result = _desk(args).replay(order, verified_by=args.verified_by)
+    _print_json(result)
+    return 0 if result["result"] == "executed" else 3
+
+
+def cmd_stop_status(args: argparse.Namespace) -> int:
+    desk = _desk(args)
+    _print_json(
+        {
+            "open": desk.query_open(),
+            "night_intake": desk.night_intake(),
+            "pending": desk.pending(),
+        }
+    )
+    return 0
+
+
+def cmd_stop_query(args: argparse.Namespace) -> int:
+    _print_json(_desk(args).query_order(args.order_id))
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     endpoint = QueryEndpoint(
         args.root,
@@ -385,6 +527,64 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--port", type=int, default=8765)
     sp.set_defaults(func=cmd_serve)
 
+    # ---- locker-stop workflow -------------------------------------------------
+    sp = sub.add_parser("words-preset", help="seal a preset words table onto a tape")
+    sp.add_argument("convention", choices=["old", "new"])
+    sp.add_argument("--batch", default="B-WORDS")
+    sp.add_argument("--generation", type=int, default=1)
+    sp.add_argument("--out", required=True)
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_words_preset)
+
+    sp = sub.add_parser("stop-approve", help="approve a sealed lockers/words artifact")
+    sp.add_argument("--artifact", required=True, help="one-artifact tape file")
+    sp.add_argument("--valid-from")
+    sp.add_argument("--valid-to")
+    sp.set_defaults(func=cmd_stop_approve)
+
+    sp = sub.add_parser("stop-validity", help="edit an approved fact's validity interval")
+    sp.add_argument("--digest", required=True)
+    sp.add_argument("--valid-from")
+    sp.add_argument("--valid-to")
+    sp.set_defaults(func=cmd_stop_validity)
+
+    sp = sub.add_parser("stop-issue", help="interpret at issuance and seal a stop order")
+    sp.add_argument("--business", required=True)
+    sp.add_argument("--word", required=True)
+    sp.add_argument("--fact-digest", required=True)
+    sp.add_argument("--words-digest", required=True)
+    sp.add_argument("--duty-date", required=True)
+    sp.add_argument("--active-at", required=True)
+    sp.add_argument("--layout", required=True, help="JSON layout used at issuance")
+    sp.add_argument("--objects", required=True, help="JSON list of witnessed objects")
+    sp.add_argument("--witness", required=True)
+    sp.add_argument("--out", required=True)
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_stop_issue)
+
+    sp = sub.add_parser("stop-install-layout", help="install the cabinet desk's row layout")
+    sp.add_argument("--rows", required=True, help="JSON list of row objects")
+    sp.add_argument("--rank")
+    sp.add_argument("--side-order", type=int, default=1)
+    sp.set_defaults(func=cmd_stop_install_layout)
+
+    sp = sub.add_parser("stop-receive", help="cabinet desk receives and executes an order")
+    sp.add_argument("--order", required=True)
+    sp.add_argument("--verified-by", default="cabinet-duty-officer")
+    sp.set_defaults(func=cmd_stop_receive)
+
+    sp = sub.add_parser("stop-replay", help="replay a preserved order through the normal entry")
+    sp.add_argument("--order", required=True)
+    sp.add_argument("--verified-by", default="cabinet-duty-officer")
+    sp.set_defaults(func=cmd_stop_replay)
+
+    sp = sub.add_parser("stop-status", help="show open rows, night intake, and pending orders")
+    sp.set_defaults(func=cmd_stop_status)
+
+    sp = sub.add_parser("stop-query", help="look up an order's execution result")
+    sp.add_argument("order_id")
+    sp.set_defaults(func=cmd_stop_query)
+
     return p
 
 
@@ -393,7 +593,7 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+    except (RecoveryError, QueryError, ReceiptError, ProtocolError, StopError, OSError) as e:
         _print_json({"error": str(e)})
         return 1
 
