@@ -1,0 +1,31 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "review-cabinet-2026",
+  "data": {
+    "type": "review-disposition",
+    "disposition_id": "DISP-fe599d8abf2c",
+    "cabinet": "review-cabinet-2026",
+    "decision": "recorded",
+    "claim_key": "797a6b57c397cb0a0209c9074059a541",
+    "case_no": "CASE-C-2026-0003",
+    "period_label": "2026-11-14",
+    "register_id": "REG-AC-2026-1114",
+    "register_root": "c3d9f471cf33e216fca4b39ba9ee3e4131e21adccf8e9b320b9633fc6789e05d",
+    "seal_revision": 2,
+    "seal_artifact": {
+      "artifact_id": "register-seal",
+      "sha256": "fe8b4d353fb799489d9b5b83604781014507add5c38ef74ebba59b8b80a1abcd"
+    },
+    "seal_period_date": "2026-11-14",
+    "seal_complete": true,
+    "issued_at": "2026-11-29T21:53:18Z",
+    "recorded": {
+      "statement": "The applicant's opaque key is a committed leaf of the sealed register.",
+      "register_id": "REG-AC-2026-1114",
+      "register_root": "c3d9f471cf33e216fca4b39ba9ee3e4131e21adccf8e9b320b9633fc6789e05d",
+      "seal_revision": 2
+    }
+  },
+  "signature_b64": "20ISiSfoSJhPI/qyhnVU1HCYDw4XtzmFXeHVl+p9hjvqGKkRKjI3BmMF+4GqFGlfnhPnhGRR4R3UEz8FKMfBAg=="
+}

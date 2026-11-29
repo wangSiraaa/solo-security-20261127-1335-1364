@@ -1,0 +1,102 @@
+{
+  "case": "reg-05-omission-shard-route",
+  "zip": "register-omission-shard-route.zip",
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "decision": "omission-supplement",
+  "expected_decision": "omission-supplement",
+  "failures": [],
+  "expectation_failures": [],
+  "passed": true,
+  "summary": "SOUND: register evidence verifies and the sound disposition is 'omission-supplement'.",
+  "stderr": "",
+  "report": {
+    "ok": true,
+    "summary": "SOUND: register evidence verifies and the sound disposition is 'omission-supplement'.",
+    "bundle": "/tmp/reg-review-reg-05-omission-shard-route-cgzbd1q6/register-omission-shard-route",
+    "computed_decision": "omission-supplement",
+    "failure_count": 0,
+    "failures": [],
+    "checks": [
+      {
+        "id": "bundle-shape",
+        "status": "pass",
+        "message": "loaded 5 signed objects and 6 artifacts"
+      },
+      {
+        "id": "anchor-fingerprint",
+        "status": "pass",
+        "message": "14 pinned keys match anchors.json"
+      },
+      {
+        "id": "policy-signature",
+        "status": "pass",
+        "message": "policy signed by coop-governance-2026"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+        "artifact_id": "register-seal"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "scoped-evidence: valid Ed25519 signature by trusted-seat-2026",
+        "artifact_id": "scoped-evidence"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+        "artifact_id": "intake-claim"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+        "artifact_id": "disposition"
+      },
+      {
+        "id": "receipt-signature",
+        "status": "pass",
+        "message": "receipt: genuine receipt by station-am-2026"
+      },
+      {
+        "id": "privacy-scope",
+        "status": "pass",
+        "message": "no contributor name/title/item-count fields appear in the bundle"
+      },
+      {
+        "id": "seal-root",
+        "status": "pass",
+        "message": "2 station subtree roots hash to the published global root"
+      },
+      {
+        "id": "presence",
+        "status": "info",
+        "message": "present=False (key is provably absent from every station subtree)"
+      },
+      {
+        "id": "receipt-genuine",
+        "status": "pass",
+        "message": "genuine receipt for this applicant from station-am-2026"
+      },
+      {
+        "id": "sound-decision",
+        "status": "info",
+        "message": "auditor computes sound decision = omission-supplement"
+      },
+      {
+        "id": "disposition-sound",
+        "status": "pass",
+        "message": "cabinet disposition 'omission-supplement' matches the sound decision"
+      },
+      {
+        "id": "supplement-queue",
+        "status": "pass",
+        "message": "supplement routed with next-stage number SUP-20261114-0007"
+      }
+    ]
+  }
+}

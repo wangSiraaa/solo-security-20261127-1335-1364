@@ -1,0 +1,16 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "intake-service-2026",
+  "data": {
+    "type": "applicant-intake-claim",
+    "claim_key": "3da1b9c9797f90b8b09c009a5cb02276",
+    "case_no": "CASE-F-2026-0005",
+    "period_label": "2026-11-14",
+    "station": "station-am-2026",
+    "station_acceptance_asserted": true,
+    "slip_return_no": "R-0005",
+    "issued_at": "2026-11-14T19:30:00Z"
+  },
+  "signature_b64": "wG4/D01iageCkxmlxE3hNay/7XvDeplDs8uWTAxt0f1DTRpKJM6YgWOneEqm7Qx0XSUPCeUAS+A9t8R7pcLrBQ=="
+}

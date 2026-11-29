@@ -1,0 +1,91 @@
+{
+  "case": "reg-04-recorded-commitment",
+  "zip": "register-recorded-commitment.zip",
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "decision": "recorded",
+  "expected_decision": "recorded",
+  "failures": [],
+  "expectation_failures": [],
+  "passed": true,
+  "summary": "SOUND: register evidence verifies and the sound disposition is 'recorded'.",
+  "stderr": "",
+  "report": {
+    "ok": true,
+    "summary": "SOUND: register evidence verifies and the sound disposition is 'recorded'.",
+    "bundle": "/tmp/reg-review-reg-04-recorded-commitment-4lrtxyzr/register-recorded-commitment",
+    "computed_decision": "recorded",
+    "failure_count": 0,
+    "failures": [],
+    "checks": [
+      {
+        "id": "bundle-shape",
+        "status": "pass",
+        "message": "loaded 4 signed objects and 5 artifacts"
+      },
+      {
+        "id": "anchor-fingerprint",
+        "status": "pass",
+        "message": "14 pinned keys match anchors.json"
+      },
+      {
+        "id": "policy-signature",
+        "status": "pass",
+        "message": "policy signed by coop-governance-2026"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+        "artifact_id": "register-seal"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+        "artifact_id": "intake-claim"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+        "artifact_id": "disposition"
+      },
+      {
+        "id": "receipt-signature",
+        "status": "pass",
+        "message": "receipt: genuine receipt by station-pm-2026"
+      },
+      {
+        "id": "privacy-scope",
+        "status": "pass",
+        "message": "no contributor name/title/item-count fields appear in the bundle"
+      },
+      {
+        "id": "seal-root",
+        "status": "pass",
+        "message": "5 opaque keys hash to the published root"
+      },
+      {
+        "id": "presence",
+        "status": "info",
+        "message": "present=True (key is a committed leaf)"
+      },
+      {
+        "id": "receipt-genuine",
+        "status": "pass",
+        "message": "genuine receipt for this applicant from station-pm-2026"
+      },
+      {
+        "id": "sound-decision",
+        "status": "info",
+        "message": "auditor computes sound decision = recorded"
+      },
+      {
+        "id": "disposition-sound",
+        "status": "pass",
+        "message": "cabinet disposition 'recorded' matches the sound decision"
+      }
+    ]
+  }
+}

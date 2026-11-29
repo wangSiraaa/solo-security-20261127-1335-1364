@@ -1,0 +1,30 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "seal-post-2026",
+  "data": {
+    "type": "register-seal-evidence",
+    "route": "commitment-reuse",
+    "register_id": "REG-AC-2026-1114",
+    "period_label": "2026-11-14",
+    "period_date": "2026-11-14",
+    "sealed_at": "2026-11-16T09:00:00Z",
+    "sealing_post": "seal-post-2026",
+    "complete": true,
+    "revision": 3,
+    "supersedes": "REG-AC-2026-1114-rev2",
+    "leaf_count": 4,
+    "root": "859a237285264cbc53b8279823c3465c0f41378aa460c13f44f75422674249c8",
+    "keys": [
+      "3da1b9c9797f90b8b09c009a5cb02276",
+      "797a6b57c397cb0a0209c9074059a541",
+      "a6ad0c963bebff36f5e0df9d61f31f8d",
+      "d89de72063d0c55a2d6da9aeb07bbc28"
+    ],
+    "stations": [
+      "station-am-2026",
+      "station-pm-2026"
+    ]
+  },
+  "signature_b64": "wT6SglyhCeDe2vaCvUJH97dg5lYci2d1kaX9832yfI6e+8d5u6iJB60S0NlLgcUrTFcni1g+XCHmPLeTpMLCBw=="
+}

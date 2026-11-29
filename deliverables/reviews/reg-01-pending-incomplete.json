@@ -1,0 +1,75 @@
+{
+  "case": "reg-01-pending-incomplete",
+  "zip": "register-pending.zip",
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "decision": "pending",
+  "expected_decision": "pending",
+  "failures": [],
+  "expectation_failures": [],
+  "passed": true,
+  "summary": "SOUND: register evidence verifies and the sound disposition is 'pending'.",
+  "stderr": "",
+  "report": {
+    "ok": true,
+    "summary": "SOUND: register evidence verifies and the sound disposition is 'pending'.",
+    "bundle": "/tmp/reg-review-reg-01-pending-incomplete-7abo5uxd/register-pending",
+    "computed_decision": "pending",
+    "failure_count": 0,
+    "failures": [],
+    "checks": [
+      {
+        "id": "bundle-shape",
+        "status": "pass",
+        "message": "loaded 3 signed objects and 3 artifacts"
+      },
+      {
+        "id": "anchor-fingerprint",
+        "status": "pass",
+        "message": "14 pinned keys match anchors.json"
+      },
+      {
+        "id": "policy-signature",
+        "status": "pass",
+        "message": "policy signed by coop-governance-2026"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+        "artifact_id": "register-seal"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+        "artifact_id": "intake-claim"
+      },
+      {
+        "id": "privacy-scope",
+        "status": "pass",
+        "message": "no contributor name/title/item-count fields appear in the bundle"
+      },
+      {
+        "id": "seal-root",
+        "status": "pass",
+        "message": "4 opaque keys hash to the published root"
+      },
+      {
+        "id": "presence",
+        "status": "info",
+        "message": "present=None (register is not completely sealed)"
+      },
+      {
+        "id": "sound-decision",
+        "status": "info",
+        "message": "auditor computes sound decision = pending"
+      },
+      {
+        "id": "decision",
+        "status": "pass",
+        "message": "classification-only bundle; sound decision 'pending'"
+      }
+    ]
+  }
+}

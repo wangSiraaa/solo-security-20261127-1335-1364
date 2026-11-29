@@ -1,0 +1,112 @@
+{
+  "case": "reg-07-tamper-deed-over-receipt",
+  "zip": "register-tamper-deed-over-receipt.zip",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "decision": "omission-supplement",
+  "expected_decision": null,
+  "failures": [
+    "disposition-unsound",
+    "supplement-queue-missing"
+  ],
+  "expectation_failures": [],
+  "passed": true,
+  "summary": "UNSOUND: omission-supplement — refusing the requested deed/supplement.",
+  "stderr": "",
+  "report": {
+    "ok": false,
+    "summary": "UNSOUND: omission-supplement — refusing the requested deed/supplement.",
+    "bundle": "/tmp/reg-review-reg-07-tamper-deed-over-receipt-6nzz35aj/register-tamper-deed-over-receipt",
+    "computed_decision": "omission-supplement",
+    "failure_count": 2,
+    "failures": [
+      {
+        "id": "disposition-unsound",
+        "status": "fail",
+        "message": "cabinet issued 'not-recorded' but the only sound disposition is 'omission-supplement'",
+        "artifact_id": "disposition"
+      },
+      {
+        "id": "supplement-queue-missing",
+        "status": "fail",
+        "message": "omission-supplement has no next-stage number"
+      }
+    ],
+    "checks": [
+      {
+        "id": "bundle-shape",
+        "status": "pass",
+        "message": "loaded 4 signed objects and 5 artifacts"
+      },
+      {
+        "id": "anchor-fingerprint",
+        "status": "pass",
+        "message": "14 pinned keys match anchors.json"
+      },
+      {
+        "id": "policy-signature",
+        "status": "pass",
+        "message": "policy signed by coop-governance-2026"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+        "artifact_id": "register-seal"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+        "artifact_id": "intake-claim"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+        "artifact_id": "disposition"
+      },
+      {
+        "id": "receipt-signature",
+        "status": "pass",
+        "message": "receipt: genuine receipt by station-am-2026"
+      },
+      {
+        "id": "privacy-scope",
+        "status": "pass",
+        "message": "no contributor name/title/item-count fields appear in the bundle"
+      },
+      {
+        "id": "seal-root",
+        "status": "pass",
+        "message": "4 opaque keys hash to the published root"
+      },
+      {
+        "id": "presence",
+        "status": "info",
+        "message": "present=False (key is provably absent from the complete register)"
+      },
+      {
+        "id": "receipt-genuine",
+        "status": "pass",
+        "message": "genuine receipt for this applicant from station-am-2026"
+      },
+      {
+        "id": "sound-decision",
+        "status": "info",
+        "message": "auditor computes sound decision = omission-supplement"
+      },
+      {
+        "id": "disposition-unsound",
+        "status": "fail",
+        "message": "cabinet issued 'not-recorded' but the only sound disposition is 'omission-supplement'",
+        "artifact_id": "disposition"
+      },
+      {
+        "id": "supplement-queue-missing",
+        "status": "fail",
+        "message": "omission-supplement has no next-stage number"
+      }
+    ]
+  }
+}

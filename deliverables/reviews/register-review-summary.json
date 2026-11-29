@@ -1,0 +1,1122 @@
+{
+  "passed": 12,
+  "total": 12,
+  "results": [
+    {
+      "case": "reg-01-pending-incomplete",
+      "zip": "register-pending.zip",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "decision": "pending",
+      "expected_decision": "pending",
+      "failures": [],
+      "expectation_failures": [],
+      "passed": true,
+      "summary": "SOUND: register evidence verifies and the sound disposition is 'pending'.",
+      "stderr": "",
+      "report": {
+        "ok": true,
+        "summary": "SOUND: register evidence verifies and the sound disposition is 'pending'.",
+        "bundle": "/tmp/reg-review-reg-01-pending-incomplete-7abo5uxd/register-pending",
+        "computed_decision": "pending",
+        "failure_count": 0,
+        "failures": [],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "loaded 3 signed objects and 3 artifacts"
+          },
+          {
+            "id": "anchor-fingerprint",
+            "status": "pass",
+            "message": "14 pinned keys match anchors.json"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "register-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+            "artifact_id": "intake-claim"
+          },
+          {
+            "id": "privacy-scope",
+            "status": "pass",
+            "message": "no contributor name/title/item-count fields appear in the bundle"
+          },
+          {
+            "id": "seal-root",
+            "status": "pass",
+            "message": "4 opaque keys hash to the published root"
+          },
+          {
+            "id": "presence",
+            "status": "info",
+            "message": "present=None (register is not completely sealed)"
+          },
+          {
+            "id": "sound-decision",
+            "status": "info",
+            "message": "auditor computes sound decision = pending"
+          },
+          {
+            "id": "decision",
+            "status": "pass",
+            "message": "classification-only bundle; sound decision 'pending'"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reg-02-not-recorded-deed",
+      "zip": "register-not-recorded.zip",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "decision": "not-recorded",
+      "expected_decision": "not-recorded",
+      "failures": [],
+      "expectation_failures": [],
+      "passed": true,
+      "summary": "SOUND: register evidence verifies and the sound disposition is 'not-recorded'.",
+      "stderr": "",
+      "report": {
+        "ok": true,
+        "summary": "SOUND: register evidence verifies and the sound disposition is 'not-recorded'.",
+        "bundle": "/tmp/reg-review-reg-02-not-recorded-deed-xk8g34_u/register-not-recorded",
+        "computed_decision": "not-recorded",
+        "failure_count": 0,
+        "failures": [],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "loaded 4 signed objects and 4 artifacts"
+          },
+          {
+            "id": "anchor-fingerprint",
+            "status": "pass",
+            "message": "14 pinned keys match anchors.json"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "register-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+            "artifact_id": "intake-claim"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "privacy-scope",
+            "status": "pass",
+            "message": "no contributor name/title/item-count fields appear in the bundle"
+          },
+          {
+            "id": "seal-root",
+            "status": "pass",
+            "message": "5 opaque keys hash to the published root"
+          },
+          {
+            "id": "presence",
+            "status": "info",
+            "message": "present=False (key is provably absent from the complete register)"
+          },
+          {
+            "id": "sound-decision",
+            "status": "info",
+            "message": "auditor computes sound decision = not-recorded"
+          },
+          {
+            "id": "disposition-sound",
+            "status": "pass",
+            "message": "cabinet disposition 'not-recorded' matches the sound decision"
+          },
+          {
+            "id": "deed-absence",
+            "status": "pass",
+            "message": "non-inclusion deed proven valid: provably absent"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reg-03-omission-supplement",
+      "zip": "register-omission-supplement.zip",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "decision": "omission-supplement",
+      "expected_decision": "omission-supplement",
+      "failures": [],
+      "expectation_failures": [],
+      "passed": true,
+      "summary": "SOUND: register evidence verifies and the sound disposition is 'omission-supplement'.",
+      "stderr": "",
+      "report": {
+        "ok": true,
+        "summary": "SOUND: register evidence verifies and the sound disposition is 'omission-supplement'.",
+        "bundle": "/tmp/reg-review-reg-03-omission-supplement-hxeyr68k/register-omission-supplement",
+        "computed_decision": "omission-supplement",
+        "failure_count": 0,
+        "failures": [],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "loaded 4 signed objects and 5 artifacts"
+          },
+          {
+            "id": "anchor-fingerprint",
+            "status": "pass",
+            "message": "14 pinned keys match anchors.json"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "register-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+            "artifact_id": "intake-claim"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "receipt-signature",
+            "status": "pass",
+            "message": "receipt: genuine receipt by station-am-2026"
+          },
+          {
+            "id": "privacy-scope",
+            "status": "pass",
+            "message": "no contributor name/title/item-count fields appear in the bundle"
+          },
+          {
+            "id": "seal-root",
+            "status": "pass",
+            "message": "4 opaque keys hash to the published root"
+          },
+          {
+            "id": "presence",
+            "status": "info",
+            "message": "present=False (key is provably absent from the complete register)"
+          },
+          {
+            "id": "receipt-genuine",
+            "status": "pass",
+            "message": "genuine receipt for this applicant from station-am-2026"
+          },
+          {
+            "id": "sound-decision",
+            "status": "info",
+            "message": "auditor computes sound decision = omission-supplement"
+          },
+          {
+            "id": "disposition-sound",
+            "status": "pass",
+            "message": "cabinet disposition 'omission-supplement' matches the sound decision"
+          },
+          {
+            "id": "supplement-queue",
+            "status": "pass",
+            "message": "supplement routed with next-stage number SUP-20261114-0007"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reg-04-recorded-commitment",
+      "zip": "register-recorded-commitment.zip",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "decision": "recorded",
+      "expected_decision": "recorded",
+      "failures": [],
+      "expectation_failures": [],
+      "passed": true,
+      "summary": "SOUND: register evidence verifies and the sound disposition is 'recorded'.",
+      "stderr": "",
+      "report": {
+        "ok": true,
+        "summary": "SOUND: register evidence verifies and the sound disposition is 'recorded'.",
+        "bundle": "/tmp/reg-review-reg-04-recorded-commitment-4lrtxyzr/register-recorded-commitment",
+        "computed_decision": "recorded",
+        "failure_count": 0,
+        "failures": [],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "loaded 4 signed objects and 5 artifacts"
+          },
+          {
+            "id": "anchor-fingerprint",
+            "status": "pass",
+            "message": "14 pinned keys match anchors.json"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "register-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+            "artifact_id": "intake-claim"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "receipt-signature",
+            "status": "pass",
+            "message": "receipt: genuine receipt by station-pm-2026"
+          },
+          {
+            "id": "privacy-scope",
+            "status": "pass",
+            "message": "no contributor name/title/item-count fields appear in the bundle"
+          },
+          {
+            "id": "seal-root",
+            "status": "pass",
+            "message": "5 opaque keys hash to the published root"
+          },
+          {
+            "id": "presence",
+            "status": "info",
+            "message": "present=True (key is a committed leaf)"
+          },
+          {
+            "id": "receipt-genuine",
+            "status": "pass",
+            "message": "genuine receipt for this applicant from station-pm-2026"
+          },
+          {
+            "id": "sound-decision",
+            "status": "info",
+            "message": "auditor computes sound decision = recorded"
+          },
+          {
+            "id": "disposition-sound",
+            "status": "pass",
+            "message": "cabinet disposition 'recorded' matches the sound decision"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reg-05-omission-shard-route",
+      "zip": "register-omission-shard-route.zip",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "decision": "omission-supplement",
+      "expected_decision": "omission-supplement",
+      "failures": [],
+      "expectation_failures": [],
+      "passed": true,
+      "summary": "SOUND: register evidence verifies and the sound disposition is 'omission-supplement'.",
+      "stderr": "",
+      "report": {
+        "ok": true,
+        "summary": "SOUND: register evidence verifies and the sound disposition is 'omission-supplement'.",
+        "bundle": "/tmp/reg-review-reg-05-omission-shard-route-cgzbd1q6/register-omission-shard-route",
+        "computed_decision": "omission-supplement",
+        "failure_count": 0,
+        "failures": [],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "loaded 5 signed objects and 6 artifacts"
+          },
+          {
+            "id": "anchor-fingerprint",
+            "status": "pass",
+            "message": "14 pinned keys match anchors.json"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "register-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "scoped-evidence: valid Ed25519 signature by trusted-seat-2026",
+            "artifact_id": "scoped-evidence"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+            "artifact_id": "intake-claim"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "receipt-signature",
+            "status": "pass",
+            "message": "receipt: genuine receipt by station-am-2026"
+          },
+          {
+            "id": "privacy-scope",
+            "status": "pass",
+            "message": "no contributor name/title/item-count fields appear in the bundle"
+          },
+          {
+            "id": "seal-root",
+            "status": "pass",
+            "message": "2 station subtree roots hash to the published global root"
+          },
+          {
+            "id": "presence",
+            "status": "info",
+            "message": "present=False (key is provably absent from every station subtree)"
+          },
+          {
+            "id": "receipt-genuine",
+            "status": "pass",
+            "message": "genuine receipt for this applicant from station-am-2026"
+          },
+          {
+            "id": "sound-decision",
+            "status": "info",
+            "message": "auditor computes sound decision = omission-supplement"
+          },
+          {
+            "id": "disposition-sound",
+            "status": "pass",
+            "message": "cabinet disposition 'omission-supplement' matches the sound decision"
+          },
+          {
+            "id": "supplement-queue",
+            "status": "pass",
+            "message": "supplement routed with next-stage number SUP-20261114-0007"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reg-05b-recorded-shard-route",
+      "zip": "register-recorded-shard-route.zip",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "decision": "recorded",
+      "expected_decision": "recorded",
+      "failures": [],
+      "expectation_failures": [],
+      "passed": true,
+      "summary": "SOUND: register evidence verifies and the sound disposition is 'recorded'.",
+      "stderr": "",
+      "report": {
+        "ok": true,
+        "summary": "SOUND: register evidence verifies and the sound disposition is 'recorded'.",
+        "bundle": "/tmp/reg-review-reg-05b-recorded-shard-route-ohq4r0fb/register-recorded-shard-route",
+        "computed_decision": "recorded",
+        "failure_count": 0,
+        "failures": [],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "loaded 5 signed objects and 6 artifacts"
+          },
+          {
+            "id": "anchor-fingerprint",
+            "status": "pass",
+            "message": "14 pinned keys match anchors.json"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "register-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "scoped-evidence: valid Ed25519 signature by trusted-seat-2026",
+            "artifact_id": "scoped-evidence"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+            "artifact_id": "intake-claim"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "receipt-signature",
+            "status": "pass",
+            "message": "receipt: genuine receipt by station-pm-2026"
+          },
+          {
+            "id": "privacy-scope",
+            "status": "pass",
+            "message": "no contributor name/title/item-count fields appear in the bundle"
+          },
+          {
+            "id": "seal-root",
+            "status": "pass",
+            "message": "2 station subtree roots hash to the published global root"
+          },
+          {
+            "id": "presence",
+            "status": "info",
+            "message": "present=True (inclusion verified and all other stations exclude the key)"
+          },
+          {
+            "id": "receipt-genuine",
+            "status": "pass",
+            "message": "genuine receipt for this applicant from station-pm-2026"
+          },
+          {
+            "id": "sound-decision",
+            "status": "info",
+            "message": "auditor computes sound decision = recorded"
+          },
+          {
+            "id": "disposition-sound",
+            "status": "pass",
+            "message": "cabinet disposition 'recorded' matches the sound decision"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reg-06-tamper-case-swap",
+      "zip": "register-tamper-case-swap.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "decision": "omission-supplement",
+      "expected_decision": null,
+      "failures": [
+        "disposition-case-binding"
+      ],
+      "expectation_failures": [],
+      "passed": true,
+      "summary": "UNSOUND: omission-supplement — refusing the requested deed/supplement.",
+      "stderr": "",
+      "report": {
+        "ok": false,
+        "summary": "UNSOUND: omission-supplement — refusing the requested deed/supplement.",
+        "bundle": "/tmp/reg-review-reg-06-tamper-case-swap-1o2njlvi/register-tamper-case-swap",
+        "computed_decision": "omission-supplement",
+        "failure_count": 1,
+        "failures": [
+          {
+            "id": "disposition-case-binding",
+            "status": "fail",
+            "message": "disposition case_no 'CASE-F-2026-0006' does not match the applicant's on-site case 'CASE-F-2026-0005'"
+          }
+        ],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "loaded 4 signed objects and 5 artifacts"
+          },
+          {
+            "id": "anchor-fingerprint",
+            "status": "pass",
+            "message": "14 pinned keys match anchors.json"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "register-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+            "artifact_id": "intake-claim"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "receipt-signature",
+            "status": "pass",
+            "message": "receipt: genuine receipt by station-am-2026"
+          },
+          {
+            "id": "privacy-scope",
+            "status": "pass",
+            "message": "no contributor name/title/item-count fields appear in the bundle"
+          },
+          {
+            "id": "seal-root",
+            "status": "pass",
+            "message": "4 opaque keys hash to the published root"
+          },
+          {
+            "id": "presence",
+            "status": "info",
+            "message": "present=False (key is provably absent from the complete register)"
+          },
+          {
+            "id": "receipt-genuine",
+            "status": "pass",
+            "message": "genuine receipt for this applicant from station-am-2026"
+          },
+          {
+            "id": "sound-decision",
+            "status": "info",
+            "message": "auditor computes sound decision = omission-supplement"
+          },
+          {
+            "id": "disposition-sound",
+            "status": "pass",
+            "message": "cabinet disposition 'omission-supplement' matches the sound decision"
+          },
+          {
+            "id": "disposition-case-binding",
+            "status": "fail",
+            "message": "disposition case_no 'CASE-F-2026-0006' does not match the applicant's on-site case 'CASE-F-2026-0005'"
+          },
+          {
+            "id": "supplement-queue",
+            "status": "pass",
+            "message": "supplement routed with next-stage number SUP-20261114-0007"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reg-07-tamper-deed-over-receipt",
+      "zip": "register-tamper-deed-over-receipt.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "decision": "omission-supplement",
+      "expected_decision": null,
+      "failures": [
+        "disposition-unsound",
+        "supplement-queue-missing"
+      ],
+      "expectation_failures": [],
+      "passed": true,
+      "summary": "UNSOUND: omission-supplement — refusing the requested deed/supplement.",
+      "stderr": "",
+      "report": {
+        "ok": false,
+        "summary": "UNSOUND: omission-supplement — refusing the requested deed/supplement.",
+        "bundle": "/tmp/reg-review-reg-07-tamper-deed-over-receipt-6nzz35aj/register-tamper-deed-over-receipt",
+        "computed_decision": "omission-supplement",
+        "failure_count": 2,
+        "failures": [
+          {
+            "id": "disposition-unsound",
+            "status": "fail",
+            "message": "cabinet issued 'not-recorded' but the only sound disposition is 'omission-supplement'",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "supplement-queue-missing",
+            "status": "fail",
+            "message": "omission-supplement has no next-stage number"
+          }
+        ],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "loaded 4 signed objects and 5 artifacts"
+          },
+          {
+            "id": "anchor-fingerprint",
+            "status": "pass",
+            "message": "14 pinned keys match anchors.json"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "register-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+            "artifact_id": "intake-claim"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "receipt-signature",
+            "status": "pass",
+            "message": "receipt: genuine receipt by station-am-2026"
+          },
+          {
+            "id": "privacy-scope",
+            "status": "pass",
+            "message": "no contributor name/title/item-count fields appear in the bundle"
+          },
+          {
+            "id": "seal-root",
+            "status": "pass",
+            "message": "4 opaque keys hash to the published root"
+          },
+          {
+            "id": "presence",
+            "status": "info",
+            "message": "present=False (key is provably absent from the complete register)"
+          },
+          {
+            "id": "receipt-genuine",
+            "status": "pass",
+            "message": "genuine receipt for this applicant from station-am-2026"
+          },
+          {
+            "id": "sound-decision",
+            "status": "info",
+            "message": "auditor computes sound decision = omission-supplement"
+          },
+          {
+            "id": "disposition-unsound",
+            "status": "fail",
+            "message": "cabinet issued 'not-recorded' but the only sound disposition is 'omission-supplement'",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "supplement-queue-missing",
+            "status": "fail",
+            "message": "omission-supplement has no next-stage number"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reg-08-tamper-late-recheck",
+      "zip": "register-tamper-late-recheck.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "decision": "pending",
+      "expected_decision": null,
+      "failures": [
+        "disposition-unsound",
+        "late-note-cannot-attest"
+      ],
+      "expectation_failures": [],
+      "passed": true,
+      "summary": "UNSOUND: pending — refusing the requested deed/supplement.",
+      "stderr": "",
+      "report": {
+        "ok": false,
+        "summary": "UNSOUND: pending — refusing the requested deed/supplement.",
+        "bundle": "/tmp/reg-review-reg-08-tamper-late-recheck-nboave1g/register-tamper-late-recheck",
+        "computed_decision": "pending",
+        "failure_count": 2,
+        "failures": [
+          {
+            "id": "disposition-unsound",
+            "status": "fail",
+            "message": "cabinet issued 'not-recorded' but the only sound disposition is 'pending'",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "late-note-cannot-attest",
+            "status": "fail",
+            "message": "a post-hoc recheck note cannot stand in for the sealed intake range while the register is incomplete"
+          }
+        ],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "loaded 5 signed objects and 5 artifacts"
+          },
+          {
+            "id": "anchor-fingerprint",
+            "status": "pass",
+            "message": "14 pinned keys match anchors.json"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "register-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+            "artifact_id": "intake-claim"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "late-recheck-note: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "late-recheck-note"
+          },
+          {
+            "id": "privacy-scope",
+            "status": "pass",
+            "message": "no contributor name/title/item-count fields appear in the bundle"
+          },
+          {
+            "id": "seal-root",
+            "status": "pass",
+            "message": "4 opaque keys hash to the published root"
+          },
+          {
+            "id": "presence",
+            "status": "info",
+            "message": "present=None (register is not completely sealed)"
+          },
+          {
+            "id": "sound-decision",
+            "status": "info",
+            "message": "auditor computes sound decision = pending"
+          },
+          {
+            "id": "disposition-unsound",
+            "status": "fail",
+            "message": "cabinet issued 'not-recorded' but the only sound disposition is 'pending'",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "late-note-cannot-attest",
+            "status": "fail",
+            "message": "a post-hoc recheck note cannot stand in for the sealed intake range while the register is incomplete"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reg-09-tamper-flipped-seal",
+      "zip": "register-tamper-flipped-seal.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "decision": null,
+      "expected_decision": null,
+      "failures": [
+        "signature-invalid"
+      ],
+      "expectation_failures": [],
+      "passed": true,
+      "summary": "UNSOUND: evidence — refusing the requested deed/supplement.",
+      "stderr": "",
+      "report": {
+        "ok": false,
+        "summary": "UNSOUND: evidence — refusing the requested deed/supplement.",
+        "bundle": "/tmp/reg-review-reg-09-tamper-flipped-seal-rqgzzwz7/register-tamper-flipped-seal",
+        "computed_decision": null,
+        "failure_count": 1,
+        "failures": [
+          {
+            "id": "signature-invalid",
+            "status": "fail",
+            "message": "register-seal: Signature Verification Failure",
+            "artifact_id": "register-seal"
+          }
+        ],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "loaded 4 signed objects and 4 artifacts"
+          },
+          {
+            "id": "anchor-fingerprint",
+            "status": "pass",
+            "message": "14 pinned keys match anchors.json"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-invalid",
+            "status": "fail",
+            "message": "register-seal: Signature Verification Failure",
+            "artifact_id": "register-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+            "artifact_id": "intake-claim"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+            "artifact_id": "disposition"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reg-10-tamper-dropped-entry",
+      "zip": "register-tamper-dropped-entry.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "decision": null,
+      "expected_decision": null,
+      "failures": [
+        "supersession-drops-entry"
+      ],
+      "expectation_failures": [],
+      "passed": true,
+      "summary": "UNSOUND: evidence — refusing the requested deed/supplement.",
+      "stderr": "",
+      "report": {
+        "ok": false,
+        "summary": "UNSOUND: evidence — refusing the requested deed/supplement.",
+        "bundle": "/tmp/reg-review-reg-10-tamper-dropped-entry-4jsb_rle/register-tamper-dropped-entry",
+        "computed_decision": null,
+        "failure_count": 1,
+        "failures": [
+          {
+            "id": "supersession-drops-entry",
+            "status": "fail",
+            "message": "revision 3 silently drops 1 committed entr(ies) from revision 2"
+          }
+        ],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "loaded 5 signed objects and 5 artifacts"
+          },
+          {
+            "id": "anchor-fingerprint",
+            "status": "pass",
+            "message": "14 pinned keys match anchors.json"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "prior-seal: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "prior-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "register-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+            "artifact_id": "intake-claim"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "privacy-scope",
+            "status": "pass",
+            "message": "no contributor name/title/item-count fields appear in the bundle"
+          },
+          {
+            "id": "supersession-drops-entry",
+            "status": "fail",
+            "message": "revision 3 silently drops 1 committed entr(ies) from revision 2"
+          },
+          {
+            "id": "seal-root",
+            "status": "pass",
+            "message": "4 opaque keys hash to the published root"
+          }
+        ]
+      }
+    },
+    {
+      "case": "reg-11-tamper-scoped-forge",
+      "zip": "register-tamper-scoped-forge.zip",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "decision": null,
+      "expected_decision": null,
+      "failures": [
+        "scoped-proof-invalid"
+      ],
+      "expectation_failures": [],
+      "passed": true,
+      "summary": "UNSOUND: evidence — refusing the requested deed/supplement.",
+      "stderr": "",
+      "report": {
+        "ok": false,
+        "summary": "UNSOUND: evidence — refusing the requested deed/supplement.",
+        "bundle": "/tmp/reg-review-reg-11-tamper-scoped-forge-o5jdow27/register-tamper-scoped-forge",
+        "computed_decision": null,
+        "failure_count": 1,
+        "failures": [
+          {
+            "id": "scoped-proof-invalid",
+            "status": "fail",
+            "message": "scoped evidence is unsound: inclusion proof does not reach the station root"
+          }
+        ],
+        "checks": [
+          {
+            "id": "bundle-shape",
+            "status": "pass",
+            "message": "loaded 5 signed objects and 6 artifacts"
+          },
+          {
+            "id": "anchor-fingerprint",
+            "status": "pass",
+            "message": "14 pinned keys match anchors.json"
+          },
+          {
+            "id": "policy-signature",
+            "status": "pass",
+            "message": "policy signed by coop-governance-2026"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+            "artifact_id": "register-seal"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "scoped-evidence: valid Ed25519 signature by trusted-seat-2026",
+            "artifact_id": "scoped-evidence"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+            "artifact_id": "intake-claim"
+          },
+          {
+            "id": "signature-valid",
+            "status": "pass",
+            "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+            "artifact_id": "disposition"
+          },
+          {
+            "id": "receipt-signature",
+            "status": "pass",
+            "message": "receipt: genuine receipt by station-am-2026"
+          },
+          {
+            "id": "privacy-scope",
+            "status": "pass",
+            "message": "no contributor name/title/item-count fields appear in the bundle"
+          },
+          {
+            "id": "seal-root",
+            "status": "pass",
+            "message": "2 station subtree roots hash to the published global root"
+          },
+          {
+            "id": "scoped-proof-invalid",
+            "status": "fail",
+            "message": "scoped evidence is unsound: inclusion proof does not reach the station root"
+          }
+        ]
+      }
+    }
+  ]
+}

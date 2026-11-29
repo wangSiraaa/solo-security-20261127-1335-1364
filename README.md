@@ -83,3 +83,22 @@ scripts/online_flow.py   启动 HTTP 见证进程并办理在线正常稿
 - 登记处闭馆后，完整历史签名包仍可离线验证，但报告在线核对不可用。
 
 具体交割选择和谁持有材料见 [`deliverables/DECISION.md`](deliverables/DECISION.md)；陌生读者操作说明见 [`deliverables/README.md`](deliverables/README.md)。
+
+## 收件册封册与复核（add-on）
+
+除上述长期保存证明外，本仓库另有一组**口述稿收件册**的封册复核交付物，回答：
+
+> 封册当天没见到一张回条，能否据此驳回档主的补录申请？——不能。
+
+对每位来人的单独范围，证据唯一决定四种处置：`recorded`（已收录）、`pending`（册未封全，待查）、`omission-supplement`（完整册缺席但持有真实回条，进补录并留编号）、`not-recorded`（完整册确凿缺席且无回条，出未收录证明）。
+
+要点：真实回条不得被“册中未见”推翻；册未完整封存时不出未收录证明；撤完整标记须固定已提交条目；后册不得丢弃前册已提交条目；回执绑定本人案号；公开件只含不透明键与计数。同一读者/封册/补录可由 `commitment-reuse` 与 `secret-shard-seat` 两条路线办理，登记位退任时以辖段秘存托管给继任席，已签复核安排继续兑现。
+
+```bash
+./coop build                       # 生成封册证据、回条、正反两面样本与私有 roster/辖段
+python3 scripts/register_review.py # 跨进程复核十种封册情形
+python3 scripts/weekly_recheck.py  # 每周单独复核（两路 + 隐私范围 + 退任）
+python3 verify_register.py deliverables/bundles/register-omission-supplement.zip
+```
+
+详细说明见 [`deliverables/README.md`](deliverables/README.md) 的“收件册封册与复核”一节，结论见 [`deliverables/DECISION.md`](deliverables/DECISION.md)，机器结果见 [`deliverables/reviews/REGISTER_REVIEW.md`](deliverables/reviews/REGISTER_REVIEW.md) 与 [`deliverables/reviews/WEEKLY_RECHECK.md`](deliverables/reviews/WEEKLY_RECHECK.md)。

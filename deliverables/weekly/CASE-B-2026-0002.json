@@ -1,0 +1,18 @@
+{
+  "case_no": "CASE-B-2026-0002",
+  "claim_key": "8695a61d9ceaf0c64d436dfa0fb3e681",
+  "period_label": "2026-11-14",
+  "register_id": "REG-AC-2026-1114",
+  "routes": {
+    "commitment-reuse": {
+      "present": true,
+      "decision": "recorded"
+    },
+    "secret-shard-seat": {
+      "present": true,
+      "decision": "recorded"
+    }
+  },
+  "decision": "recorded",
+  "agree": true
+}

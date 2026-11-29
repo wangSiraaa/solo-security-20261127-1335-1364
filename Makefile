@@ -1,4 +1,4 @@
-.PHONY: all demo build online review mutation verify clean
+.PHONY: all demo build online review register weekly mutation verify clean
 
 all: demo
 
@@ -14,6 +14,12 @@ online:
 review:
 	python3 scripts/external_review.py
 	python3 scripts/mutation_sequence.py
+
+register:
+	python3 scripts/register_review.py
+
+weekly:
+	python3 scripts/weekly_recheck.py
 
 mutation:
 	python3 scripts/mutation_sequence.py

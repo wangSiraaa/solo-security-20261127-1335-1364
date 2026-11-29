@@ -1,0 +1,63 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "review-cabinet-2026",
+  "data": {
+    "type": "review-disposition",
+    "disposition_id": "DISP-61b4627804aa",
+    "cabinet": "review-cabinet-2026",
+    "decision": "not-recorded",
+    "claim_key": "8695a61d9ceaf0c64d436dfa0fb3e681",
+    "case_no": "CASE-B-2026-0002",
+    "period_label": "2026-11-14",
+    "register_id": "REG-AC-2026-1114",
+    "register_root": "859a237285264cbc53b8279823c3465c0f41378aa460c13f44f75422674249c8",
+    "seal_revision": 3,
+    "seal_artifact": {
+      "artifact_id": "register-seal",
+      "sha256": "5fd10ea8136d661009cc21e7f352af0fdc8d391c5b6f16c4e0651b0eee7959cf"
+    },
+    "seal_period_date": "2026-11-14",
+    "seal_complete": true,
+    "issued_at": "2026-11-29T21:53:19Z",
+    "deed": {
+      "deed_id": "DEED-7d498a4b4436",
+      "statement": "Against the complete sealed register identified below, the applicant's opaque key is provably absent. This deed records only that this register does not contain the application; it does not assert that no other register does.",
+      "claim_key": "8695a61d9ceaf0c64d436dfa0fb3e681",
+      "case_no": "CASE-B-2026-0002",
+      "period_label": "2026-11-14",
+      "register_id": "REG-AC-2026-1114",
+      "register_root": "859a237285264cbc53b8279823c3465c0f41378aa460c13f44f75422674249c8",
+      "seal_revision": 3,
+      "seal_artifact": {
+        "artifact_id": "register-seal",
+        "sha256": "5fd10ea8136d661009cc21e7f352af0fdc8d391c5b6f16c4e0651b0eee7959cf"
+      },
+      "absence_proof": {
+        "target_key": "8695a61d9ceaf0c64d436dfa0fb3e681",
+        "root": "859a237285264cbc53b8279823c3465c0f41378aa460c13f44f75422674249c8",
+        "leaf_count": 4,
+        "padded_size": 4,
+        "predecessor": {
+          "index": 1,
+          "key": "797a6b57c397cb0a0209c9074059a541",
+          "path": [
+            "7a98e917cf36f2bc6ebc0564d77ad35691444e58d14c834111369a66eceed69a",
+            "3c7bd4aaeca7f0d7bdcc75ea2189863441bdf24b161705abfbb02d545a5f86ea"
+          ]
+        },
+        "successor": {
+          "index": 2,
+          "key": "a6ad0c963bebff36f5e0df9d61f31f8d",
+          "path": [
+            "33c266776c1fe76f2da58d58e7fb8499f5b972718549aa021036af41a423551b",
+            "7952710f071f24cab33bc4fb3913831a56662b531118382f9cc563541c0f7b28"
+          ]
+        },
+        "boundary": "between"
+      },
+      "issued_at": "2026-11-29T21:53:19Z"
+    }
+  },
+  "signature_b64": "6/V+4qmSX82FQGFDr2Urii5pk66LaH102+sPACXvup09w7NHXD4WGPn1rJGhAEKC0GqtGs4B0XMhWEmVRnRcDw=="
+}

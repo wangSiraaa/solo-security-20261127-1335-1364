@@ -1,0 +1,15 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "seal-post-2026",
+  "data": {
+    "type": "post-hoc-recheck-note",
+    "note_id": "NOTE-2026-11-15-01",
+    "clerk": "seal-post-2026",
+    "as_of": "2026-11-20T10:00:00Z",
+    "claim_key": "3da1b9c9797f90b8b09c009a5cb02276",
+    "statement": "Rechecked later: no matching item found.",
+    "cannot_substitute_for_sealed_intake_range": true
+  },
+  "signature_b64": "bzbED//1p74UV4QhNQbFrBBkys9hZvaHq/LqjNQHeEEBTSmawGg1zek1hy6GNTmFLUcuAOrgUoXHG4LbCdVyAg=="
+}

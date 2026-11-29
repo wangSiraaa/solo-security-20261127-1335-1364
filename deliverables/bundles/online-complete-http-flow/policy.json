@@ -41,14 +41,59 @@
         "role": "manuscript-owner-custody-key",
         "valid_from": "2025-01-01T00:00:00Z",
         "trust_not_after": null
+      },
+      "station-am-2026": {
+        "role": "receiving-station",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "station-pm-2026": {
+        "role": "receiving-station",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "intake-service-2026": {
+        "role": "intake-record-service",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "seal-post-2026": {
+        "role": "register-sealing-post",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "review-cabinet-2026": {
+        "role": "independent-review-cabinet",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "trusted-seat-2026": {
+        "role": "trusted-recheck-seat",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "supplement-desk-2026": {
+        "role": "supplement-intake-desk",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "referral-desk-2026": {
+        "role": "cross-library-referral-desk",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
       }
     },
     "rules": {
       "post_trust_stamp_cannot_backdate": true,
       "cross_library_requires_original_time_credentials": true,
       "registry_current_statement_alone_is_insufficient": true,
-      "hash_algorithm": "sha-256"
+      "hash_algorithm": "sha-256",
+      "register_absence_requires_complete_seal": true,
+      "genuine_receipt_not_overturned_by_absence": true,
+      "post_hoc_recheck_note_cannot_attest_range": true,
+      "withdrawal_keeps_committed_entries_fixed": true,
+      "per_visitor_scoping_required": true
     }
   },
-  "signature_b64": "PEmNEdevM94byIMfhkW6RmEUfnKTUWQDcL4ei3ClMVqSuX9y+3EJ26Xw+bFZNhV5nwQBsn5Z184RHcvFUcqMBQ=="
+  "signature_b64": "4xtrupV/As7TzOb6xOWqDxZqzS9lg2y/QKX/ClV3KJmFazd7uny+p78KHZs8CgK0ZSgadTWtiptmbXRIFU8+BQ=="
 }

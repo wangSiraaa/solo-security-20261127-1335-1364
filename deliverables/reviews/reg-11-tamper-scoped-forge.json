@@ -1,0 +1,90 @@
+{
+  "case": "reg-11-tamper-scoped-forge",
+  "zip": "register-tamper-scoped-forge.zip",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "decision": null,
+  "expected_decision": null,
+  "failures": [
+    "scoped-proof-invalid"
+  ],
+  "expectation_failures": [],
+  "passed": true,
+  "summary": "UNSOUND: evidence — refusing the requested deed/supplement.",
+  "stderr": "",
+  "report": {
+    "ok": false,
+    "summary": "UNSOUND: evidence — refusing the requested deed/supplement.",
+    "bundle": "/tmp/reg-review-reg-11-tamper-scoped-forge-o5jdow27/register-tamper-scoped-forge",
+    "computed_decision": null,
+    "failure_count": 1,
+    "failures": [
+      {
+        "id": "scoped-proof-invalid",
+        "status": "fail",
+        "message": "scoped evidence is unsound: inclusion proof does not reach the station root"
+      }
+    ],
+    "checks": [
+      {
+        "id": "bundle-shape",
+        "status": "pass",
+        "message": "loaded 5 signed objects and 6 artifacts"
+      },
+      {
+        "id": "anchor-fingerprint",
+        "status": "pass",
+        "message": "14 pinned keys match anchors.json"
+      },
+      {
+        "id": "policy-signature",
+        "status": "pass",
+        "message": "policy signed by coop-governance-2026"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+        "artifact_id": "register-seal"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "scoped-evidence: valid Ed25519 signature by trusted-seat-2026",
+        "artifact_id": "scoped-evidence"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+        "artifact_id": "intake-claim"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+        "artifact_id": "disposition"
+      },
+      {
+        "id": "receipt-signature",
+        "status": "pass",
+        "message": "receipt: genuine receipt by station-am-2026"
+      },
+      {
+        "id": "privacy-scope",
+        "status": "pass",
+        "message": "no contributor name/title/item-count fields appear in the bundle"
+      },
+      {
+        "id": "seal-root",
+        "status": "pass",
+        "message": "2 station subtree roots hash to the published global root"
+      },
+      {
+        "id": "scoped-proof-invalid",
+        "status": "fail",
+        "message": "scoped evidence is unsound: inclusion proof does not reach the station root"
+      }
+    ]
+  }
+}

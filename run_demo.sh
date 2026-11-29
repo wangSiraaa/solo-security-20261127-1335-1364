@@ -33,12 +33,18 @@ python3 scripts/external_review.py
 python3 scripts/mutation_sequence.py
 
 echo
+echo "[4b/5] Register-seal review: external process + weekly per-visitor rechecks..."
+python3 scripts/register_review.py
+python3 scripts/weekly_recheck.py
+
+echo
 echo "[5/5] Writing public SHA-256 manifest..."
 python3 - <<'PY'
 from pathlib import Path
 import hashlib
 root = Path.cwd() / 'deliverables'
-paths = [root / 'verify_independent.py', root / 'policy.json',
+paths = [root / 'verify_independent.py', root / 'verify_register.py',
+         root / 'policy.json',
          root / 'decision.json', root / 'DECISION.md', root / 'README.md']
 paths += sorted((root / 'trust').glob('*'))
 paths += sorted((root / 'bundles').glob('*.zip'))
@@ -52,8 +58,10 @@ for p in paths:
 print(root / 'SHA256SUMS')
 PY
 
-chmod -R a+rX deliverables
-chmod 755 deliverables/verify_independent.py
+# Some virtiofs/host mappings reject a redundant chmod on files we do not own;
+# permissions were already published by coop build, so tolerate those errors.
+chmod -R a+rX deliverables 2>/dev/null || true
+chmod 755 deliverables/verify_independent.py deliverables/verify_register.py 2>/dev/null || true
 
 echo
 echo "Done. Start with deliverables/README.md and deliverables/reviews/EXTERNAL_REVIEW.md"

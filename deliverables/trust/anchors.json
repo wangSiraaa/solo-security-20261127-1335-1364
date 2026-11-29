@@ -1,26 +1,58 @@
 {
   "coop-governance-2026": {
     "public_key": "coop-governance-2026.pub.pem",
-    "sha256": "6e0826edb2a494e9146bc2de7049d657e7d8205aa3de2206b33ee21cf130a012"
+    "sha256": "d8a5f88975549cfdd2111a873f90d4b6b6ccc2eddc91f0e3bca075a90381b6fe"
   },
   "old-witness-2023": {
     "public_key": "old-witness-2023.pub.pem",
-    "sha256": "58e69a7e495cd895703dde683224154c6c876646ff648297be1b474901f3862a"
+    "sha256": "aa2cf22e435e0622937fca367b6b52cbdbe5cb01bdac9a693aa11dc3c604080e"
   },
   "new-witness-2026": {
     "public_key": "new-witness-2026.pub.pem",
-    "sha256": "6c09c12b7020f49eadbf79a230b5a7e7e5d2ab1dac21666527442fca816e738f"
+    "sha256": "48701dfcb496129936d1fcce307803974fef6947e1d2e794c569abe91995e82a"
   },
   "registry-2026": {
     "public_key": "registry-2026.pub.pem",
-    "sha256": "be5612baf9bbb4fba8de25e13d1933d8e6b0da6b02f27a715be790c5b6d49e9c"
+    "sha256": "e2960ef9e398bde2df7840bce9b9a7d62d16f86aafbfffd9ef07cda52d43a86d"
   },
   "clerk-li-2025": {
     "public_key": "clerk-li-2025.pub.pem",
-    "sha256": "f7ce8480d568f0786ccd78f46d422d56ed0e53183d2455ce8c57e6a1255bc244"
+    "sha256": "0b0af84f703801fb218784d815b474128b77797d3d8398224016c16c5363d1f4"
   },
   "owner-qixia": {
     "public_key": "owner-qixia.pub.pem",
-    "sha256": "d1b0313e1f7b5a8e2b9227d7849cf99647df27d927ad6964c855fee16ee18552"
+    "sha256": "b8b67dd2af6c9e8d4c21f2c92ff49f68b5191244355dadb9ab395dab5f26f3c2"
+  },
+  "station-am-2026": {
+    "public_key": "station-am-2026.pub.pem",
+    "sha256": "cdf898987a7c80bd50f49f617abb9d5ebaf6595f10a236bb2d20992b607783d6"
+  },
+  "station-pm-2026": {
+    "public_key": "station-pm-2026.pub.pem",
+    "sha256": "e859e962729fffcfbdefda4f11038fe4df50fb9efd1fdb753760f71e3c60cc6a"
+  },
+  "intake-service-2026": {
+    "public_key": "intake-service-2026.pub.pem",
+    "sha256": "2b6558e679b696f4788a60fe3b015e8c2998ef552c24d20540b0b5b91e2772a7"
+  },
+  "seal-post-2026": {
+    "public_key": "seal-post-2026.pub.pem",
+    "sha256": "d6d8824368ecb7c8ee9c3e8c0e50002d6c89cae33a34d58a1b49212745017279"
+  },
+  "review-cabinet-2026": {
+    "public_key": "review-cabinet-2026.pub.pem",
+    "sha256": "ed1b1e10e92cfbaf609f0a01edc861e6aa4524d0f1262c006484689f7d1d0039"
+  },
+  "trusted-seat-2026": {
+    "public_key": "trusted-seat-2026.pub.pem",
+    "sha256": "0766a9eaa867c7e69df38939584b620384b8af95a75d7930a06187fe9b511bc8"
+  },
+  "supplement-desk-2026": {
+    "public_key": "supplement-desk-2026.pub.pem",
+    "sha256": "b07dfd404ac773f2c1c64320fa5d7c6763b22bbbfa5124f979de6eb54e48d1f7"
+  },
+  "referral-desk-2026": {
+    "public_key": "referral-desk-2026.pub.pem",
+    "sha256": "2f07800cf60f279116f00bcdff4117236a0fa989615f3dcef35ace170b924fee"
   }
 }

@@ -1,0 +1,21 @@
+{
+  "case_no": "CASE-F-2026-0005",
+  "claim_key": "3da1b9c9797f90b8b09c009a5cb02276",
+  "period_label": "2026-11-14",
+  "register_id": "REG-AC-2026-1114",
+  "routes": {
+    "commitment-reuse": {
+      "present": false,
+      "decision": "omission-supplement"
+    },
+    "secret-shard-seat": {
+      "present": false,
+      "decision": "omission-supplement"
+    }
+  },
+  "decision": "omission-supplement",
+  "agree": true,
+  "supplement": {
+    "queue_no": "SUP-20261114-0010"
+  }
+}

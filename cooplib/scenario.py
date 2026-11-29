@@ -73,6 +73,47 @@ AUTHORITIES: dict[str, dict[str, Any]] = {
         "valid_from": "2025-01-01T00:00:00Z",
         "trust_not_after": None,
     },
+    # --- register-sealing exercise -----------------------------------------
+    "station-am-2026": {
+        "role": "receiving-station",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "station-pm-2026": {
+        "role": "receiving-station",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "intake-service-2026": {
+        "role": "intake-record-service",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "seal-post-2026": {
+        "role": "register-sealing-post",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "review-cabinet-2026": {
+        "role": "independent-review-cabinet",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "trusted-seat-2026": {
+        "role": "trusted-recheck-seat",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "supplement-desk-2026": {
+        "role": "supplement-intake-desk",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "referral-desk-2026": {
+        "role": "cross-library-referral-desk",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
 }
 
 QIXIA_TEXT = """\
@@ -110,11 +151,18 @@ def clean_generated() -> None:
                     shutil.rmtree(child)
                 else:
                     child.unlink()
+    registers = DELIVERABLES / "registers"
+    if registers.exists():
+        for child in registers.iterdir():
+            if child.is_dir():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
     keys = PRIVATE / "keys"
     if keys.exists():
         shutil.rmtree(keys)
     keys.mkdir(parents=True, exist_ok=True)
-    for sub in ("witness-log", "registry"):
+    for sub in ("witness-log", "registry", "register-exercise"):
         d = PRIVATE / sub
         if d.exists():
             shutil.rmtree(d)
@@ -185,6 +233,11 @@ def build_policy() -> dict[str, Any]:
             "cross_library_requires_original_time_credentials": True,
             "registry_current_statement_alone_is_insufficient": True,
             "hash_algorithm": "sha-256",
+            "register_absence_requires_complete_seal": True,
+            "genuine_receipt_not_overturned_by_absence": True,
+            "post_hoc_recheck_note_cannot_attest_range": True,
+            "withdrawal_keeps_committed_entries_fixed": True,
+            "per_visitor_scoping_required": True,
         },
     }
     write_signed_json(DELIVERABLES / "policy.json", data,
@@ -201,6 +254,10 @@ def install_common_bundle_files(bundle: Path) -> None:
     verifier_src = DELIVERABLES / "verify_independent.py"
     shutil.copy2(verifier_src, bundle / "verify_independent.py")
     (bundle / "verify_independent.py").chmod(0o755)
+    reg_verifier = DELIVERABLES / "verify_register.py"
+    if reg_verifier.is_file():
+        shutil.copy2(reg_verifier, bundle / "verify_register.py")
+        (bundle / "verify_register.py").chmod(0o755)
 
 
 def put_artifact(bundle: Path, rel: str, data: dict[str, Any], key_id: str) -> tuple[Path, str]:
@@ -677,7 +734,17 @@ def build_all(clean: bool = True) -> dict[str, Any]:
     closed = build_registry_closed_variant()
     qixia_closed = build_qixia_registry_closed_variant()
     statement_only = build_registry_statement_only()
+    from .register import build_register_scenarios
+    register_bundles = build_register_scenarios()
     publish_permissions()
+    for bundle_dir in register_bundles.values():
+        for root, _dirs, files in os.walk(bundle_dir):
+            for name in files:
+                p = Path(root) / name
+                try:
+                    os.chmod(p, 0o755 if name.endswith(".py") else 0o644)
+                except PermissionError:
+                    pass
     return {
         "qixia_timely": qixia_ok,
         "qixia_late_delivery": qixia_late,
@@ -690,4 +757,5 @@ def build_all(clean: bool = True) -> dict[str, Any]:
         "registry_closed": closed,
         "qixia_registry_closed": qixia_closed,
         "statement_only": statement_only,
+        "register_bundles": register_bundles,
     }

@@ -1,0 +1,62 @@
+{
+  "ok": true,
+  "all_agree": true,
+  "all_sound": true,
+  "leaks": [],
+  "results": [
+    {
+      "case_no": "CASE-A-2026-0001",
+      "return_no": "R-0001",
+      "expected": "recorded",
+      "commitment": "recorded",
+      "shard": "recorded",
+      "agree": true,
+      "sound": true
+    },
+    {
+      "case_no": "CASE-B-2026-0002",
+      "return_no": "R-0002",
+      "expected": "recorded",
+      "commitment": "recorded",
+      "shard": "recorded",
+      "agree": true,
+      "sound": true
+    },
+    {
+      "case_no": "CASE-C-2026-0003",
+      "return_no": "R-0003",
+      "expected": "recorded",
+      "commitment": "recorded",
+      "shard": "recorded",
+      "agree": true,
+      "sound": true
+    },
+    {
+      "case_no": "CASE-F-2026-0005",
+      "return_no": "R-0005",
+      "expected": "omission-supplement",
+      "commitment": "omission-supplement",
+      "shard": "omission-supplement",
+      "agree": true,
+      "sound": true
+    },
+    {
+      "case_no": "CASE-D-2026-0042",
+      "return_no": "—",
+      "expected": "not-recorded",
+      "commitment": "not-recorded",
+      "shard": "not-recorded",
+      "agree": true,
+      "sound": true
+    }
+  ],
+  "retirement": {
+    "ok": true,
+    "retiring_station": "station-am-2026",
+    "successor_custodian": "trusted-seat-2026",
+    "escrowed_key_count": 2,
+    "prior_arrangement_resolves": true,
+    "probe_return_no": "R-0001",
+    "detail": "Contributor R-0001's key (sealed at AM) remains reachable through the successor's escrowed shard after AM is retired."
+  }
+}

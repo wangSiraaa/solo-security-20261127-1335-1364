@@ -60,6 +60,36 @@
   "reviews": {
     "external": "reviews/EXTERNAL_REVIEW.md",
     "external_json": "reviews/external-review-summary.json",
-    "mutation_sequence": "reviews/MUTATION_SEQUENCE.md"
+    "mutation_sequence": "reviews/MUTATION_SEQUENCE.md",
+    "register_review": "reviews/REGISTER_REVIEW.md",
+    "register_review_json": "reviews/register-review-summary.json",
+    "weekly_recheck": "reviews/WEEKLY_RECHECK.md",
+    "weekly_recheck_json": "reviews/weekly-recheck-summary.json"
+  },
+  "register_sealing": {
+    "answer": "A genuine acceptance receipt that the sealer failed to seal can never be overturned by 'absent from the register'. The only sound outcomes are: recorded (key is a committed leaf), pending (register not completely sealed), omission-supplement (genuine receipt absent from a complete seal -> supplement review with a next-stage number), or not-recorded (provably absent from a complete seal with no genuine receipt -> non-inclusion deed).",
+    "register_id": "REG-AC-2026-1114",
+    "period": "2026-11-14",
+    "withdrawal_rule": "Withdrawing completeness keeps every committed entry fixed (same keys, same root); any later revision that DROPS a committed entry is rejected.",
+    "privacy_rule": "Public deeds/supplements carry only opaque 32-hex keys and counts; contributor name/title/item-count never leave the private cabinet.",
+    "two_routes": {
+      "commitment-reuse": "Cabinet holds the sealed opaque key set and derives inclusion/absence proofs against the immutable published root.",
+      "secret-shard-seat": "Each station keeps a secret shard of its span; a trusted seat rechecks only the one visitor's key and emits a scoped proof verified against published per-station subtree roots."
+    },
+    "retirement_rule": "A retired receiving station escrows its shard to a successor seat so already-signed recheck arrangements keep working.",
+    "expected": [
+      {"case": "register-pending", "decision": "pending"},
+      {"case": "register-not-recorded", "decision": "not-recorded"},
+      {"case": "register-omission-supplement", "decision": "omission-supplement"},
+      {"case": "register-recorded-commitment", "decision": "recorded"},
+      {"case": "register-omission-shard-route", "decision": "omission-supplement"},
+      {"case": "register-recorded-shard-route", "decision": "recorded"},
+      {"case": "register-tamper-case-swap", "decision": "omission-supplement", "refused": "disposition-case-binding"},
+      {"case": "register-tamper-deed-over-receipt", "decision": "omission-supplement", "refused": "disposition-unsound"},
+      {"case": "register-tamper-late-recheck", "decision": "pending", "refused": "disposition-unsound"},
+      {"case": "register-tamper-flipped-seal", "refused": "signature-invalid"},
+      {"case": "register-tamper-dropped-entry", "refused": "supersession-drops-entry"},
+      {"case": "register-tamper-scoped-forge", "refused": "scoped-proof-invalid"}
+    ]
   }
 }

@@ -1,0 +1,46 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "review-cabinet-2026",
+  "data": {
+    "type": "review-disposition",
+    "disposition_id": "DISP-cb37268f97a3",
+    "cabinet": "review-cabinet-2026",
+    "decision": "omission-supplement",
+    "claim_key": "3da1b9c9797f90b8b09c009a5cb02276",
+    "case_no": "CASE-F-2026-0005",
+    "period_label": "2026-11-14",
+    "register_id": "REG-AC-2026-1114",
+    "register_root": "764223e61848c420562d4d52a469e31c66c9d48ef1c7935c9eb8ef285325e74c",
+    "seal_revision": 0,
+    "seal_artifact": {
+      "artifact_id": "register-seal",
+      "sha256": "dd776e8c4fbe3417d0a45ff743445124882653e1c4611a84ad7d6303044835c7"
+    },
+    "seal_period_date": "2026-11-14",
+    "seal_complete": true,
+    "issued_at": "2026-11-29T21:53:18Z",
+    "scoped_artifact": {
+      "artifact_id": "scoped-evidence",
+      "sha256": "f94b2ff9c1f90cc93778e4f1547b7393f01a13fc229464b28ec1b616f757f435"
+    },
+    "supplement": {
+      "supplement_id": "SUP-20261114-0007",
+      "queue_no": "SUP-20261114-0007",
+      "statement": "A receipt genuinely signed by our station exists for this application, but its opaque key is absent from the sealed register. Absence from the register does not overturn the receipt; the application enters supplement review.",
+      "claim_key": "3da1b9c9797f90b8b09c009a5cb02276",
+      "case_no": "CASE-F-2026-0005",
+      "period_label": "2026-11-14",
+      "register_id": "REG-AC-2026-1114",
+      "register_root": "764223e61848c420562d4d52a469e31c66c9d48ef1c7935c9eb8ef285325e74c",
+      "seal_revision": 0,
+      "receipt_artifact": {
+        "artifact_id": "receipt",
+        "sha256": "ee2610836bf4c8c12accd1285f7c3e9246e7ea42c0cdac794ae316954ba928c5"
+      },
+      "next_stage": "supplement-desk-2026",
+      "issued_at": "2026-11-29T21:53:18Z"
+    }
+  },
+  "signature_b64": "exwLyXkB0CdBFasae1E2SDxSpsETFjPp9LRpIwiGcfm/YJNec2rCJeOR0E+xLaH6J3oDqLzLQMrO7jty+QcBAg=="
+}

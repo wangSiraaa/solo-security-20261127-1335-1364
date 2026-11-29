@@ -1,0 +1,4 @@
+archive-coop-receipt/1
+key_id: station-am-2026
+data: {"digest":"3abd24c14e3f1a469f488715ace2e16a75f7feb95b37beb800ae63d041fc482c","edition":"oral-1","hash_algorithm":"sha-256","issued_at":"2026-11-14T16:55:00Z","issuer":"station-am-2026","manuscript_id":"ORAL-HISTORY","period_label":"2026-11-14","receipt_key":"3da1b9c9797f90b8b09c009a5cb02276","return_no":"R-0005","type":"acceptance-receipt"}
+signature_b64: B3Z14Nfs5iy3eEcAglFVtVxJnI1Xn13i3RWmL57iilVOmbmSmyRBFIwoFdIEl9ql5v21DgF8iYzj4W+cqsqrBQ==

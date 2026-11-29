@@ -1,0 +1,65 @@
+{
+  "case": "reg-09-tamper-flipped-seal",
+  "zip": "register-tamper-flipped-seal.zip",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "decision": null,
+  "expected_decision": null,
+  "failures": [
+    "signature-invalid"
+  ],
+  "expectation_failures": [],
+  "passed": true,
+  "summary": "UNSOUND: evidence — refusing the requested deed/supplement.",
+  "stderr": "",
+  "report": {
+    "ok": false,
+    "summary": "UNSOUND: evidence — refusing the requested deed/supplement.",
+    "bundle": "/tmp/reg-review-reg-09-tamper-flipped-seal-rqgzzwz7/register-tamper-flipped-seal",
+    "computed_decision": null,
+    "failure_count": 1,
+    "failures": [
+      {
+        "id": "signature-invalid",
+        "status": "fail",
+        "message": "register-seal: Signature Verification Failure",
+        "artifact_id": "register-seal"
+      }
+    ],
+    "checks": [
+      {
+        "id": "bundle-shape",
+        "status": "pass",
+        "message": "loaded 4 signed objects and 4 artifacts"
+      },
+      {
+        "id": "anchor-fingerprint",
+        "status": "pass",
+        "message": "14 pinned keys match anchors.json"
+      },
+      {
+        "id": "policy-signature",
+        "status": "pass",
+        "message": "policy signed by coop-governance-2026"
+      },
+      {
+        "id": "signature-invalid",
+        "status": "fail",
+        "message": "register-seal: Signature Verification Failure",
+        "artifact_id": "register-seal"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+        "artifact_id": "intake-claim"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+        "artifact_id": "disposition"
+      }
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "trusted-seat-2026",
+  "data": {
+    "type": "scoped-recheck-evidence",
+    "register_id": "REG-AC-2026-1114",
+    "period_label": "2026-11-14",
+    "receipt_key": "797a6b57c397cb0a0209c9074059a541",
+    "result": "present",
+    "inclusion": {
+      "station": "station-pm-2026",
+      "station_root": "4216dbb55216d569cd8b7a3c165e73bf5510aaed4481caf5b9ee2ac8124a7b42",
+      "station_leaf_count": 2,
+      "station_padded_size": 2,
+      "index": 0,
+      "key": "797a6b57c397cb0a0209c9074059a541",
+      "path": [
+        "33c266776c1fe76f2da58d58e7fb8499f5b972718549aa021036af41a423551b"
+      ]
+    },
+    "absences": [
+      {
+        "station": "station-am-2026",
+        "station_root": "05476c135e54d5e4888979dcb7868dca5e3fb8d97b4669539714242cda10c855",
+        "proof": {
+          "target_key": "797a6b57c397cb0a0209c9074059a541",
+          "root": "05476c135e54d5e4888979dcb7868dca5e3fb8d97b4669539714242cda10c855",
+          "leaf_count": 2,
+          "padded_size": 2,
+          "predecessor": null,
+          "successor": {
+            "index": 0,
+            "key": "8695a61d9ceaf0c64d436dfa0fb3e681",
+            "path": [
+              "fa0b446aaca135c4070a3eb78dbb10d44d5a7e74854de06cd09bf2f6a22afe84"
+            ]
+          },
+          "boundary": "before-first"
+        }
+      }
+    ],
+    "global_root": "764223e61848c420562d4d52a469e31c66c9d48ef1c7935c9eb8ef285325e74c",
+    "checked_at": "2026-11-14T18:00:00Z"
+  },
+  "signature_b64": "O6NaWF/5CiXP4z+nJYMMss9rSz5jKpAZwLw13xXHiqkaU3Uf/c2ZX8ruM9eqUbPm41etdWW+eQ77W0GWnPimCg=="
+}

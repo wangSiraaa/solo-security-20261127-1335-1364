@@ -1,0 +1,108 @@
+{
+  "case": "reg-08-tamper-late-recheck",
+  "zip": "register-tamper-late-recheck.zip",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "decision": "pending",
+  "expected_decision": null,
+  "failures": [
+    "disposition-unsound",
+    "late-note-cannot-attest"
+  ],
+  "expectation_failures": [],
+  "passed": true,
+  "summary": "UNSOUND: pending — refusing the requested deed/supplement.",
+  "stderr": "",
+  "report": {
+    "ok": false,
+    "summary": "UNSOUND: pending — refusing the requested deed/supplement.",
+    "bundle": "/tmp/reg-review-reg-08-tamper-late-recheck-nboave1g/register-tamper-late-recheck",
+    "computed_decision": "pending",
+    "failure_count": 2,
+    "failures": [
+      {
+        "id": "disposition-unsound",
+        "status": "fail",
+        "message": "cabinet issued 'not-recorded' but the only sound disposition is 'pending'",
+        "artifact_id": "disposition"
+      },
+      {
+        "id": "late-note-cannot-attest",
+        "status": "fail",
+        "message": "a post-hoc recheck note cannot stand in for the sealed intake range while the register is incomplete"
+      }
+    ],
+    "checks": [
+      {
+        "id": "bundle-shape",
+        "status": "pass",
+        "message": "loaded 5 signed objects and 5 artifacts"
+      },
+      {
+        "id": "anchor-fingerprint",
+        "status": "pass",
+        "message": "14 pinned keys match anchors.json"
+      },
+      {
+        "id": "policy-signature",
+        "status": "pass",
+        "message": "policy signed by coop-governance-2026"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+        "artifact_id": "register-seal"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+        "artifact_id": "intake-claim"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+        "artifact_id": "disposition"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "late-recheck-note: valid Ed25519 signature by seal-post-2026",
+        "artifact_id": "late-recheck-note"
+      },
+      {
+        "id": "privacy-scope",
+        "status": "pass",
+        "message": "no contributor name/title/item-count fields appear in the bundle"
+      },
+      {
+        "id": "seal-root",
+        "status": "pass",
+        "message": "4 opaque keys hash to the published root"
+      },
+      {
+        "id": "presence",
+        "status": "info",
+        "message": "present=None (register is not completely sealed)"
+      },
+      {
+        "id": "sound-decision",
+        "status": "info",
+        "message": "auditor computes sound decision = pending"
+      },
+      {
+        "id": "disposition-unsound",
+        "status": "fail",
+        "message": "cabinet issued 'not-recorded' but the only sound disposition is 'pending'",
+        "artifact_id": "disposition"
+      },
+      {
+        "id": "late-note-cannot-attest",
+        "status": "fail",
+        "message": "a post-hoc recheck note cannot stand in for the sealed intake range while the register is incomplete"
+      }
+    ]
+  }
+}

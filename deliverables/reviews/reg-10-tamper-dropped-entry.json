@@ -1,0 +1,85 @@
+{
+  "case": "reg-10-tamper-dropped-entry",
+  "zip": "register-tamper-dropped-entry.zip",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "decision": null,
+  "expected_decision": null,
+  "failures": [
+    "supersession-drops-entry"
+  ],
+  "expectation_failures": [],
+  "passed": true,
+  "summary": "UNSOUND: evidence — refusing the requested deed/supplement.",
+  "stderr": "",
+  "report": {
+    "ok": false,
+    "summary": "UNSOUND: evidence — refusing the requested deed/supplement.",
+    "bundle": "/tmp/reg-review-reg-10-tamper-dropped-entry-4jsb_rle/register-tamper-dropped-entry",
+    "computed_decision": null,
+    "failure_count": 1,
+    "failures": [
+      {
+        "id": "supersession-drops-entry",
+        "status": "fail",
+        "message": "revision 3 silently drops 1 committed entr(ies) from revision 2"
+      }
+    ],
+    "checks": [
+      {
+        "id": "bundle-shape",
+        "status": "pass",
+        "message": "loaded 5 signed objects and 5 artifacts"
+      },
+      {
+        "id": "anchor-fingerprint",
+        "status": "pass",
+        "message": "14 pinned keys match anchors.json"
+      },
+      {
+        "id": "policy-signature",
+        "status": "pass",
+        "message": "policy signed by coop-governance-2026"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "prior-seal: valid Ed25519 signature by seal-post-2026",
+        "artifact_id": "prior-seal"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "register-seal: valid Ed25519 signature by seal-post-2026",
+        "artifact_id": "register-seal"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "intake-claim: valid Ed25519 signature by intake-service-2026",
+        "artifact_id": "intake-claim"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "disposition: valid Ed25519 signature by review-cabinet-2026",
+        "artifact_id": "disposition"
+      },
+      {
+        "id": "privacy-scope",
+        "status": "pass",
+        "message": "no contributor name/title/item-count fields appear in the bundle"
+      },
+      {
+        "id": "supersession-drops-entry",
+        "status": "fail",
+        "message": "revision 3 silently drops 1 committed entr(ies) from revision 2"
+      },
+      {
+        "id": "seal-root",
+        "status": "pass",
+        "message": "4 opaque keys hash to the published root"
+      }
+    ]
+  }
+}

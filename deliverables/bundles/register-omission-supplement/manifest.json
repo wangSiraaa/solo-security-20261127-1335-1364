@@ -1,0 +1,43 @@
+{
+  "schema": "archive-coop-manifest/1",
+  "case_id": "register-omission-supplement",
+  "title": "Register-seal review deed / supplement",
+  "claim": "register-supplement",
+  "cutoff": "2026-11-14T23:59:59Z",
+  "simulated": true,
+  "register": {
+    "register_id": "REG-AC-2026-1114",
+    "period_label": "2026-11-14",
+    "period_date": "2026-11-14"
+  },
+  "original": {
+    "path": null,
+    "required": false
+  },
+  "policy": "policy.json",
+  "trust_dir": "trust",
+  "artifacts": [
+    {
+      "id": "register-seal",
+      "path": "artifacts/01-register-seal.json",
+      "required": true
+    },
+    {
+      "id": "receipt",
+      "path": "artifacts/02-receipt.txt",
+      "required": true
+    },
+    {
+      "id": "intake-claim",
+      "path": "artifacts/03-intake-claim.json",
+      "required": true
+    },
+    {
+      "id": "disposition",
+      "path": "artifacts/04-disposition.json",
+      "required": true
+    }
+  ],
+  "expected_decision": "omission-supplement",
+  "route": "commitment-reuse"
+}
