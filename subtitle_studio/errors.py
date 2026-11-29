@@ -59,3 +59,11 @@ class CycleDetected(GlyphRenderError):
 
 class LayoutOverflow(StudioError):
     """The locked profile has no feasible canvas area for the text."""
+
+
+class CapabilityError(StudioError):
+    """A device write arrived without a live, matching capability."""
+
+
+class ContractError(StudioError):
+    """The active shift contract forbids the requested screen operation."""

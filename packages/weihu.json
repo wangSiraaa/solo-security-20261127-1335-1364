@@ -1,0 +1,56 @@
+{
+  "schema": "grid-font-pack/1",
+  "id": "weihu",
+  "name": "维护提醒格字模包",
+  "version": "1.0.0",
+  "fallback": "?",
+  "glyphs": {
+    "停": {
+      "primitive": "ting",
+      "advance": 4
+    },
+    "泵": {
+      "primitive": "beng",
+      "advance": 4
+    },
+    "?": {
+      "primitive": "askw",
+      "advance": 4
+    }
+  },
+  "primitives": {
+    "ting": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 2, "y": 0},
+      {"op": "square", "x": 0, "y": 1},
+      {"op": "square", "x": 1, "y": 1},
+      {"op": "square", "x": 2, "y": 1},
+      {"op": "square", "x": 0, "y": 2},
+      {"op": "square", "x": 2, "y": 2},
+      {"op": "square", "x": 0, "y": 3},
+      {"op": "square", "x": 1, "y": 3},
+      {"op": "square", "x": 2, "y": 3},
+      {"op": "square", "x": 2, "y": 4}
+    ],
+    "beng": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 1, "y": 0},
+      {"op": "square", "x": 2, "y": 0},
+      {"op": "square", "x": 1, "y": 1},
+      {"op": "square", "x": 0, "y": 2},
+      {"op": "square", "x": 1, "y": 2},
+      {"op": "square", "x": 2, "y": 2},
+      {"op": "square", "x": 1, "y": 3},
+      {"op": "square", "x": 0, "y": 4},
+      {"op": "square", "x": 2, "y": 4}
+    ],
+    "askw": [
+      {"op": "square", "x": 0, "y": 0},
+      {"op": "square", "x": 1, "y": 0},
+      {"op": "square", "x": 2, "y": 0},
+      {"op": "square", "x": 2, "y": 1},
+      {"op": "square", "x": 1, "y": 2},
+      {"op": "square", "x": 1, "y": 4}
+    ]
+  }
+}

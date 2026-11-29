@@ -422,3 +422,85 @@ class FontStudio:
 
     read_virtual_canvas = read_canvas
     read_back_canvas = read_canvas
+
+    # ---------- screen applications (real draw + persistent locks) ----------
+
+    def apply_for_screen(
+        self,
+        lock_id: str,
+        *,
+        applicant: str,
+        placement: tuple[int, int] | list[int],
+        update: str = "region",
+        region: list[int] | tuple[int, int, int, int] | None = None,
+        screen: tuple[int, int] | list[int] = (16, 6),
+        kind: str = "explanation",
+        declared_bbox: list[int] | None = None,
+        request_tag: str | None = None,
+        reminder_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Build a screen application with an accurate impact-range proof.
+
+        The proof is derived only from the sealed lock (the actual draw) and
+        the actual update behaviour; an applicant can attach a declared bbox,
+        but it is merely recorded and compared against the real ink.
+        """
+
+        from .impact import bbox_covers, build_impact
+
+        if kind not in {"explanation", "reminder"}:
+            raise ValueError("kind must be 'explanation' or 'reminder'")
+        lock = self.get_lock(lock_id)
+        impact = build_impact(lock, placement=placement, update=update, region=region, screen=screen)
+        app: dict[str, Any] = {
+            "application_id": "app_"
+            + canonical_hash(
+                {
+                    "applicant": applicant,
+                    "proof": impact["proof_hash"],
+                    "request_tag": request_tag,
+                }
+            )[:16],
+            "applicant": applicant,
+            "kind": kind,
+            "text": lock["profile"]["text"],
+            "package_id": lock["package_id"],
+            "admission_id": lock["admission_id"],
+            "impact": impact,
+            "proof_hash": impact["proof_hash"],
+        }
+        if request_tag is not None:
+            app["request_tag"] = request_tag
+        if reminder_id is not None:
+            app["reminder_id"] = reminder_id
+        if declared_bbox is not None:
+            app["declared_bbox"] = list(declared_bbox)
+            app["declared_covers_actual"] = bbox_covers(list(declared_bbox), impact["ink_bbox"])
+        return app
+
+    def verify_application(self, application: dict[str, Any]) -> dict[str, Any]:
+        """Recompute the impact proof from the persistent lock and compare."""
+
+        from .impact import build_impact
+
+        impact = application.get("impact") or {}
+        try:
+            lock = self.get_lock(impact.get("lock_id", ""))
+        except StudioError:
+            return {"valid": False, "reason": "unknown_lock"}
+        try:
+            rebuilt = build_impact(
+                lock,
+                placement=impact["placement"],
+                update=impact["update"],
+                region=impact.get("region"),
+                screen=impact["screen"],
+            )
+        except (KeyError, ValueError, TypeError) as exc:
+            return {"valid": False, "reason": f"malformed_impact: {exc}"}
+        valid = rebuilt == impact and rebuilt["proof_hash"] == application.get("proof_hash")
+        return {
+            "valid": valid,
+            "proof_hash": application.get("proof_hash"),
+            "recomputed_hash": rebuilt["proof_hash"],
+        }

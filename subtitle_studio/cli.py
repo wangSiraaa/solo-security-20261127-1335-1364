@@ -174,6 +174,15 @@ def cmd_selftest(args: argparse.Namespace) -> int:
     return 0 if result["ok"] else 1
 
 
+def cmd_screendemo(args: argparse.Namespace) -> int:
+    from .scenarios import run_screen_narrative
+
+    result = run_screen_narrative(verbose=not args.quiet)
+    if args.format == "json":
+        _print_json(result)
+    return 0 if result["ok"] else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m subtitle_studio",
@@ -250,6 +259,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_test.add_argument("--quiet", action="store_true")
     p_test.add_argument("--format", choices=["text", "json"], default="text")
     p_test.set_defaults(func=cmd_selftest)
+
+    p_screen = add_parser("screendemo", help="run the two-post shared-screen shift narrative")
+    p_screen.add_argument("--quiet", action="store_true")
+    p_screen.add_argument("--format", choices=["text", "json"], default="text")
+    p_screen.set_defaults(func=cmd_screendemo)
 
     return parser
 
