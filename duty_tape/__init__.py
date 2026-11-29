@@ -8,16 +8,23 @@ from .protocol import (
     write_tape,
 )
 from .query import QueryEndpoint
+from .reading_room import CaseDesk, ReadingRoom
 from .receiver import RecoveryTerminal
 from .sealer import TestSealer
+from .warrant import build_warrant, verify_warrant, write_warrant
 
 __all__ = [
+    "CaseDesk",
     "Dependency",
     "QueryEndpoint",
+    "ReadingRoom",
     "RecoveryTerminal",
     "TestSealer",
     "artifact_records",
     "build_artifact",
+    "build_warrant",
     "dependency_pin",
+    "verify_warrant",
     "write_tape",
+    "write_warrant",
 ]

@@ -129,3 +129,71 @@ OLD_DIGEST=$(./duty-tape --root /tmp/duty-old status |
 ```
 
 撤销令是后续效力控制和追加审计事件，不是历史橡皮擦：已复制到其他值班台的文件不会被本程序删除，`table_copied/external_copy_noticed` 事件也仍在哈希链账本中。
+
+## 代班阅卷（在已验签值班数据之上）
+
+`duty_tape.warrant` / `delegation` / `reading_room` / `service` 在原有值班磁带之上实现“临时代班人员开阅卷权”。它**复用同一套受托封条器**，但把“谁替谁、在哪个岗位、哪个班次、能办哪些事项、按哪一页版”封进一张可交给另一台机器的**代班凭单**（warrant）。
+
+### 凭单只从真值班事实签发
+
+发行席用 `delegation.verify_delegation_against_duty` 对**已验签的值班表**核对：原值班人是否真在该岗位该班次。核对以精确 `digest` 钉住那一卷（`shift_digest`），因此换卷后即使出现同名岗位，也仍指向原先那一卷。两行都写“夜班”也不算同一岗位——岗位按 `locker_id`（如甲库 `L1`）精确匹配。把发行源里的当班人改成陶，签发直接失败；已发凭单在阅卷入口复核时也会被拒。
+
+### 两种代办业务，服务选定“开放代办”
+
+| 模式 | 适用 | 能交付 | 不能交付 |
+|---|---|---|---|
+| `open` 开放代办 | 签发时还不知道案号，林到岗后再挑 | 刚登记的 C5 清点页；按事项类别 + “最多 1 件”封顶限制后来选择 | C9（逐案审批，开放凭单永远不够，只能登记待办） |
+| `case_specific` 逐案代办 | 主管事前把案号交给发行席 | 主管已填 C9 的案号并签字的那一案 | 未列入白名单的当天临时 C5（只登记待办） |
+
+`duty_tape/service.py` 把**开放代办**做成实际可运行的服务，受理这两笔单：有权案件交付，另一笔留下当事人可查回的欠件依据（`pending`）。
+
+### 阅卷室有自己的一套事实
+
+每间阅卷室拥有独立的案号、所属岗位、可查事项、本地入场记录（`rooms/<room_id>/cases.json` 与 `access.jsonl`）。`ReadingRoom.intake` 依次拒绝/挂起：
+
+- 未知案号、错误代班人、未入场（`pending: awaiting_entry`）；
+- 发行席无法确认原值班人（`rejected: duty_not_verified`）；
+- 岗位不符——同一房间把 C4 登记成另一岗位的清点页也要挡住（`post_mismatch/current_post_mismatch`）；
+- 事项类别越界——“能代办危品清点”不会变成“能读整套危品事故卷”；
+- C9 未逐案审批（`pending: needs_custodian_approval`）；
+- 超过“一案/一件”上限（`item_cap_reached`）。
+
+接受、拒绝、待补全部写入该室**独立哈希链账本**，机器重开后当事人与主管可按同一张凭单、同一案号、同一页版查回判断与欠件依据。
+
+### 明确页版与被改归的旧页
+
+凭单可钉住“一个明确页版”（`page_pins`，含 `case_id/version/digest`）。选择的设计是：**已经承诺的历史页仍可在其所在的外室兑现，后续内容不随之开放**。
+
+- 每页版本记录其生成时的岗位 `post_at_creation`；改归只移动案件的“当前岗位”，旧页字节原样留在外室。
+- 无先前授权时，只有“当前版本 + 当前岗位 + 凭单岗位”三者一致的页才可披露；仅凭案号、同名岗位或“发过”二字都取不到旧页。
+- 若该室此前**已实际授权**过该确切页版，则改归后仍可续取那一页（已承诺事实），但新岗位的 v2 等后续内容一律不再披露。
+- 入场回执迟到算 `pending`（可再来），最终未打开也只留下 `awaiting_entry` 的待办痕迹。
+- 撤销/失效时点由凭单 `valid_from/valid_until` 强制；账本事件是不可回滚的追加事实。
+
+### 运行
+
+```bash
+python3 delegation_demo.py            # 全流程叙事演示
+python3 -m unittest discover -s tests -v
+
+# 服务（开放代办），所有状态在磁盘：
+python3 -m duty_tape.service --root /tmp/del issue-batch \
+  --batch B-2026-11-29 \
+  --contacts examples/delegation/contacts.csv \
+  --lockers  examples/delegation/lockers.csv \
+  --duty     examples/delegation/duty.csv
+python3 -m duty_tape.service --root /tmp/del issue-warrant \
+  --duty-digest sha256:... --post L1 --shift night \
+  --original p-guan --delegate p-lin \
+  --item-class count_page --item-class approval_required \
+  --allow-custodian-approval --warrant-id W-1 \
+  --valid-from 2026-11-29T18:00:00+00:00 --valid-until 2026-11-30T06:00:00+00:00
+python3 -m duty_tape.service --root /tmp/del register-case \
+  --room L1 --case C5 --post L1 --item-class count_page --page-text 'C5 count page'
+python3 -m duty_tape.service --root /tmp/del entry --room L1 --person-id p-lin
+python3 -m duty_tape.service --root /tmp/del intake --room L1 \
+  --warrant W-1 --person-id p-lin --case C5 --current
+python3 -m duty_tape.service --root /tmp/del pending --room L1
+```
+
+整套流程只使用题内合成身份与公开测试封条器，不连接任何外部身份服务（新模块中无 `socket/requests/http/urllib/subprocess` 依赖）。
