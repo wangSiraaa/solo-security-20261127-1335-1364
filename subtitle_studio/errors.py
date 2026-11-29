@@ -59,3 +59,40 @@ class CycleDetected(GlyphRenderError):
 
 class LayoutOverflow(StudioError):
     """The locked profile has no feasible canvas area for the text."""
+
+
+# ---------------------------------------------------------------------------
+# Issuance escrow and after-sales reprint desk (see subtitle_studio.tickets).
+# ---------------------------------------------------------------------------
+
+
+class TicketDeskError(StudioError):
+    """Base class for preservation/after-sales desk errors."""
+
+
+class ContractConflictError(TicketDeskError):
+    """Two after-sales contracts were asked to keep contradictory obligations."""
+
+    def __init__(self, unfulfillable: list[str], message: str | None = None):
+        self.unfulfillable = list(unfulfillable)
+        super().__init__(message or "contract obligations cannot be jointly fulfilled: " + "; ".join(self.unfulfillable))
+
+
+class OnSiteOnlyContractError(TicketDeskError):
+    """A view-on-site-only book cannot be put under a provenance-keeping contract."""
+
+
+class EscrowSealError(TicketDeskError):
+    """An escrow envelope is missing, tampered with, or opened with the wrong key."""
+
+
+class ClaimError(TicketDeskError):
+    """A reprint claim cannot be served (unknown book/page, no defect, no contract)."""
+
+
+class PrintJobError(TicketDeskError):
+    """A print-job replacement or restoration is not valid."""
+
+
+class SupplierAccessError(TicketDeskError):
+    """A supplier asked for material outside its own responsibility scope."""

@@ -319,6 +319,7 @@ class FontStudio:
         cell_budget: int | None = None,
         max_ref_depth: int | None = None,
         lock_id: str | None = None,
+        content_hash: str | None = None,
     ) -> dict[str, Any]:
         if isinstance(text, LayoutProfile):
             profile = text
@@ -333,7 +334,10 @@ class FontStudio:
             )
         assert package_id is not None
 
-        package, admission = self.get_package(package_id)
+        # Pinning a content_hash lets the print seat take a canvas from an
+        # older imported revision even after a newer revision became current.
+        # The sales ledger and the package revision log stay independent.
+        package, admission = self.get_package(package_id, content_hash=content_hash)
         base = self.default_machine_policy
         if profile.mode == "classic":
             # The old machine has no preemptible runner; install accounting is

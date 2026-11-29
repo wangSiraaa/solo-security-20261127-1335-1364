@@ -174,6 +174,17 @@ def cmd_selftest(args: argparse.Namespace) -> int:
     return 0 if result["ok"] else 1
 
 
+def cmd_ticket_acceptance(args: argparse.Namespace) -> int:
+    from .ticket_acceptance import run_ticket_acceptance
+
+    result = run_ticket_acceptance(verbose=not args.quiet)
+    if args.format == "json":
+        _print_json(result)
+    else:
+        print(f"PASS: {len(result['checks'])} ticket-desk acceptance checks")
+    return 0 if result["ok"] else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m subtitle_studio",
@@ -250,6 +261,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_test.add_argument("--quiet", action="store_true")
     p_test.add_argument("--format", choices=["text", "json"], default="text")
     p_test.set_defaults(func=cmd_selftest)
+
+    p_ticket = add_parser(
+        "ticket-acceptance",
+        help="run the issuance-escrow and after-sales reprint narrative",
+    )
+    p_ticket.add_argument("--quiet", action="store_true")
+    p_ticket.add_argument("--format", choices=["text", "json"], default="text")
+    p_ticket.set_defaults(func=cmd_ticket_acceptance)
 
     return parser
 
