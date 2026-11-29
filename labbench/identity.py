@@ -479,6 +479,62 @@ class Registry:
 
         return self.store.update(op)
 
+    def split_link(
+        self,
+        link_id: str,
+        *,
+        case_id: str,
+        persons: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """学籍误并订正：把一条混合关联置为 split 并保留全部历史。
+
+        旧关联号本身不能决定工序归属，因此这里只做状态订正和索引解除，
+        不删除链接、不替任何一方自动继承历史工序。两个自然人各自的归属
+        由拆分案件中的具名见证另行判定（见 labbench.split）。
+        """
+
+        def op(data: dict[str, Any]) -> dict[str, Any]:
+            if data.get("mode") != "registry":
+                raise BindingMismatch("持卡器模式下登记处不保存关联，无可拆分链接")
+            link = data["links"].get(link_id)
+            if not link:
+                raise BindingMismatch("待拆分关联不存在")
+            if link["status"] != "active":
+                raise BindingMismatch("只有当前有效的关联可以拆分订正")
+
+            link["status"] = "split"
+            link["split_case_id"] = case_id
+            link["split_at"] = utc_now()
+            link["split_persons"] = [
+                {
+                    "person_id": p["person_id"],
+                    "school_id": p["school_id"],
+                    "student_local_id": p["student_local_id"],
+                    "card_id": p["card_id"],
+                }
+                for p in persons
+            ]
+            link["updated_at"] = utc_now()
+            # 解除卡/学籍账号到旧关联的当前索引；历史链接对象仍保留在 links 与 history。
+            for cid in list(link.get("card_ids", [])):
+                data["card_index"].pop(cid, None)
+            for sid, account in list(link["school_accounts"].items()):
+                data.get("account_index", {}).get(sid, {}).pop(
+                    account["student_local_id"], None
+                )
+            entry = {
+                "at": utc_now(),
+                "action": "split_merged_persons",
+                "link_id": link_id,
+                "case_id": case_id,
+                "persons": deepcopy(link["split_persons"]),
+            }
+            link.setdefault("corrections", []).append(entry)
+            data["history"].append(entry)
+            return deepcopy(link)
+
+        return self.store.update(op)
+
     def find_by_account(self, school_id: str, student_local_id: str) -> dict[str, Any] | None:
         data = self.store.read()
         link_id = data.get("account_index", {}).get(school_id, {}).get(student_local_id)

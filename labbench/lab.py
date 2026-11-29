@@ -8,6 +8,7 @@ from typing import Any
 from .bench import Bench
 from .identity import HolderDevice, ProofOracle, Registry, School
 from .privacy import PublicReceiptBook
+from .split import SplitOffice
 from .store import new_id, utc_now
 
 REQUIRED_QUALIFICATION = "practical-power"
@@ -32,6 +33,8 @@ class Lab:
         self.receipt_book = PublicReceiptBook(self.root / "public" / "receipts.jsonl")
         self.bench_a = Bench("bench_a", self.root)
         self.bench_b = Bench("bench_b", self.root)
+        # 拆分办理处是旧档拆分与复做入档的正常入口；两种合作模式都可用。
+        self.split_office = SplitOffice(self.root, receipt_book=self.receipt_book)
 
         if self.mode == "holder":
             self.oracle = ProofOracle(self.root / "cardholder_oracle.json")
@@ -174,14 +177,29 @@ class Lab:
         if self.mode == "registry":
             resolved_link = link_id or self.registry.store.read()["card_index"].get(old_card_id)
             if not resolved_link:
+                # 该卡所在关联已在拆分案件中订正为 split：换卡只在本校与持卡器层面
+                # 重办，不再更正任何跨校关联，也不把历史工序自动记到新卡上。
+                link_state = self._link_state_for_card(old_card_id)
+                if link_state == "split":
+                    return new_card
                 raise ValueError("登记处模式换卡必须找到或提供关联编号")
             self.registry.replace_card(
                 resolved_link, old_card["school_id"], old_card_id, new_card
             )
         return new_card
 
+    def _link_state_for_card(self, card_id: str) -> str | None:
+        links = self.registry.store.read().get("links", {})
+        for link in links.values():
+            if card_id in link.get("card_ids", []):
+                return link.get("status")
+        return None
+
     def export_school(self, school_id: str, export_path: str | Path | None = None) -> dict[str, Any]:
         data = self.school(school_id).export_records()
+        # 技能档案拆分入档/补做记录只按本校人员派送，且经 SplitOffice 再投影一次，
+        # 保证不会夹带另一校的人员对照名单。
+        data["skill_archive_split"] = self.split_office.delivery_for_school(school_id)
         if export_path is not None:
             path = Path(export_path)
             path.parent.mkdir(parents=True, exist_ok=True)

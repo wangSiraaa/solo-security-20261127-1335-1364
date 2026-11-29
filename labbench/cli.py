@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .lab import Lab
 from .scenarios import run_core_scenario, run_holder_loss_demo
+from .split_scenario import run_split_scenario
 
 
 def _print_summary(result: dict) -> None:
@@ -29,13 +30,16 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command")
 
     demo = sub.add_parser("demo", help="运行完整安全场景演示")
-    demo.add_argument("--mode", choices=["holder", "registry", "both"], default="both")
+    demo.add_argument("--mode", choices=["holder", "registry", "split", "both"], default="both")
     demo.add_argument(
         "--dir",
         default=None,
         help="演示运行目录；both 模式下会在其下建立 holder/ 与 registry/ 子目录",
     )
     demo.add_argument("--keep", action="store_true", help="保留临时目录（默认演示使用固定 runtime 目录）")
+
+    split = sub.add_parser("split", help="运行学籍误并拆分场景（持卡器具名见证封存制度）")
+    split.add_argument("--dir", default=None, help="拆分演示运行目录")
 
     export = sub.add_parser("export", help="从已存在的运行目录导出某校记录")
     export.add_argument("--root", required=True)
@@ -48,6 +52,18 @@ def main(argv: list[str] | None = None) -> int:
         lab = Lab(args.root)
         data = lab.export_school(args.school, args.out)
         print(json.dumps({"exported": args.out, "cards": len(data["student_records"])}, ensure_ascii=False))
+        return 0
+
+    if args.command == "split":
+        split_dir = Path(args.dir) if args.dir else Path("/workspace/runtime/split-demo")
+        result = run_split_scenario(split_dir, log=print)
+        root: Path = result["lab"].root
+        print(f"    运行目录：{root}")
+        print(f"    A 校导出：{root / 'exports' / 'school_a_export.json'}")
+        print(f"    B 校导出：{root / 'exports' / 'school_b_export.json'}")
+        print(f"    封存库：{root / 'split' / 'witness_vault.json'}")
+        print(f"    拆分案件：{root / 'split' / 'split_cases.json'}")
+        print("\n拆分演示与内置断言通过。")
         return 0
 
     # 默认命令也是 demo，方便直接 python -m labbench
@@ -65,6 +81,14 @@ def main(argv: list[str] | None = None) -> int:
         loss_dir = base / "holder_loss" if args_mode == "both" else base.parent / "holder_loss"
         loss = run_holder_loss_demo(loss_dir, log=print)
         print(f"    遗失补绑演示目录：{loss['lab'].root}")
+
+    if args_mode == "split":
+        split_dir = base / "split"
+        split_result = run_split_scenario(split_dir, log=print)
+        sroot: Path = split_result["lab"].root
+        print(f"    拆分运行目录：{sroot}")
+        print(f"    A 校导出：{sroot / 'exports' / 'school_a_export.json'}")
+        print(f"    B 校导出：{sroot / 'exports' / 'school_b_export.json'}")
 
     if args_mode in ("registry", "both"):
         registry_dir = base / "registry" if args_mode == "both" else base

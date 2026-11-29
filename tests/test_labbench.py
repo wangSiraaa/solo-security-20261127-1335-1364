@@ -14,7 +14,14 @@ from labbench.scenarios import (
     run_core_scenario,
     run_holder_loss_demo,
 )
-from labbench.store import new_id
+from labbench.split import AssessmentSeat, TWO_STEP_CONTRACT
+from labbench.split_scenario import (
+    COURSE_ID,
+    PERSON_JIA,
+    PERSON_YI,
+    run_split_scenario,
+)
+from labbench.store import canonical_digest, new_id
 
 
 class CoreScenarioTests(unittest.TestCase):
@@ -236,6 +243,165 @@ class RegistryModeTests(unittest.TestCase):
                 lab.registry.recover_cross_school_link("school_a", "A-1001")
             )
             self.assertEqual(cast["protagonist"].binding_count(), 2)
+
+
+def _build_split_fixture(td: Path) -> dict:
+    """构造误并拆分的最小可复用夹具（不含任何认定结论）。"""
+    lab = Lab.create(td / "split", mode="registry")
+    office = lab.split_office
+    holder_jia = HolderDevice.create(lab.root, label="jia")
+    holder_yi = HolderDevice.create(lab.root, label="yi")
+    card_jia = lab.graduate(
+        "school_a", "A-2001", "张伟", holder=holder_jia, idempotency_key="A-2001:x"
+    )
+    card_yi = lab.graduate(
+        "school_b", "B-3001", "张伟", holder=holder_yi, idempotency_key="B-3001:x"
+    )
+    link = lab.registry.witness_link(card_jia, card_yi)
+    persons = [
+        {
+            "person_id": PERSON_JIA, "holder_id": holder_jia.holder_id,
+            "school_id": "school_a", "student_local_id": "A-2001",
+            "card_id": card_jia["card_id"],
+        },
+        {
+            "person_id": PERSON_YI, "holder_id": holder_yi.holder_id,
+            "school_id": "school_b", "student_local_id": "B-3001",
+            "card_id": card_yi["card_id"],
+        },
+    ]
+    return {
+        "lab": lab, "office": office, "holder_jia": holder_jia, "holder_yi": holder_yi,
+        "card_jia": card_jia, "card_yi": card_yi, "link": link, "persons": persons,
+    }
+
+
+class SplitInstitutionTests(unittest.TestCase):
+    def test_full_split_scenario_four_states(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            result = run_split_scenario(Path(td) / "split")
+            d = result["decisions"]
+            self.assertEqual(d["a_jia_full"][PERSON_JIA]["outcome"], "grant_full")
+            self.assertEqual(
+                d["b_each_one_step"][PERSON_JIA]["outcome"], "partial_segment"
+            )
+            self.assertEqual(
+                d["b_each_one_step"][PERSON_YI]["outcome"], "partial_segment"
+            )
+            self.assertFalse(
+                any(x["outcome"] == "grant_full"
+                    for x in d["b_each_one_step"].values())
+            )
+            self.assertIn(1, d["c_chain_broken"][PERSON_JIA]["redo_steps"])
+            self.assertEqual(d["d_reconnected"][PERSON_JIA]["outcome"], "grant_full")
+            self.assertEqual(
+                d["d_reconnected"][PERSON_JIA]["reconnected_steps"], [1]
+            )
+
+    def test_witness_sealed_until_case_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fx = _build_split_fixture(Path(td))
+            office, lab = fx["office"], fx["lab"]
+            wid = office.vault.seal(
+                holder=fx["holder_jia"], step_ref="s0", bench_id="bench_a",
+                sample_code="X", step_index=0, checkpoint_hash="h0",
+            )
+            # 受理前：清单不含具名内容，开启被拒。
+            listing = office.vault.sealed_listing()
+            self.assertNotIn("holder_id", listing[0])
+            with self.assertRaises(AuthorizationDenied):
+                office.vault.open(wid, new_id("case"))
+            case = office.open_application(
+                mixed_link=fx["link"], persons=fx["persons"], registry=lab.registry
+            )
+            claim = office.vault.open(wid, case["case_id"])
+            self.assertEqual(claim["holder_id"], fx["holder_jia"].holder_id)
+            # 结案后授权收回，再开被拒。
+            office.close_case(case["case_id"])
+            with self.assertRaises(AuthorizationDenied):
+                office.vault.open(wid, case["case_id"])
+
+    def test_full_qualification_never_double_granted(self) -> None:
+        import os
+        from labbench.privacy import PublicReceiptBook
+
+        with tempfile.TemporaryDirectory() as td2:
+            book = PublicReceiptBook(os.path.join(td2, "r.jsonl"))
+            seat = AssessmentSeat("as", TWO_STEP_CONTRACT, receipt_book=book)
+            real = {"course_id": COURSE_ID, "checkpoints": [
+                {"step_index": 0, "sample_code": "X", "checkpoint_hash": "p0",
+                 "prev_checkpoint_hash": None},
+                {"step_index": 1, "sample_code": "X", "checkpoint_hash": "p1",
+                 "prev_checkpoint_hash": "p0"},
+            ]}
+            # 同一道工序不可能同时归两人：statement 的每条 step 只有一个 person_id。
+            statement = {
+                "case_id": "c", "course_id": COURSE_ID,
+                "steps": [
+                    {"step_ref": "s0", "step_index": 0, "session_ref": "se",
+                     "bench_id": "b", "sample_code": "X", "checkpoint_hash": "p0",
+                     "prev_checkpoint_hash": None,
+                     "attribution": {"person_id": PERSON_JIA, "basis": "named_witness"}},
+                    {"step_ref": "s1", "step_index": 1, "session_ref": "se",
+                     "bench_id": "b", "sample_code": "X", "checkpoint_hash": "p1",
+                     "prev_checkpoint_hash": "p0",
+                     "attribution": {"person_id": PERSON_YI, "basis": "named_witness"}},
+                ],
+                "redo_completions": [],
+            }
+            decision = seat.adjudicate(
+                statement, real, [PERSON_JIA, PERSON_YI]
+            )
+            self.assertEqual(decision[PERSON_JIA]["recognized_steps"], [0])
+            self.assertEqual(decision[PERSON_YI]["recognized_steps"], [1])
+            self.assertFalse(
+                any(x["outcome"] == "grant_full" for x in decision.values())
+            )
+
+    def test_statement_is_standalone_and_school_exports_are_partitioned(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            result = run_split_scenario(Path(td) / "split")
+            lab = result["lab"]
+            statement = lab.split_office.statement_for_assessor(
+                result["case_id"], COURSE_ID
+            )
+            raw = json.dumps(statement, ensure_ascii=False)
+            for marker in ["张伟", "A-2001", "B-3001", "school_a", "school_b",
+                           "holder_", "card_"]:
+                self.assertNotIn(marker, raw)
+            a = json.loads(
+                (lab.root / "exports" / "school_a_export.json").read_text(encoding="utf-8")
+            )
+            b = json.loads(
+                (lab.root / "exports" / "school_b_export.json").read_text(encoding="utf-8")
+            )
+            a_persons = {f["person_id"] for f in a["skill_archive_split"]["filings"]}
+            b_persons = {f["person_id"] for f in b["skill_archive_split"]["filings"]}
+            self.assertTrue(a_persons.issubset({PERSON_JIA}))
+            self.assertTrue(b_persons.issubset({PERSON_YI}))
+            # A 校能拿到甲的复做记录，但绝拿不到乙的任何入档。
+            self.assertNotIn(PERSON_YI, a_persons)
+            self.assertNotIn(PERSON_JIA, b_persons)
+
+    def test_card_replacement_does_not_inherit_historical_steps(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            result = run_split_scenario(Path(td) / "split")
+            lab = result["lab"]
+            for ref in ("step_0", "step_1"):
+                bound = lab.split_office.get_step(ref)["bindings"]["cards_at_time"]
+                self.assertNotIn(result["new_jia_card_id"], bound)
+
+    def test_review_application_does_not_re_correct_split_link(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            result = run_split_scenario(Path(td) / "split")
+            lab = result["lab"]
+            review = lab.split_office.get_case(result["review_case_id"])
+            self.assertEqual(review["correction"], "review_only")
+            link = lab.registry.store.read()["links"][review["mixed_link_id"]]
+            self.assertEqual(link["status"], "split")
+            # 历史链接仍完整保留，且记录了拆分订正。
+            actions = [h["action"] for h in lab.registry.store.read()["history"]]
+            self.assertIn("split_merged_persons", actions)
 
 
 if __name__ == "__main__":
