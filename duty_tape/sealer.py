@@ -80,3 +80,29 @@ def new_revocation(
         "issued_at": issued_at,
     }
     return sealer.seal(payload)
+
+
+def new_recall(
+    sealer: TestSealer,
+    *,
+    artifact_digest: str,
+    reason: str,
+    issued_at: str,
+    revocation_ref: str | None = None,
+) -> Dict[str, Any]:
+    """Seal a recall order targeting one sealed artifact digest.
+
+    The recall chases copies identified by the seal digest (what to look for);
+    it never substitutes for per-copy handoff numbers.  ``revocation_ref`` may
+    carry the mac of a verified revocation receipt so the recall order can be
+    cryptographically tied to the revocation artifact.
+    """
+    payload: Dict[str, Any] = {
+        "schema": "duty-tape.recall/v1",
+        "target": {"type": "artifact", "digest": artifact_digest},
+        "reason": reason,
+        "issued_at": issued_at,
+    }
+    if revocation_ref is not None:
+        payload["revocation_ref"] = revocation_ref
+    return sealer.seal(payload)

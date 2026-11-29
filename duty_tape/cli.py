@@ -12,7 +12,8 @@ from typing import Any, Dict, List
 from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifact, write_tape
 from .query import QueryEndpoint, QueryError
 from .receiver import RecoveryError, RecoveryTerminal
-from .sealer import ReceiptError, TestSealer, new_revocation
+from .recall import RecallError, RecallRegistry, RecallSuspended
+from .sealer import ReceiptError, TestSealer, new_recall, new_revocation
 
 
 def _print_json(obj: Any) -> None:
@@ -232,6 +233,157 @@ def cmd_revoke(args: argparse.Namespace) -> int:
     return 0
 
 
+def _registry(args: argparse.Namespace) -> RecallRegistry:
+    return RecallRegistry(
+        args.registry_root,
+        terminal_root=args.root,
+        sealer=_sealer(args),
+    )
+
+
+def cmd_registry_status(args: argparse.Namespace) -> int:
+    _print_json(_registry(args).registry_status())
+    return 0
+
+
+def cmd_registry_contact(args: argparse.Namespace) -> int:
+    registry = _registry(args)
+    _print_json(registry.set_online(args.online, note=args.note))
+    return 0
+
+
+def cmd_loan_new(args: argparse.Namespace) -> int:
+    registry = _registry(args)
+    _print_json(
+        registry.register_loan(
+            export_event_seq=args.export_event,
+            receiver=args.to,
+            command_id=args.command_id,
+            note=args.note,
+        )
+    )
+    return 0
+
+
+def cmd_loan_list(args: argparse.Namespace) -> int:
+    _print_json({"loans": _registry(args).list_loans(digest=args.digest)})
+    return 0
+
+
+def cmd_handoff_request(args: argparse.Namespace) -> int:
+    registry = _registry(args)
+    _print_json(
+        registry.request_handoff(
+            handoff_no=args.handoff_no,
+            to=args.to,
+            command_id=args.command_id,
+            note=args.note,
+        )
+    )
+    return 0
+
+
+def cmd_handoff_ship(args: argparse.Namespace) -> int:
+    registry = _registry(args)
+    _print_json(
+        registry.ship_handoff(handoff_no=args.handoff_no, command_id=args.command_id, note=args.note)
+    )
+    return 0
+
+
+def cmd_handoff_sign(args: argparse.Namespace) -> int:
+    registry = _registry(args)
+    _print_json(
+        registry.sign_handoff(handoff_no=args.handoff_no, command_id=args.command_id, note=args.note)
+    )
+    return 0
+
+
+def cmd_handoff_in_transit(args: argparse.Namespace) -> int:
+    registry = _registry(args)
+    events = registry.register_in_transit(
+        handoff_no=args.handoff_no,
+        to=args.to,
+        request_command_id=args.request_command_id,
+        ship_command_id=args.ship_command_id,
+        note=args.note,
+    )
+    _print_json({"events": events})
+    return 0
+
+
+def cmd_copy_return(args: argparse.Namespace) -> int:
+    registry = _registry(args)
+    _print_json(registry.return_copy(handoff_no=args.handoff_no, command_id=args.command_id, note=args.note))
+    return 0
+
+
+def cmd_receipt_retract(args: argparse.Namespace) -> int:
+    registry = _registry(args)
+    _print_json(
+        registry.retract_receipt(
+            handoff_no=args.handoff_no, note=args.note, command_id=args.command_id
+        )
+    )
+    return 0
+
+
+def cmd_receipt_restore(args: argparse.Namespace) -> int:
+    registry = _registry(args)
+    _print_json(
+        registry.restore_receipt(
+            handoff_no=args.handoff_no, command_id=args.command_id, note=args.note
+        )
+    )
+    return 0
+
+
+def cmd_recall_new(args: argparse.Namespace) -> int:
+    sealer = _sealer(args)
+    now = args.now or "2026-01-01T00:00:00+00:00"
+    rev_ref = None
+    if args.revocation_file:
+        rev = json.loads(Path(args.revocation_file).read_text(encoding="utf-8"))
+        rev_ref = rev.get("mac")
+    receipt = new_recall(
+        sealer,
+        artifact_digest=args.artifact_digest,
+        reason=args.reason,
+        issued_at=now,
+        revocation_ref=rev_ref,
+    )
+    Path(args.out).write_text(
+        json.dumps(receipt, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    _print_json({"wrote": args.out, "receipt": receipt})
+    return 0
+
+
+def cmd_recall_open(args: argparse.Namespace) -> int:
+    registry = _registry(args)
+    receipt = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    _print_json(registry.open_recall(receipt, command_id=args.command_id))
+    return 0
+
+
+def cmd_recall_close(args: argparse.Namespace) -> int:
+    registry = _registry(args)
+    _print_json(registry.close_recall(recall_no=args.recall_no, command_id=args.command_id))
+    return 0
+
+
+def cmd_recall_query(args: argparse.Namespace) -> int:
+    registry = _registry(args)
+    registry.verify_chain()
+    _print_json(registry.recall_report(args.recall_no))
+    return 0
+
+
+def cmd_registry_verify(args: argparse.Namespace) -> int:
+    _print_json(_registry(args).verify_chain())
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     endpoint = QueryEndpoint(
         args.root,
@@ -385,15 +537,113 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--port", type=int, default=8765)
     sp.set_defaults(func=cmd_serve)
 
+    # ------------------------------------------------------- recall registry
+    p.add_argument("--registry-root", default=None, help="recall registry state dir; defaults to <root>/recall-registry")
+
+    sp = sub.add_parser("registry-status", help="show central handoff registry status")
+    sp.set_defaults(func=cmd_registry_status)
+
+    sp = sub.add_parser("registry-contact", help="mark the central registry reachable or out of contact")
+    sp.add_argument("--online", dest="online", action="store_true", default=True)
+    sp.add_argument("--offline", dest="online", action="store_false")
+    sp.add_argument("--note", default="")
+    sp.set_defaults(func=cmd_registry_contact)
+
+    sp = sub.add_parser("loan-new", help="open a new loan from a real table_copied export event")
+    sp.add_argument("--export-event", type=int, required=True, help="seq of the table_copied ledger event")
+    sp.add_argument("--to", required=True, help="first desk that receives the exported copy")
+    sp.add_argument("--command-id")
+    sp.add_argument("--note", default="")
+    sp.set_defaults(func=cmd_loan_new)
+
+    sp = sub.add_parser("loan-list")
+    sp.add_argument("--digest")
+    sp.set_defaults(func=cmd_loan_list)
+
+    sp = sub.add_parser("handoff-request", help="register an application to lend a held copy onward")
+    sp.add_argument("--handoff-no", required=True)
+    sp.add_argument("--to", required=True)
+    sp.add_argument("--command-id")
+    sp.add_argument("--note", default="")
+    sp.set_defaults(func=cmd_handoff_request)
+
+    sp = sub.add_parser("handoff-ship", help="record the real dispatch of a requested copy")
+    sp.add_argument("--handoff-no", required=True)
+    sp.add_argument("--command-id")
+    sp.add_argument("--note", default="")
+    sp.set_defaults(func=cmd_handoff_ship)
+
+    sp = sub.add_parser("handoff-sign", help="receiver signs for the shipped copy")
+    sp.add_argument("--handoff-no", required=True)
+    sp.add_argument("--command-id")
+    sp.add_argument("--note", default="")
+    sp.set_defaults(func=cmd_handoff_sign)
+
+    sp = sub.add_parser("handoff-in-transit", help="register application plus dispatch in one clerk action")
+    sp.add_argument("--handoff-no", required=True, help="the held copy being lent onward")
+    sp.add_argument("--to", required=True)
+    sp.add_argument("--request-command-id")
+    sp.add_argument("--ship-command-id")
+    sp.add_argument("--note", default="")
+    sp.set_defaults(func=cmd_handoff_in_transit)
+
+    sp = sub.add_parser("copy-return", help="hand back one signed copy by its handoff number")
+    sp.add_argument("--handoff-no", required=True)
+    sp.add_argument("--command-id")
+    sp.add_argument("--note", default="")
+    sp.set_defaults(func=cmd_copy_return)
+
+    sp = sub.add_parser("receipt-retract", help="correct a receipt: copy is back in transit")
+    sp.add_argument("--handoff-no", required=True)
+    sp.add_argument("--command-id")
+    sp.add_argument("--note", required=True)
+    sp.set_defaults(func=cmd_receipt_retract)
+
+    sp = sub.add_parser("receipt-restore", help="re-establish a retracted receipt")
+    sp.add_argument("--handoff-no", required=True)
+    sp.add_argument("--command-id")
+    sp.add_argument("--note", default="")
+    sp.set_defaults(func=cmd_receipt_restore)
+
+    sp = sub.add_parser("new-recall", help="seal a recall order for one artifact digest")
+    sp.add_argument("--artifact-digest", required=True)
+    sp.add_argument("--reason", required=True)
+    sp.add_argument("--revocation-file", help="optional sealed revocation receipt to tie the recall to")
+    sp.add_argument("--out", required=True)
+    sp.add_argument("--now")
+    sp.set_defaults(func=cmd_recall_new)
+
+    sp = sub.add_parser("recall-open", help="verify and register a sealed recall order")
+    sp.add_argument("--file", required=True)
+    sp.add_argument("--command-id")
+    sp.set_defaults(func=cmd_recall_open)
+
+    sp = sub.add_parser("recall-close", help="close at a cutoff, or suspend while copies are unaccounted")
+    sp.add_argument("--recall-no", required=True)
+    sp.add_argument("--command-id")
+    sp.set_defaults(func=cmd_recall_close)
+
+    sp = sub.add_parser("recall-query", help="account by recall number; remains valid after revocation")
+    sp.add_argument("--recall-no", required=True)
+    sp.set_defaults(func=cmd_recall_query)
+
+    sp = sub.add_parser("registry-verify", help="verify the registry's append-only hash chain")
+    sp.set_defaults(func=cmd_registry_verify)
+
     return p
 
 
 def main(argv: List[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if getattr(args, "registry_root", None) is None:
+        args.registry_root = str(Path(args.root) / "recall-registry")
     try:
         return int(args.func(args))
-    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+    except RecallSuspended as e:
+        _print_json({"error": str(e), "suspended": True, "report": e.report})
+        return 2
+    except (RecoveryError, QueryError, ReceiptError, ProtocolError, RecallError, OSError) as e:
         _print_json({"error": str(e)})
         return 1
 

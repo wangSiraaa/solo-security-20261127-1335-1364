@@ -129,3 +129,75 @@ OLD_DIGEST=$(./duty-tape --root /tmp/duty-old status |
 ```
 
 撤销令是后续效力控制和追加审计事件，不是历史橡皮擦：已复制到其他值班台的文件不会被本程序删除，`table_copied/external_copy_noticed` 事件也仍在哈希链账本中。
+
+## 联系人表召回与封账（recall-registry）
+
+资料员要召回已外借的联系人表时，召回子系统直接挂在上面两件真实制品上：
+
+- 每张借单必须引用一次真实 `export` 的 `table_copied` 账本事件（含寄出目的地与副本摘要），登记处不凭空造副本；
+- 每道召回令是与撤销令同一封条器验签的 `duty-tape.recall/v1` 回执，可选用 `revocation_ref`（撤销回执的 mac）与原终端上的撤销事实绑定。
+
+采用题目允许的**第一种办法：一处中央登记处，转借前先登记**。登记处失联（`registry-contact --offline`）期间，新借单和一切转借/寄出都被拒绝并暂缓；退回与查询是本地事实，照常办理。恢复联系后转借自动恢复。
+
+### 副本标识：封卷摘要 vs 交接号
+
+- 封卷摘要（artifact digest）只回答“追的是哪一份内容”，召回令和按摘要查账都用它；
+- 每次交接另发**本次交接号**（`H-000001`…），退回必须报自己的交接号，摘要不能替代交接号；
+- 同一台两次领到同一内容产生两个交接号、算两份欠件，退一份不能消另一份；
+- 另一批次的同名表是不同摘要，归还它不能结清原召回的欠件。
+
+### 申请、寄出、签收是三件不同的事
+
+转借分三个不可合并的事件，状态机为 `requested → in_transit → signed → returned`：
+
+1. `handoff-request`：持有方提出转借申请（副本尚未动）；
+2. `handoff-ship`：真正寄出，产生寄出记录（在途）；
+3. `handoff-sign`：收方签收，持有方才变更。
+
+未寄出不能签收，在途不能退回。收到召回时若件已在邮路上，可用 `handoff-in-transit` 一次登记，但仍落“申请+寄出”两条事件；之后收方照常签收，链路可一直向下一台延伸，每个节点都带 `root_handoff_no/parent_handoff_no` 可回溯。
+
+签收被纠正用 `receipt-retract`（该件回到在途、去向未明），恢复用 `receipt-restore`；两者都只追加事件，不覆盖历史。
+
+### 什么时候可以结案
+
+`recall-close` 在封账点重算该摘要下全部交接节点：
+
+- **全部 `returned`**：冻结一份截至封账点的快照到 `snapshots/<召回号>.json` 并结案，此后同内容的副本被冻结，退回/转借/新借单一律拒绝；
+- **仍有 `signed/requested/in_transit` 节点**：拒绝结案并挂起（CLI 退出码 2），同时把“当时哪些已回、哪一件去向未明”追加落盘到 `snapshots/<召回号>-suspend-pending.json`；
+- 结案后重送先前的回执既不能让欠件消失也不会平白增加——节点已是 `returned` 时再次退回会被拒绝，计数不变；
+- 按召回号 `recall-query` 查账。原终端撤销该制品只影响终端自身的后续读取（查询面按原合同停用），登记处的召回账继续有效，因为它依据的是已封存的摘要和只追加交接事实，不依赖该制品当前是否挂载。
+
+系统外的私下复制没有寄出/签收记录，不在本证明范围内（可继续用 `notice-copy` 留痕，但不能进入召回结案的计数）。
+
+### 召回 CLI 速览
+
+```bash
+# 原终端真实导出一张联系人表，拿到 table_copied 事件序号
+EXPORT=$(./duty-tape --root state export --kind contacts --to /tmp/desk-a/)
+SEQ=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["seq"])' <<< "$EXPORT")
+DIGEST=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])' <<< "$EXPORT")
+
+# 办理新借单（本地入口之一）：甲领一份
+./duty-tape --root state loan-new --export-event "$SEQ" --to desk-A
+# 甲转借乙：申请、寄出、签收分开办
+./duty-tape --root state handoff-request --handoff-no H-000001 --to desk-B
+./duty-tape --root state handoff-ship    --handoff-no H-000002
+./duty-tape --root state handoff-sign    --handoff-no H-000002
+
+# 资料员发召回令（可附 --revocation-file 绑定撤销回执）并开案
+./duty-tape --root state new-recall --artifact-digest "$DIGEST" --reason withdrawn --out recall.json
+./duty-tape --root state recall-open --file recall.json
+
+# 封账：有欠件时退出码 2 并返回挂起报告；按召回号查账（本地入口之二）
+./duty-tape --root state recall-close --recall-no RC-000001
+./duty-tape --root state recall-query --recall-no RC-000001
+
+# 各台交回自己的副本（报自己的交接号），再封账
+./duty-tape --root state copy-return --handoff-no H-000002
+./duty-tape --root state copy-return --handoff-no H-000001
+./duty-tape --root state recall-close --recall-no RC-000001
+./duty-tape --root state registry-verify   # 校验登记处只追加哈希链
+```
+
+登记处状态默认在 `<root>/recall-registry/`（`events.jsonl` 哈希链、`command-index.json` 幂等索引、`recalls/` 召回令、`snapshots/` 封账与挂起快照），可用 `--registry-root` 另行指定。所有写命令支持 `--command-id` 做客户端幂等：重传同一命令号只回放原事件，不会重复造交接号或欠件。
+
