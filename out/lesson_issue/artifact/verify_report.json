@@ -1,0 +1,16 @@
+{
+  "artifact": "out/lesson_issue/artifact",
+  "blue_symbol_pixels": 10349,
+  "co_visible": true,
+  "co_visible_page": "page1_c0_e0.png",
+  "edition_match": true,
+  "ok": true,
+  "reasons": [],
+  "region_recovered": [
+    84,
+    164,
+    228,
+    324
+  ],
+  "verdict": "deliverable"
+}

@@ -1,0 +1,20 @@
+{
+  "note": "课堂交付规格：符号图与警注的版次绑定、屏视窗与可同时见范围、合法重排策略。不改变印记/版式参数，只描述课端交付。",
+  "symbol_id": "blue-pair-v1",
+  "figure_cells": [2, 3],
+  "gap_cells": 1,
+  "default_rows": 12,
+  "relayout_strategies": [
+    {"mode": "below", "fig_h": 3},
+    {"mode": "below", "fig_h": 2},
+    {"mode": "below", "fig_h": 1},
+    {"mode": "beside", "fig_h": 3},
+    {"mode": "beside", "fig_h": 2},
+    {"mode": "beside", "fig_h": 1}
+  ],
+  "rule": "first glance must show figure AND authorised warning together; a spilled warning is NOT deliverable even if the figure is clear; delivery waits for a legal re-layout that actually succeeds; never report taught before that.",
+  "duty": {
+    "shrink": "publisher keeps version duty (integer-zoom shrink is version-preserving); engineer/client re-prove co-visible range",
+    "reposition": "publisher version unchanged; engineer/client re-prove co-visible range"
+  }
+}

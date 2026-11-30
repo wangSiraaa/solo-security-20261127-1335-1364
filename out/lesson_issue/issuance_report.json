@@ -1,0 +1,33 @@
+{
+  "artifact_verify": {
+    "blue_symbol_pixels": 10349,
+    "co_visible": true,
+    "co_visible_page": "page1_c0_e0.png",
+    "edition_match": true,
+    "ok": true,
+    "reasons": [],
+    "region_recovered": [
+      84,
+      164,
+      228,
+      324
+    ]
+  },
+  "base_co_visible": true,
+  "editions": [
+    "c0_e0",
+    "c0_e1"
+  ],
+  "figure_region": [
+    84,
+    164,
+    228,
+    324
+  ],
+  "relayout": {
+    "applied": false,
+    "strategy": "base"
+  },
+  "signed": true,
+  "warning_text": "蓝标图[c0-e0]：读数只取蓝格，切勿混同相邻读数。"
+}

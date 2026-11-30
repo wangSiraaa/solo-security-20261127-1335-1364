@@ -1,0 +1,91 @@
+{
+  "step1_claim": {
+    "blue_symbol_pixels": 10349,
+    "co_visible": true,
+    "layout": {
+      "co_visible": true,
+      "columns": 4,
+      "fig_h": 3,
+      "fig_w": 2,
+      "fit": true,
+      "mode": "below",
+      "rotation": 0,
+      "rows": 12
+    },
+    "ok": true,
+    "region_recovered": [
+      84,
+      164,
+      228,
+      324
+    ],
+    "status": "delivered"
+  },
+  "step2_old_note_changed_record": {
+    "authorised_note": "蓝标图[c0-e0]：读数只取蓝格，切勿混同相邻读数。",
+    "ok": false,
+    "old_note": "蓝标图[c0-e0]：读数只取蓝格，切勿混淆相邻读数。",
+    "reason": "publication record was changed; original result cannot be claimed",
+    "status": "refused"
+  },
+  "step3_three_columns": {
+    "delivered_after_relayout": true,
+    "engineer_duty": {
+      "note": "classroom zoom/symbol set equals the terminal's; the engineer names the responsible party per this lesson.",
+      "shrink": 1,
+      "version_duty": "publisher (integer-zoom shrink is version-preserving)",
+      "visibility_duty": "engineer/client (must re-prove co-visible range after shrink)",
+      "wrapped": false
+    },
+    "honest_output_exposes_only_figure": true,
+    "honest_page1_has_warning": false,
+    "relayout": {
+      "applied": true,
+      "duty": "publisher keeps version duty: shrink is a supported integer-zoom transform",
+      "fig_h": 2,
+      "mode": "below",
+      "shrink": 1,
+      "strategy": "below(fig_h=2)"
+    },
+    "taught_after_success": [
+      8
+    ],
+    "tight_screen_status": "pending_relayout",
+    "tight_screen_taught": []
+  },
+  "step4_drawn_dual": {
+    "drawn_artwork_sha256": "b83f2605b7f974f31d93acbc5491ec32585ffc9ef330922a1506346d4f39f69f",
+    "drawn_claim_ok": true,
+    "drawn_co_visible": true,
+    "drawn_verified": true,
+    "dual_all_windows_deliverable": true,
+    "dual_claim_lesson": 20,
+    "dual_claim_ok": true
+  },
+  "step5_locked_block": {
+    "block_rows": 10,
+    "fits_4x12": true,
+    "fits_4x8": false,
+    "verify_ok_on_4x12": true
+  },
+  "step6_separate": {
+    "checks": {
+      "co_visible_now": true,
+      "figure_is_locked_edition": true,
+      "figure_region_recovered": true,
+      "figure_shows_blue_symbol": true,
+      "in_edition_relationship": true,
+      "warning_piece_is_authorised_text": true
+    },
+    "preprint_checks_ok": true,
+    "small_local_co_visible_now": false,
+    "small_relayout_failed_reason": "warning needs 11 rows (figure 3 + gap 1 + note 7) > viewport 8"
+  },
+  "step7_engineer_duty": {
+    "note": "classroom zoom/symbol set equals the terminal's; the engineer names the responsible party per this lesson.",
+    "shrink": 1,
+    "version_duty": "publisher (integer-zoom shrink is version-preserving)",
+    "visibility_duty": "engineer/client (must re-prove co-visible range after shrink)",
+    "wrapped": false
+  }
+}

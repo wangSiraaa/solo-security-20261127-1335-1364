@@ -11,6 +11,12 @@ A self-contained, dependency-free toolkit for a fictional teaching-plate studio
 An additional helper, `framer.py`, plays the **装帧师** (framer) who cuts pieces
 with an ordinary image tool and assembles a *swap sheet* (换页清单).
 
+A second, self-contained subsystem (same style, same coding, no new deps) adds
+the **classroom symbol+warning delivery** flow: a blue colour-discrimination
+*symbol figure* must reach a student **together with** its authorised warning
+note at first glance. See [Lesson delivery](#lesson-delivery-symbol-figure--warning-note)
+below.
+
 Everything is pure Python 3 standard library (a hand-written PNG codec and a
 hand-written Ed25519). No numpy/Pillow/OpenCV needed. Outputs are plain
 8-bit RGB PNGs (chunks `IHDR/IDAT/IEND` only) that open in ImageMagick, GIMP,
@@ -35,6 +41,24 @@ python3 run_scenario.py
 
 # self-checking test suite
 python3 test_platedoc.py
+```
+
+### Lesson delivery (symbol figure + warning note)
+
+```bash
+# sign the publication order + build one teaching artifact at 4 cols x 12 rows
+python3 lesson_issue.py --out out/lesson_issue --editions 0 \
+                        --columns 4 --rows 12
+# offline evidence review (works from the artifact alone)
+python3 lesson_verify.py --artifact out/lesson_issue/artifact
+
+# full classroom narrative demo (claim / old-note refusal / 3-col spill /
+# legal re-layout gate / hand-drawn symbol / dual window / locked block /
+# separate pieces / engineer duty)
+python3 lesson_run.py
+
+# self-checking test suite for this subsystem
+python3 test_lesson.py
 ```
 
 ## What the publisher publishes
@@ -131,6 +155,83 @@ and mark scheme are unchanged; the new print holds only the new fixed values
 python3 issued.py --out out/reissue --spec spec_reissue.json --editions 0,1,2,3
 ```
 
+## Lesson delivery (symbol figure + warning note)
+
+A fictional chemistry lesson uses a blue colour-discrimination **symbol figure**
+whose two teal cells are only a few levels apart. Beside it must sit a warning
+note — *do not confuse the readings* (不要混同读数) — because a reader who
+ignores it will merge the readings. The note may **wrap** onto more lines and may
+**move** to another position, but the student must see figure **and** note
+*together* at first glance. The governing rule:
+
+> If the warning spills off the page, **do not deliver — even if the figure is
+> perfectly clear.** Delivery must wait for a legal re-layout that *actually*
+> succeeds, and the lesson must not be reported as already taught in the
+> meantime.
+
+### The signed publication order (本次出版单)
+
+`symbol.py` builds and Ed25519-signs a **publication order** binding, per
+edition: the symbol figure, its **authorised warning text**, and the
+**use-image region** (a cut that shows the blue patch *and* a complete edition
+mark). Which note goes with which figure is looked up **this time** from the
+order — never carried over from a previous lesson. An old-version *near-synonym*
+note (`混同` → `混淆`) is a **different binding** and is refused.
+
+### A self-contained teaching artifact (可交教学件)
+
+`lesson.py` builds an artifact a receiver can check **offline from one complete
+page** (no trip to the print room):
+
+* **Version binding** — the figure's edition is recovered from the edition marks
+  in the **real pixels** of the figure crop (rotation / integer zoom / multi-page
+  cutting included), and the note must equal the order's note.
+* **Co-visible range** — proven from the **page pixels** themselves. A warning
+  can be detected on its page by an 8×8 bit-stamp derived from the exact note
+  text; the figure by its thumbnail. If they are not on one page, the artifact
+  is **not deliverable**.
+* The artifact embeds the signed order + signature, so an offline verifier needs
+  nothing else. Passing the record *now in force* (`--in-force-order`) makes a
+  changed record reject the artifact.
+
+### Classroom terminal, claims, and the re-layout gate
+
+The **terminal** owns the viewport (number of columns), rotation keys (which
+swap the visible columns/rows) and the **roster**. A registered student claims a
+lesson **by lesson number**; the **client delivers by the actual screen's
+visible range**. If the base layout spills:
+
+* it renders the honest base (page 1 shows **only the figure**, the note spills
+  to page 2) and is **not deliverable**;
+* only a **publisher-approved legal re-layout** (re-position or integer-zoom
+  shrink) may be applied, and it is delivered **only** once that re-layout
+  actually makes figure+note co-visible on one page;
+* if no legal re-layout fits the screen, the claim stays `pending_relayout` and
+  the lesson is **never** marked taught.
+
+Later, when the student reopens the lesson sheet, `retrieve` returns **exactly**
+the artifact that was issued — even if the publication record changed since.
+
+### Locked block vs separate pieces
+
+* **Locked block** — the publisher locks note+figure into **one block**; on the
+  client the *whole block* must fall inside the actual screen (`fits_screen`).
+* **Separate pieces** — preserve each **original piece** *and* the in-edition
+  relationship, and record the local layout so the client can do a legal
+  re-layout. Before printing, `verify_combo` checks **every real piece** plus the
+  **current co-visible range**.
+
+### Hand-drawn symbol, dual window, and duty
+
+* A newly **hand-drawn** blue symbol is ingested with its note; it has no edition
+  mark, so its binding is by the **exact artwork hash** recorded in the signed
+  order (a receiver recomputes the hash; a tampered drawing fails).
+* A **dual-window** lesson has one lesson number, claims the figure by lesson
+  number, and each window's note must be co-visible in its own window.
+* The classroom's allowed zoom and figure+warning set equal the terminal's; the
+  **engineer** names who bears the **version** vs **visibility** duty for a
+  shrink/wrap (`engineer_duty_report`).
+
 ## Framing assumptions / limits
 
 * Transform tolerance: rotations {0,90,180,270}°, integer zoom {1×,2×,3×},
@@ -157,10 +258,18 @@ platedoc/
   verifylib.py   analysis engine (attribution / localisation / anti-guess)
   transforms.py  crop / 90° rotate / nearest-neighbour scale / bit merge
   iohelp.py      JSON/dir helpers + protected-colour guard
+  symbol.py      signed publication order: figure + authorised note + region
+  lesson.py      classroom delivery: layout/co-visibility, artifacts,
+                 roster/claims, legal re-layout gate, locked/separate, duty
 issued.py        ← 发行制样 entry point
 verify.py        ← 证据复核 entry point
 framer.py          装帧师 helper (cuts pieces + swap sheet)
 run_scenario.py    full demonstrator
 test_platedoc.py   test suite (24 checks)
 spec_default.json / spec_reissue.json   publication specs
+lesson_issue.py    ← 发行制样 entry point (symbol+warning artifacts)
+lesson_verify.py   ← 证据复核 entry point (offline artifact review)
+lesson_run.py      classroom narrative demonstrator
+test_lesson.py     lesson-delivery test suite (45 checks)
+spec_lesson.json   lesson delivery spec (viewport / re-layout / duty)
 ```
