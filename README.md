@@ -40,13 +40,15 @@
 ## 目录
 
 ```
-fwstack/            库代码（model/parser/analyzer/deliver/interpreter/cli）
+fwstack/            库代码（model/parser/analyzer/deliver/interpreter/handover/cli）
 examples/
   programs/         三份固件描述：基线 / 仅移动开放点的推迟版 / 宽区间版
-  boards/           板卡描述：NANO、NANO_P（外设预留）、NANO_F（纯碎片）、MID（紧响应）
+  boards/           板卡描述：NANO、NANO_P（外设预留）、NANO_F（纯碎片）、MID（紧响应）、
+                    HANDOVER（容纳交班冻结区）、LOOSE（宽松响应，对照收尾越界）
   events_baseline.json  短事件列
+  events_handover.json  交班验收事件列
   demo.py           三幕端到端演示
-tests/              17 个单元测试
+tests/              单元测试（含 11 个交班用例）
 ```
 
 ## 快速上手
@@ -71,6 +73,48 @@ python3 examples/demo.py
 
 # 测试
 python3 -m unittest discover -s tests
+```
+
+## 运行时交班（巡视 -> 抄录的模式切换）
+
+报警仍在执行时能否切到抄录模式，不能只看模式名。`handover` 子命令先给出**静态交班
+交付件**（边界、留存资源、在途事件归属依据），值班端再凭它核对本机当下的帧、剩余
+时间与接班人模式许可，按真正跑出的结果办理。
+
+- **允许切换的边界**：仅当无活动 high/low 中断、旧班前台已回到入口边界时切换才生效。
+  低级中断保留调用者帧、又被高级中断暂停形成的嵌套状态在边界之外，此刻请求只能登记。
+- **留存资源（两种收尾策略）**：
+  - `drain` 排空旧班：旧班在途嵌套完全退栈、前台回边界后才开门；开门前先到的抄录
+    请求被收存，开门后才受理。只需留存新班自身前台峰值。
+  - `early` 先上抄录班：旧班调用帧连同嵌套中断链整链**冻结**在独立旧帧区，新班在另
+    一段栈上先接新事件（可早办），物理上不得触碰冻结区；恢复旧链后归属仍是旧班。
+    留存 = 旧班最深前台 + 嵌套中断链 + 新班前台（HANDOVER 板放得下，NANO 放不下）。
+- **归属规则**：事件按“被受理（进入处理函数）时的在岗模式”记账，切换不改写已受理
+  事件的归属；两级处理函数不属任何模式，归属取自被中断的前台上下文。两班对同一组
+  事件各持一份可查留件（manifest）。
+- **两道拦截**：
+  1. 只移一个开放点 → 程序指纹失配，旧交付件立即失效，交班被拒（退出码 3）；
+  2. 同源材料下若在途嵌套收尾实测超过显式给出的收尾承诺，判“超出切换交付件的承诺”；
+  3. 接班人只获巡视（SAMPLE）许可时，到 CALIB 的抄录交付直接停止。
+
+```bash
+# 先交付一块能容纳冻结区的板卡配置
+python3 -m fwstack.cli deliver examples/programs/sampler.fw \
+    examples/boards/boards.fwboard:HANDOVER --stack-model shared --out build/handover.json
+
+# 只看静态交班交付件（边界/留存/归属/许可）
+python3 -m fwstack.cli handover build/handover.json \
+    --from-mode SAMPLE --to-mode CALIB
+
+# 带事件列实际回放交班：drain 排空旧班 / early 先上抄录班
+python3 -m fwstack.cli handover build/handover.json examples/events_handover.json \
+    --from-mode SAMPLE --to-mode CALIB --policy drain  --request-at 1600 --plan
+python3 -m fwstack.cli handover build/handover.json examples/events_handover.json \
+    --from-mode SAMPLE --to-mode CALIB --policy early  --request-at 1600 --plan
+
+# 接班人只获巡视权限：抄录交付停止（退出码 3）
+python3 -m fwstack.cli handover build/handover.json examples/events_handover.json \
+    --from-mode SAMPLE --to-mode CALIB --license SAMPLE --plan
 ```
 
 ## 三幕演示对应关系

@@ -5,8 +5,9 @@ import argparse
 import json
 import sys
 
-from .analyzer import analyze
+from .analyzer import analyze, handover_analysis
 from .deliver import build_config, load_config, save_config, verify_fingerprints
+from .handover import HandoverError, run_handover
 from .interpreter import ReplayError, replay
 from .model import ISOLATED, SHARED
 from .parser import parse_board_file, parse_program_file
@@ -144,6 +145,81 @@ def _cmd_check(args) -> int:
     return 0
 
 
+def _cmd_handover(args) -> int:
+    """值班端：凭交付件核对静态交班承诺，再按本机真实回放办理交班。"""
+    cfg = load_config(args.config)
+    fp_problems = verify_fingerprints(cfg, base_dir=args.base_dir)
+    if fp_problems:
+        for p in fp_problems:
+            print(f"✗ {p}")
+        print("旧交付件已失效，交班不得据此办理；请重新 analyze/deliver。", file=sys.stderr)
+        return 3
+    prog = parse_program_file(_resolve(cfg["program"]["path"], args.base_dir))
+    board = parse_board_file(_resolve(cfg["board"]["path"], args.base_dir),
+                             cfg["board"]["name"])
+    report = handover_analysis(analyze(prog, board), args.from_mode, args.to_mode,
+                               licensed_modes=args.license or None)
+
+    print(f"交班静态交付件 {args.from_mode}->{args.to_mode}")
+    print("-" * 72)
+    print(f"边界: {report.boundary}")
+    print(f"嵌套退栈最长 {report.nested_unwind_us}us；排空旧班预算 {report.drain_budget_us}us")
+    for name, pol in report.policies.items():
+        place = "放不进" if pol.placement is None or pol.placement.start is None \
+            else f"[{pol.placement.start},{pol.placement.end})"
+        print(f"  策略 {name:5s} 留存 {pol.retained_bytes:4d}B -> {place}（{pol.note}）")
+    print(f"归属规则: {report.ownership_rule}")
+    print(f"接班人模式许可: {report.licensed_modes} -> "
+          f"{'核准' if report.permitted else '拒绝：' + '；'.join(report.reasons)}")
+
+    if not args.plan:
+        return 0 if report.permitted else 2
+    with open(args.events, encoding="utf-8") as fh:
+        event_list = json.load(fh)
+    plan = {
+        "from_mode": args.from_mode,
+        "to_mode": args.to_mode,
+        "policy": args.policy,
+        "request_at": args.request_at,
+        "teardown_budget_us": args.teardown_budget,
+    }
+    try:
+        hr = run_handover(cfg, event_list, plan, report,
+                          base_dir=args.base_dir, slot_us=args.slot_us,
+                          prog=prog, board=board)
+    except HandoverError as exc:
+        print(f"交班被拒绝: {exc}", file=sys.stderr)
+        return 3
+
+    print("-" * 72)
+    print(f"策略 {hr.policy}：请求于 {hr.requested_at}us，新班开门 {hr.opened_at}us"
+          f"（第 {hr.slot_of(hr.opened_at)} 格）")
+    for rec in hr.records:
+        started = "-" if rec.started is None else f"{rec.started:5d}"
+        finished = "-" if rec.finished is None else f"{rec.finished:5d}"
+        response = "-" if rec.response is None else f"{rec.response:5d}"
+        print(f"  #{rec.seq} {rec.level:4s} 到达={rec.arrival:5d} 启动={started} "
+              f"完成={finished} 响应={response} 归属={rec.owner} [{rec.state}]"
+              f" 完件格={hr.slot_of(rec.finished)}")
+    for fr in hr.frozen:
+        print(f"  冻结旧帧区: 属主={fr.owner} 时刻={fr.frozen_at}us {fr.bytes}B {fr.frames}")
+    print(f"活动栈峰值 {hr.active_peak_bytes}B；开门留存 {hr.retained_bytes}B；"
+          f"在途收尾实测 {hr.teardown_us}us / 承诺 {hr.teardown_budget_us}us")
+    print(f"两班留件 {hr.manifest()}")
+    if hr.violations:
+        print("交班违约：")
+        for v in hr.violations:
+            print(f"  ✗ {v}")
+    else:
+        print("交班全部满足交付件承诺，已按真正跑出的结果办理。")
+    return 0 if hr.ok and report.permitted else 2
+
+
+def _resolve(rel: str, base_dir: str) -> str:
+    import os
+    return rel if os.path.isabs(rel) else os.path.join(base_dir, rel)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="fwstack",
@@ -176,6 +252,23 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("config")
     p.add_argument("--base-dir", default=".")
     p.set_defaults(func=_cmd_check)
+
+    p = sub.add_parser("handover", help="运行时模式切换（交班）：核对承诺并回放两班交接")
+    p.add_argument("config")
+    p.add_argument("events", nargs="?")
+    p.add_argument("--from-mode", required=True)
+    p.add_argument("--to-mode", required=True)
+    p.add_argument("--policy", choices=["drain", "early"], default="drain")
+    p.add_argument("--request-at", type=int, default=0)
+    p.add_argument("--slot-us", type=int, default=1000)
+    p.add_argument("--teardown-budget", type=int, default=None,
+                   help="显式给出在途嵌套收尾承诺(us)；给出后实测超过即判违约，缺省不核对")
+    p.add_argument("--license", action="append",
+                   help="接班人获准的模式，可重复；缺省为程序全部模式")
+    p.add_argument("--plan", action="store_true",
+                   help="给出事件列后实际回放交班，否则只输出静态交班交付件")
+    p.add_argument("--base-dir", default=".")
+    p.set_defaults(func=_cmd_handover)
 
     args = parser.parse_args(argv)
     return args.func(args)

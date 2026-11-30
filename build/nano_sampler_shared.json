@@ -8,7 +8,7 @@
   "board": {
     "name": "NANO",
     "path": "examples/boards/boards.fwboard",
-    "fingerprint": "38b9cb29b2e89216"
+    "fingerprint": "b4a4f2bc54476d44"
   },
   "stack_model": "shared",
   "guarantees": {
@@ -65,5 +65,107 @@
   "modes": {
     "SAMPLE": "sample_entry",
     "CALIB": "calib_entry"
+  },
+  "handover": {
+    "SAMPLE->CALIB": {
+      "boundary": "仅当 ctx==fg 且无活动 high/low 中断（中断栈均空）、旧班前台已回到入口边界时切换才生效；高打断低的嵌套状态在边界之外，此刻只能登记请求",
+      "nested_unwind_us": 800,
+      "drain_budget_us": 2980,
+      "ownership_rule": "事件归属按‘被受理（进入处理函数）时的在岗模式’记账，模式切换不改写已受理事件的归属：切换前已入队/已进入处理函数的 high、low 事件，连同暂停它的调用帧一起留在旧班记录；切换后新到达的事件才记到新班。两级处理函数不属任何模式，故归属取自被中断的前台上下文，而非处理函数自身。",
+      "in_flight": {
+        "low": {
+          "may_be_paused_by": [
+            "high"
+          ],
+          "frames_kept": "低级调用帧 + 被其暂停的旧班前台帧",
+          "owner": "SAMPLE",
+          "finish_budget_us": 600
+        },
+        "high": {
+          "may_be_paused_by": [],
+          "frames_kept": "高级处理帧（叠在低级链上时整链一并保留）",
+          "owner": "SAMPLE",
+          "finish_budget_us": 200
+        }
+      },
+      "licensed_modes": [
+        "CALIB",
+        "SAMPLE"
+      ],
+      "policies": {
+        "drain": {
+          "retained_bytes": 352,
+          "fits": true,
+          "note": "旧班排空后开门，仅留存新班前台峰值所需连续栈",
+          "placement": {
+            "name": "drain_retained",
+            "size": 352,
+            "start": 0,
+            "end": 352
+          }
+        },
+        "early": {
+          "retained_bytes": 1116,
+          "fits": false,
+          "note": "旧班最深前台帧+嵌套中断链冻结，新班前台另起一段，两者不得重叠",
+          "placement": {
+            "name": "frozen_legacy_plus_new",
+            "size": 1116,
+            "start": null,
+            "end": null
+          }
+        }
+      }
+    },
+    "CALIB->SAMPLE": {
+      "boundary": "仅当 ctx==fg 且无活动 high/low 中断（中断栈均空）、旧班前台已回到入口边界时切换才生效；高打断低的嵌套状态在边界之外，此刻只能登记请求",
+      "nested_unwind_us": 800,
+      "drain_budget_us": 3050,
+      "ownership_rule": "事件归属按‘被受理（进入处理函数）时的在岗模式’记账，模式切换不改写已受理事件的归属：切换前已入队/已进入处理函数的 high、low 事件，连同暂停它的调用帧一起留在旧班记录；切换后新到达的事件才记到新班。两级处理函数不属任何模式，故归属取自被中断的前台上下文，而非处理函数自身。",
+      "in_flight": {
+        "low": {
+          "may_be_paused_by": [
+            "high"
+          ],
+          "frames_kept": "低级调用帧 + 被其暂停的旧班前台帧",
+          "owner": "CALIB",
+          "finish_budget_us": 600
+        },
+        "high": {
+          "may_be_paused_by": [],
+          "frames_kept": "高级处理帧（叠在低级链上时整链一并保留）",
+          "owner": "CALIB",
+          "finish_budget_us": 200
+        }
+      },
+      "licensed_modes": [
+        "CALIB",
+        "SAMPLE"
+      ],
+      "policies": {
+        "drain": {
+          "retained_bytes": 352,
+          "fits": true,
+          "note": "旧班排空后开门，仅留存新班前台峰值所需连续栈",
+          "placement": {
+            "name": "drain_retained",
+            "size": 352,
+            "start": 0,
+            "end": 352
+          }
+        },
+        "early": {
+          "retained_bytes": 1116,
+          "fits": false,
+          "note": "旧班最深前台帧+嵌套中断链冻结，新班前台另起一段，两者不得重叠",
+          "placement": {
+            "name": "frozen_legacy_plus_new",
+            "size": 1116,
+            "start": null,
+            "end": null
+          }
+        }
+      }
+    }
   }
 }

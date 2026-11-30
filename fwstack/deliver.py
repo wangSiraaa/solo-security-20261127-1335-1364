@@ -10,7 +10,7 @@ import json
 import os
 from dataclasses import asdict
 
-from .analyzer import AnalysisResult
+from .analyzer import AnalysisResult, handover_analysis
 from .model import ISOLATED, SHARED, Board, Program
 
 
@@ -72,7 +72,37 @@ def build_config(result: AnalysisResult, stack_model: str,
         "memory_layout": [asdict(r) for r in plan.regions],
         "open_points": [asdict(op) for op in result.open_points],
         "modes": {m.name: m.entry for m in prog.modes.values()},
+        "handover": handover_promises(result),
     }
+
+
+def handover_promises(result: AnalysisResult) -> dict:
+    """把每一对可达模式的交班静态交付件序列化进配置，值班端据此核对本机帧/时限/许可。"""
+    out = {}
+    names = list(result.program.modes)
+    for from_mode in names:
+        for to_mode in names:
+            if from_mode == to_mode:
+                continue
+            rep = handover_analysis(result, from_mode, to_mode)
+            out[f"{from_mode}->{to_mode}"] = {
+                "boundary": rep.boundary,
+                "nested_unwind_us": rep.nested_unwind_us,
+                "drain_budget_us": rep.drain_budget_us,
+                "ownership_rule": rep.ownership_rule,
+                "in_flight": rep.in_flight,
+                "licensed_modes": rep.licensed_modes,
+                "policies": {
+                    name: {
+                        "retained_bytes": pol.retained_bytes,
+                        "fits": pol.fits,
+                        "note": pol.note,
+                        "placement": asdict(pol.placement) if pol.placement else None,
+                    }
+                    for name, pol in rep.policies.items()
+                },
+            }
+    return out
 
 
 def save_config(cfg: dict, path: str) -> None:

@@ -43,3 +43,24 @@ board MID {
     deadline high 600 us;
     deadline low  2000 us;
 }
+
+# 交班教学板：RAM 充裕，能同时容纳“先上抄录班”策略冻结的旧班帧区与新班前台
+# （early 留存 = 旧班最深前台 344B + 嵌套中断链 420B + 新班前台 352B = 1116B）。
+# 同一固件在 NANO 上该策略会因连续空间不足被静态交付件判为放不下。
+board HANDOVER {
+    ram 4096 bytes;
+    reserve vectors   [4000, 4096);
+    period 20000 us;
+    deadline high 1400 us;
+    deadline low  3000 us;
+}
+
+# 宽松响应教学板：把 high 最晚响应放宽到 1700us，使“仅移动开放点”的推迟版
+# （high 最坏响应 1640us）仍可分析交付，便于对照旧交付件演示在途收尾越界。
+board LOOSE {
+    ram 4096 bytes;
+    reserve vectors   [4000, 4096);
+    period 20000 us;
+    deadline high 1700 us;
+    deadline low  3000 us;
+}

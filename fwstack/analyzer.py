@@ -11,6 +11,10 @@ from .model import HIGH, LOW, LEVELS, ISOLATED, SHARED, Board, Function, Program
 
 _HIGHER = {HIGH: (), LOW: (HIGH,)}
 
+# 交班（运行时模式切换）的两种收尾策略
+DRAIN = "drain"        # 排空旧班：先彻底排空旧班全部在途帧，再开门放新班
+EARLY = "early"        # 先上抄录班：新班先接新事件，旧班帧区冻结留底、不得触碰
+
 
 @dataclass
 class OpenPoint:
@@ -87,6 +91,45 @@ class AnalysisResult:
     @property
     def ok(self) -> bool:
         return not self.gaps
+
+
+@dataclass
+class HandoverPolicy:
+    """一种交班策略的静态承诺。
+
+    retained_bytes：切换被核准瞬间必须原样保留、不得复用的内存（旧班冻结资源）。
+    placement：该保留区在板卡空闲块中的具体放置（放不进则 start=None）。
+    """
+    name: str
+    retained_bytes: int
+    placement: RegionPlacement | None
+    fits: bool
+    note: str
+
+
+@dataclass
+class HandoverReport:
+    """交班（运行时模式切换）交付件：边界、留存资源、在途事件处理依据。
+
+    边界（boundary）——切换只允许发生在“无活动中断、且旧班前台已回到入口边界”的
+    外沿点。低级中断保留调用者帧、又被高级中断暂停形成嵌套时，该状态在边界之外，
+    此刻请求切换只能登记，不能生效。
+    """
+    from_mode: str
+    to_mode: str
+    # —— 允许切换的边界 ——
+    boundary: str
+    nested_unwind_us: int               # 任意嵌套（高打断低）从最深点完全退栈的最长时间
+    drain_budget_us: int                # 排空旧班：切换登记后旧班彻底排空所需最长时间
+    # —— 留存资源 ——
+    policies: dict[str, HandoverPolicy]
+    # —— 在途事件处理依据（归属规则）——
+    ownership_rule: str
+    in_flight: dict[str, dict]          # 每个等级在切换点可能在途的事件及其归属
+    # —— 接班人模式许可 ——
+    licensed_modes: list[str]
+    permitted: bool
+    reasons: list[str] = field(default_factory=list)
 
 
 class _Walker:
@@ -381,3 +424,123 @@ def _search_placement(sizes: list[int], free: list[tuple[int, int]]):
     for idx, answer in zip(order, found):
         result[idx] = answer
     return result
+
+
+def handover_analysis(result: AnalysisResult, from_mode: str, to_mode: str,
+                      licensed_modes: list[str] | None = None) -> HandoverReport:
+    """依据已算好的实际开放点、嵌套路径与归属规则，给出运行时模式切换的交付件。
+
+    纯静态：不回放具体事件列，只给出“在任意可达嵌套状态下请求切换”的安全边界与
+    资源承诺。值班端再拿这份交付件去核对本机当下的帧、剩余时间与接班人许可。
+    """
+    prog = result.program
+    board = result.board
+    if from_mode not in prog.modes or to_mode not in prog.modes:
+        raise ValueError(f"模式须取自 {sorted(prog.modes)}，收到 {from_mode!r}->{to_mode!r}")
+    licensed = sorted(licensed_modes if licensed_modes is not None else prog.modes)
+    reasons: list[str] = []
+
+    low_lr = result.level_reports[LOW]
+    high_lr = result.level_reports[HIGH]
+    from_mr = result.mode_reports[from_mode]
+
+    # ---- 边界 1：嵌套退栈时间 ---------------------------------------------
+    # 低级中断保留前台/低级调用帧，又被高级中断暂停。最深嵌套状态 = 低级处理函数
+    # 最深帧 + 高级处理函数峰值链；从该点完全退栈要走完高级剩余与低级剩余处理。
+    # 用处理函数总执行时间作为“从进入到完全返回”的安全上界，嵌套退栈即两者之和。
+    nested_unwind = high_lr.handler_time + low_lr.handler_time
+
+    # ---- 边界 2：排空旧班预算 ---------------------------------------------
+    # 排空旧班 = 在途嵌套链先退栈，再让旧班前台从最深调用点返回到入口边界。
+    drain_budget = nested_unwind + from_mr.fg_time
+
+    boundary = (
+        "仅当 ctx==fg 且无活动 high/low 中断（中断栈均空）、旧班前台已回到入口"
+        "边界时切换才生效；高打断低的嵌套状态在边界之外，此刻只能登记请求"
+    )
+
+    # ---- 留存资源：两种策略各需冻结的内存 --------------------------------
+    # 排空旧班：旧班帧在开门前全部弹出，只需保住新班自身前台峰值。
+    drain_need = max(mr.fg_peak for mr in result.mode_reports.values())
+    # 先上抄录班：旧班最深前台帧 + 完整嵌套中断链原样冻结，新班另起一段前台帧。
+    legacy_frozen = from_mr.fg_peak + low_lr.nested_peak
+    early_need = legacy_frozen + result.mode_reports[to_mode].fg_peak
+
+    policies: dict[str, HandoverPolicy] = {}
+    if board is None:
+        policies[DRAIN] = HandoverPolicy(
+            DRAIN, drain_need, None, True,
+            "未绑板卡：仅给出留存字节数，不做放置")
+        policies[EARLY] = HandoverPolicy(
+            EARLY, early_need, None, True,
+            "未绑板卡：旧班冻结区 + 新班前台区，仅给出字节数")
+    else:
+        policies[DRAIN] = _place_legacy(board, DRAIN, drain_need,
+                                        "drain_retained")
+        policies[EARLY] = _place_legacy(board, EARLY, early_need,
+                                        "frozen_legacy_plus_new")
+        for pol in policies.values():
+            if not pol.fits:
+                reasons.append(
+                    f"留存资源放不下[{pol.name}]: 需冻结 {pol.retained_bytes}B，"
+                    "板卡空闲块无足够连续空间"
+                )
+
+    # ---- 在途事件处理依据：归属规则 ---------------------------------------
+    ownership = (
+        "事件归属按‘被受理（进入处理函数）时的在岗模式’记账，模式切换不改写已受理"
+        "事件的归属：切换前已入队/已进入处理函数的 high、low 事件，连同暂停它的调用"
+        "帧一起留在旧班记录；切换后新到达的事件才记到新班。两级处理函数不属任何模式，"
+        "故归属取自被中断的前台上下文，而非处理函数自身。"
+    )
+    in_flight = {
+        LOW: {
+            "may_be_paused_by": [HIGH],
+            "frames_kept": "低级调用帧 + 被其暂停的旧班前台帧",
+            "owner": from_mode,
+            "finish_budget_us": low_lr.handler_time,
+        },
+        HIGH: {
+            "may_be_paused_by": [],
+            "frames_kept": "高级处理帧（叠在低级链上时整链一并保留）",
+            "owner": from_mode,
+            "finish_budget_us": high_lr.handler_time,
+        },
+    }
+
+    # ---- 接班人模式许可 ---------------------------------------------------
+    if to_mode not in licensed:
+        reasons.append(
+            f"接班人只获 {licensed} 模式许可，不含目标模式 {to_mode!r}；"
+            "抄录交付必须停止，不得据此切换"
+        )
+
+    return HandoverReport(
+        from_mode=from_mode,
+        to_mode=to_mode,
+        boundary=boundary,
+        nested_unwind_us=nested_unwind,
+        drain_budget_us=drain_budget,
+        policies=policies,
+        ownership_rule=ownership,
+        in_flight=in_flight,
+        licensed_modes=licensed,
+        permitted=not reasons,
+        reasons=reasons,
+    )
+
+
+def _place_legacy(board: Board, policy: str, need: int, region_name: str) -> HandoverPolicy:
+    """在板卡空闲块中为交班留存区找一段连续空间（复用放置搜索的判定口径）。"""
+    free = board.free_gaps()
+    placement = RegionPlacement(region_name, need, None, None)
+    for base, size in sorted(free, key=lambda g: g[1], reverse=True):
+        if size >= need:
+            placement.start = base
+            placement.end = base + need
+            break
+    note = {
+        DRAIN: "旧班排空后开门，仅留存新班前台峰值所需连续栈",
+        EARLY: "旧班最深前台帧+嵌套中断链冻结，新班前台另起一段，两者不得重叠",
+    }[policy]
+    return HandoverPolicy(policy, need, placement, placement.start is not None, note)
