@@ -1,0 +1,573 @@
+{
+  "approved_configs": [
+    {
+      "approved": true,
+      "config_id": "plain_projector",
+      "version": "v1"
+    },
+    {
+      "approved": true,
+      "config_id": "flat_crush",
+      "version": "v1"
+    }
+  ],
+  "format": "platedoc-discrimination-cert-v1",
+  "meta": {
+    "comps": [
+      0,
+      1,
+      2
+    ],
+    "cut_ledger": null,
+    "editions": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "note": "pair identity is colour/grey relation, NOT outline; same outline in adjacent prints does not imply same sample colour",
+  "pairs": [
+    {
+      "authorized": {
+        "a": true,
+        "b": true
+      },
+      "bounds": [
+        {
+          "approved": true,
+          "config_id": "plain_projector",
+          "displayed_a": 70,
+          "displayed_b": 100,
+          "gap": 30,
+          "min_gap": 20,
+          "order_ok": true,
+          "reason_code": "ok",
+          "usable": true,
+          "version": "v1"
+        },
+        {
+          "approved": true,
+          "config_id": "flat_crush",
+          "displayed_a": 80,
+          "displayed_b": 80,
+          "gap": 0,
+          "min_gap": 20,
+          "order_ok": false,
+          "reason_code": "same_gray",
+          "usable": false,
+          "version": "v1"
+        }
+      ],
+      "candidate_windows": [
+        {
+          "a_gray": 150,
+          "b_gray": 154,
+          "label": "pair_r0_top_sibling",
+          "rect": [
+            160,
+            208,
+            272,
+            288
+          ],
+          "why": "same outline, different sample colour"
+        }
+      ],
+      "canonical": {
+        "a_gray": 167,
+        "b_gray": 171
+      },
+      "cells": {
+        "a": [
+          160,
+          128,
+          272,
+          208
+        ],
+        "b": [
+          272,
+          128,
+          384,
+          208
+        ]
+      },
+      "cut_ok": null,
+      "legal_samples": {
+        "a": [
+          166,
+          134,
+          266,
+          202
+        ],
+        "b": [
+          278,
+          134,
+          378,
+          202
+        ]
+      },
+      "order": "a<b",
+      "origin": "protected_rect_0",
+      "pair_id": "pair_r0_top",
+      "region": [
+        160,
+        128,
+        384,
+        208
+      ],
+      "required_gap": 20
+    },
+    {
+      "authorized": {
+        "a": true,
+        "b": true
+      },
+      "bounds": [
+        {
+          "approved": true,
+          "config_id": "plain_projector",
+          "displayed_a": 80,
+          "displayed_b": 100,
+          "gap": 20,
+          "min_gap": 20,
+          "order_ok": true,
+          "reason_code": "ok",
+          "usable": true,
+          "version": "v1"
+        },
+        {
+          "approved": true,
+          "config_id": "flat_crush",
+          "displayed_a": 80,
+          "displayed_b": 80,
+          "gap": 0,
+          "min_gap": 20,
+          "order_ok": false,
+          "reason_code": "same_gray",
+          "usable": false,
+          "version": "v1"
+        }
+      ],
+      "candidate_windows": [
+        {
+          "a_gray": 167,
+          "b_gray": 171,
+          "label": "pair_r0_bottom_sibling",
+          "rect": [
+            160,
+            128,
+            272,
+            208
+          ],
+          "why": "same outline, different sample colour"
+        }
+      ],
+      "canonical": {
+        "a_gray": 150,
+        "b_gray": 154
+      },
+      "cells": {
+        "a": [
+          160,
+          208,
+          272,
+          288
+        ],
+        "b": [
+          272,
+          208,
+          384,
+          288
+        ]
+      },
+      "cut_ok": null,
+      "legal_samples": {
+        "a": [
+          166,
+          214,
+          266,
+          282
+        ],
+        "b": [
+          278,
+          214,
+          378,
+          282
+        ]
+      },
+      "order": "a<b",
+      "origin": "protected_rect_0",
+      "pair_id": "pair_r0_bottom",
+      "region": [
+        160,
+        208,
+        384,
+        288
+      ],
+      "required_gap": 20
+    },
+    {
+      "authorized": {
+        "a": true,
+        "b": true
+      },
+      "bounds": [
+        {
+          "approved": true,
+          "config_id": "plain_projector",
+          "displayed_a": 70,
+          "displayed_b": 100,
+          "gap": 30,
+          "min_gap": 20,
+          "order_ok": true,
+          "reason_code": "ok",
+          "usable": true,
+          "version": "v1"
+        },
+        {
+          "approved": true,
+          "config_id": "flat_crush",
+          "displayed_a": 80,
+          "displayed_b": 80,
+          "gap": 0,
+          "min_gap": 20,
+          "order_ok": false,
+          "reason_code": "same_gray",
+          "usable": false,
+          "version": "v1"
+        }
+      ],
+      "candidate_windows": [
+        {
+          "a_gray": 150,
+          "b_gray": 154,
+          "label": "pair_r1_top_sibling",
+          "rect": [
+            768,
+            720,
+            912,
+            832
+          ],
+          "why": "same outline, different sample colour"
+        }
+      ],
+      "canonical": {
+        "a_gray": 167,
+        "b_gray": 171
+      },
+      "cells": {
+        "a": [
+          768,
+          608,
+          912,
+          720
+        ],
+        "b": [
+          912,
+          608,
+          1056,
+          720
+        ]
+      },
+      "cut_ok": null,
+      "legal_samples": {
+        "a": [
+          774,
+          614,
+          906,
+          714
+        ],
+        "b": [
+          918,
+          614,
+          1050,
+          714
+        ]
+      },
+      "order": "a<b",
+      "origin": "protected_rect_1",
+      "pair_id": "pair_r1_top",
+      "region": [
+        768,
+        608,
+        1056,
+        720
+      ],
+      "required_gap": 20
+    },
+    {
+      "authorized": {
+        "a": true,
+        "b": true
+      },
+      "bounds": [
+        {
+          "approved": true,
+          "config_id": "plain_projector",
+          "displayed_a": 80,
+          "displayed_b": 100,
+          "gap": 20,
+          "min_gap": 20,
+          "order_ok": true,
+          "reason_code": "ok",
+          "usable": true,
+          "version": "v1"
+        },
+        {
+          "approved": true,
+          "config_id": "flat_crush",
+          "displayed_a": 80,
+          "displayed_b": 80,
+          "gap": 0,
+          "min_gap": 20,
+          "order_ok": false,
+          "reason_code": "same_gray",
+          "usable": false,
+          "version": "v1"
+        }
+      ],
+      "candidate_windows": [
+        {
+          "a_gray": 167,
+          "b_gray": 171,
+          "label": "pair_r1_bottom_sibling",
+          "rect": [
+            768,
+            608,
+            912,
+            720
+          ],
+          "why": "same outline, different sample colour"
+        }
+      ],
+      "canonical": {
+        "a_gray": 150,
+        "b_gray": 154
+      },
+      "cells": {
+        "a": [
+          768,
+          720,
+          912,
+          832
+        ],
+        "b": [
+          912,
+          720,
+          1056,
+          832
+        ]
+      },
+      "cut_ok": null,
+      "legal_samples": {
+        "a": [
+          774,
+          726,
+          906,
+          826
+        ],
+        "b": [
+          918,
+          726,
+          1050,
+          826
+        ]
+      },
+      "order": "a<b",
+      "origin": "protected_rect_1",
+      "pair_id": "pair_r1_bottom",
+      "region": [
+        768,
+        720,
+        1056,
+        832
+      ],
+      "required_gap": 20
+    },
+    {
+      "authorized": {
+        "a": true,
+        "b": true
+      },
+      "bounds": [
+        {
+          "approved": true,
+          "config_id": "plain_projector",
+          "displayed_a": 70,
+          "displayed_b": 100,
+          "gap": 30,
+          "min_gap": 20,
+          "order_ok": true,
+          "reason_code": "ok",
+          "usable": true,
+          "version": "v1"
+        },
+        {
+          "approved": true,
+          "config_id": "flat_crush",
+          "displayed_a": 80,
+          "displayed_b": 80,
+          "gap": 0,
+          "min_gap": 20,
+          "order_ok": false,
+          "reason_code": "same_gray",
+          "usable": false,
+          "version": "v1"
+        }
+      ],
+      "candidate_windows": [
+        {
+          "a_gray": 150,
+          "b_gray": 154,
+          "label": "pair_r2_top_sibling",
+          "rect": [
+            416,
+            432,
+            528,
+            512
+          ],
+          "why": "same outline, different sample colour"
+        }
+      ],
+      "canonical": {
+        "a_gray": 167,
+        "b_gray": 171
+      },
+      "cells": {
+        "a": [
+          416,
+          352,
+          528,
+          432
+        ],
+        "b": [
+          528,
+          352,
+          640,
+          432
+        ]
+      },
+      "cut_ok": null,
+      "legal_samples": {
+        "a": [
+          422,
+          358,
+          522,
+          426
+        ],
+        "b": [
+          534,
+          358,
+          634,
+          426
+        ]
+      },
+      "order": "a<b",
+      "origin": "protected_rect_2",
+      "pair_id": "pair_r2_top",
+      "region": [
+        416,
+        352,
+        640,
+        432
+      ],
+      "required_gap": 20
+    },
+    {
+      "authorized": {
+        "a": true,
+        "b": true
+      },
+      "bounds": [
+        {
+          "approved": true,
+          "config_id": "plain_projector",
+          "displayed_a": 80,
+          "displayed_b": 100,
+          "gap": 20,
+          "min_gap": 20,
+          "order_ok": true,
+          "reason_code": "ok",
+          "usable": true,
+          "version": "v1"
+        },
+        {
+          "approved": true,
+          "config_id": "flat_crush",
+          "displayed_a": 80,
+          "displayed_b": 80,
+          "gap": 0,
+          "min_gap": 20,
+          "order_ok": false,
+          "reason_code": "same_gray",
+          "usable": false,
+          "version": "v1"
+        }
+      ],
+      "candidate_windows": [
+        {
+          "a_gray": 167,
+          "b_gray": 171,
+          "label": "pair_r2_bottom_sibling",
+          "rect": [
+            416,
+            352,
+            528,
+            432
+          ],
+          "why": "same outline, different sample colour"
+        }
+      ],
+      "canonical": {
+        "a_gray": 150,
+        "b_gray": 154
+      },
+      "cells": {
+        "a": [
+          416,
+          432,
+          528,
+          512
+        ],
+        "b": [
+          528,
+          432,
+          640,
+          512
+        ]
+      },
+      "cut_ok": null,
+      "legal_samples": {
+        "a": [
+          422,
+          438,
+          522,
+          506
+        ],
+        "b": [
+          534,
+          438,
+          634,
+          506
+        ]
+      },
+      "order": "a<b",
+      "origin": "protected_rect_2",
+      "pair_id": "pair_r2_bottom",
+      "region": [
+        416,
+        432,
+        640,
+        512
+      ],
+      "required_gap": 20
+    }
+  ],
+  "policy": {
+    "gap": "displayed gap >= required_gap per pair",
+    "order": "displayed order must match original order",
+    "sample_inset_px": 6
+  }
+}

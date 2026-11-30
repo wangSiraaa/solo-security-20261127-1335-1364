@@ -4,6 +4,148 @@
     1,
     2
   ],
+  "discrimination_gate_selfcheck": {
+    "flat_crush": {
+      "pair_r0_bottom": {
+        "gap": 0,
+        "reason_code": "same_gray",
+        "usable": false
+      },
+      "pair_r0_top": {
+        "gap": 0,
+        "reason_code": "same_gray",
+        "usable": false
+      },
+      "pair_r1_bottom": {
+        "gap": 0,
+        "reason_code": "same_gray",
+        "usable": false
+      },
+      "pair_r1_top": {
+        "gap": 0,
+        "reason_code": "same_gray",
+        "usable": false
+      },
+      "pair_r2_bottom": {
+        "gap": 0,
+        "reason_code": "same_gray",
+        "usable": false
+      },
+      "pair_r2_top": {
+        "gap": 0,
+        "reason_code": "same_gray",
+        "usable": false
+      }
+    },
+    "plain_projector": {
+      "pair_r0_bottom": {
+        "gap": 20,
+        "reason_code": "ok",
+        "usable": true
+      },
+      "pair_r0_top": {
+        "gap": 30,
+        "reason_code": "ok",
+        "usable": true
+      },
+      "pair_r1_bottom": {
+        "gap": 20,
+        "reason_code": "ok",
+        "usable": true
+      },
+      "pair_r1_top": {
+        "gap": 30,
+        "reason_code": "ok",
+        "usable": true
+      },
+      "pair_r2_bottom": {
+        "gap": 20,
+        "reason_code": "ok",
+        "usable": true
+      },
+      "pair_r2_top": {
+        "gap": 30,
+        "reason_code": "ok",
+        "usable": true
+      }
+    }
+  },
+  "discrimination_pairs": [
+    "pair_r0_top",
+    "pair_r0_bottom",
+    "pair_r1_top",
+    "pair_r1_bottom",
+    "pair_r2_top",
+    "pair_r2_bottom"
+  ],
+  "discrimination_true_region": {
+    "pair_r0_bottom": {
+      "canonical": {
+        "a": 134,
+        "b": 138
+      },
+      "match": true,
+      "observed": {
+        "a": 134,
+        "b": 138
+      }
+    },
+    "pair_r0_top": {
+      "canonical": {
+        "a": 151,
+        "b": 155
+      },
+      "match": true,
+      "observed": {
+        "a": 151,
+        "b": 155
+      }
+    },
+    "pair_r1_bottom": {
+      "canonical": {
+        "a": 134,
+        "b": 138
+      },
+      "match": true,
+      "observed": {
+        "a": 134,
+        "b": 138
+      }
+    },
+    "pair_r1_top": {
+      "canonical": {
+        "a": 151,
+        "b": 155
+      },
+      "match": true,
+      "observed": {
+        "a": 151,
+        "b": 155
+      }
+    },
+    "pair_r2_bottom": {
+      "canonical": {
+        "a": 134,
+        "b": 138
+      },
+      "match": true,
+      "observed": {
+        "a": 134,
+        "b": 138
+      }
+    },
+    "pair_r2_top": {
+      "canonical": {
+        "a": 151,
+        "b": 155
+      },
+      "match": true,
+      "observed": {
+        "a": 151,
+        "b": 155
+      }
+    }
+  },
   "editions": [
     0,
     1,
@@ -18,7 +160,8 @@
     "PNG: 8-bit RGB, non-interlaced, chunks IHDR/IDAT/IEND only.",
     "No edition metadata is embedded in any PNG.",
     "Within a composition every edition is identical except its marks.",
-    "Protected colour patches keep fixed values; marks avoid them."
+    "Protected colour patches keep fixed values; marks avoid them.",
+    "Pair identity is the colour/grey relation, never the outline."
   ],
   "plate_hashes": {
     "plate_c0_e0.png": "b17f1a75ebbf70ab1e823eef142f81d98ee894e5a5f2c971330ea8594350c2e1",

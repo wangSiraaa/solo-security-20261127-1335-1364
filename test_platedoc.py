@@ -14,7 +14,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from platedoc import pngcodec, ed25519, mark, detect, content, layout, issue, \
-    verifylib
+    verifylib, colorgate
 from platedoc.pngcodec import Image, read_png, write_png
 from platedoc.transforms import crop, transform_piece, rotate_k, scale_nn, \
     quantize
@@ -271,6 +271,155 @@ def test_reissue_protected_values():
     check("reissue has no old-colour residue", residue == 0)
 
 
+def test_colour_gate():
+    """Colour-discrimination gate: the exact scenarios the brief names."""
+    spec = layout.layout_spec()
+    configs = [
+        {"config_id": "plain", "version": "v1", "approved": True,
+         "display_map": {"151": 70, "155": 100, "134": 80, "138": 100}},
+        {"config_id": "crush", "version": "v1", "approved": True,
+         "collapse_to": 80},
+    ]
+    pairs = colorgate.derive_pairs(spec)
+    pair = colorgate.find_pair(pairs, "pair_r0_top")
+    # identity is the grey relation, not the outline
+    check("pair identity is grey relation (a<b, canonical 64-style)",
+          pair["order"] == "a<b" and pair["canonical"]["a_gray"] <
+          pair["canonical"]["b_gray"])
+    # adjacent candidate window shares the outline but NOT the colour
+    cand = pair["candidate_windows"][0]
+    check("adjacent window same outline, different sample colour",
+          cand["a_gray"] != pair["canonical"]["a_gray"] or
+          cand["b_gray"] != pair["canonical"]["b_gray"])
+
+    # verdict under registered plain projector: 70/100, gap 30, order kept
+    res_ok = colorgate.check_display(pair, 70, 100)
+    check("plain 70/100 -> ok (gap>=20, order kept)",
+          res_ok["ok"] and res_ok["gap"] == 30)
+    # same device pushed to 80/80: must be blocked as same grey
+    res_flat = colorgate.check_display(pair, 80, 80)
+    check("both cells at 80 -> blocked (same_gray)",
+          not res_flat["ok"] and res_flat["reason_code"] == "same_gray")
+    # a calibrated display that reverses order must be blocked
+    res_rev = colorgate.check_display(pair, 100, 70)
+    check("reversed displayed order -> blocked (order_reversed)",
+          not res_rev["ok"] and res_rev["reason_code"] == "order_reversed")
+
+    # certificate: plain usable, crush blocked for every pair
+    cert = colorgate.build_certificate(pairs, configs)
+    cp = colorgate.find_pair(cert["pairs"], "pair_r0_top")
+    by = {b["config_id"]: b for b in cp["bounds"]}
+    check("cert: plain usable, crush blocked",
+          by["plain"]["usable"] and not by["crush"]["usable"])
+
+    # --- method 2: one valid actual read, bound to this session ----------
+    sess = {"session_id": "S1", "device_id": "devA", "config_id": "plain"}
+    ref = {"a_gray": pair["canonical"]["a_gray"],
+           "b_gray": pair["canonical"]["b_gray"]}
+    read = {"valid": True, "pair_id": pair["pair_id"], "session_id": "S1",
+            "device_id": "devA", "config_id": "plain", "nonce": "n1",
+            "measured_a": 70, "measured_b": 100,
+            "sample_rect": pair["legal_samples"]["a"]}
+    led = colorgate.ReadLedger()
+    t = colorgate.evaluate_method2(pair, ref, read, sess, led, "stu1")
+    check("method2 valid read -> issued", t["status"] == "issued")
+
+    # the same read replayed for a different session must be refused.  The
+    # classroom keeps ONE persistent ledger; replay detection lives there.
+    sess2 = {"session_id": "S2", "device_id": "devA", "config_id": "plain"}
+    bad = dict(read)
+    bad["session_id"] = "S2"   # attacker rewrites session id on the record
+    t2 = colorgate.evaluate_method2(pair, ref, bad, sess2, led, "stu2")
+    check("method2 replay of a spent nonce in another session -> blocked",
+          t2["status"] == "blocked" and
+          t2["reason_code"] == "read_reused_across_sessions")
+    # reusing the same read within its ORIGINAL session is fine (idempotent)
+    t3 = colorgate.evaluate_method2(pair, ref, read, sess, led, "stu3")
+    check("method2 same read within its own session is idempotent",
+          t3["status"] == "issued")
+    # a nonce spent on devA cannot be presented on devB in a new session
+    sessb = {"session_id": "S2", "device_id": "devB", "config_id": "plain"}
+    badb = dict(read, session_id="S2", device_id="devB")
+    t3b = colorgate.evaluate_method2(pair, ref, badb, sessb, led, "stu3b")
+    check("method2 spent nonce on a different device -> blocked",
+          t3b["status"] == "blocked")
+
+    # wrong window: a read from the sibling (same outline) cannot substitute
+    wread = dict(read)
+    wread["nonce"] = "nw"
+    wread["sample_rect"] = pair["candidate_windows"][0]["rect"]
+    led4 = colorgate.ReadLedger()
+    t4 = colorgate.evaluate_method2(pair, ref, wread, sess, led4, "stu4")
+    check("method2 wrong (adjacent) window -> blocked",
+          t4["status"] == "blocked" and t4["reason_code"] == "wrong_window")
+
+    # --- method 1: bounds rely only on covering calibration -------------
+    survey_ok = {"config_id": "plain", "config_version": "v1",
+                 "session_id": "S1", "device_id": "devA",
+                 "coverage_rect": [0, 0, 400, 400]}
+    cfg = {"config_id": "plain", "version": "v1", "approved": True}
+    m1 = colorgate.evaluate_method1(pair, cp["bounds"], cfg, survey_ok, sess,
+                                    "stu5")
+    check("method1 covering survey -> issued", m1["status"] == "issued")
+    survey_bad = dict(survey_ok)
+    survey_bad["coverage_rect"] = [900, 700, 1200, 960]
+    m1b = colorgate.evaluate_method1(pair, cp["bounds"], cfg, survey_bad,
+                                     sess, "stu6")
+    check("method1 non-covering survey -> blocked",
+          m1b["status"] == "blocked")
+    survey_stale = dict(survey_ok)
+    survey_stale["session_id"] = "SX"
+    m1c = colorgate.evaluate_method1(pair, cp["bounds"], cfg, survey_stale,
+                                     sess, "stu7")
+    check("method1 stale (other-session) survey -> blocked",
+          m1c["status"] == "blocked")
+
+    # --- withdrawal of an authorised cell blocks even a perfect read -----
+    wpair = colorgate.derive_pairs(
+        dict(spec, discrimination_overrides={"pair_r0_top": {"withdraw_b": True}}))
+    wp = colorgate.find_pair(wpair, "pair_r0_top")
+    ledw = colorgate.ReadLedger()
+    tw = colorgate.evaluate_method2(wp, ref, dict(read, nonce="nw2"), sess,
+                                    ledw, "stu8")
+    check("withdrawn reference cell -> blocked",
+          tw["status"] == "blocked" and tw["reason_code"] == "reference_withdrawn")
+
+    # --- ticket ledger preserves a positive ticket against a bad re-check
+    tl = colorgate.TicketLedger()
+    tl.record(t)                                    # issued for stu1
+    bad_again = colorgate.evaluate_method2(
+        pair, ref, dict(read, nonce="nz", measured_a=80, measured_b=80),
+        sess, colorgate.ReadLedger(), "stu1")
+    kept = tl.record(bad_again)
+    cw = tl.student_courseware("stu1")
+    check("bad substitute does not revoke a positive ticket",
+          cw["status"] == "issued" and
+          cw.get("substitution_refused", {}).get("reason_code") == "same_gray")
+
+
+def test_colour_gate_certificate_signed():
+    """Issuer emits a signed reference bundle the classroom can verify."""
+    pairs = colorgate.derive_pairs(layout.layout_spec())
+    configs = [{"config_id": "plain", "version": "v1", "approved": True,
+                "display_map": {"151": 70, "155": 100, "134": 80, "138": 100}}]
+    built = layout.build_reference_bundle(pairs, configs, b"\x55" * 32)
+    check("discrimination reference bundle verifies",
+          layout.verify_reference_bundle(built["bundle"],
+                                         built["signature_hex"]))
+    tampered = json.loads(json.dumps(built["bundle"]))
+    tampered["references"][0]["a_gray"] += 1
+    check("tampered discrimination reference rejected",
+          not layout.verify_reference_bundle(tampered,
+                                             built["signature_hex"]))
+    # withdrawn cell is not shipped in the signed reference
+    wp = colorgate.derive_pairs(dict(layout.layout_spec(),
+        discrimination_overrides={"pair_r0_top": {"withdraw_b": True}}))
+    wb = layout.build_reference_bundle(wp, configs, b"\x55" * 32)
+    ids = [r["pair_id"] for r in wb["bundle"]["references"]]
+    check("withdrawn pair absent from signed reference",
+          "pair_r0_top" not in ids)
+
+
 def test_strip_and_verify_via_entrypoints():
     """Full path through issued.py / framer.py / verify.py in a temp dir."""
     here = os.path.dirname(os.path.abspath(__file__))
@@ -312,6 +461,8 @@ def main():
     test_anti_guess_and_protected()
     test_masking_never_guesses()
     test_reissue_protected_values()
+    test_colour_gate()
+    test_colour_gate_certificate_signed()
     test_strip_and_verify_via_entrypoints()
     print("\n" + ("ALL TESTS PASSED" if not FAILED
                   else "FAILURES: %s" % FAILED))

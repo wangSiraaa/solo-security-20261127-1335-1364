@@ -1,4 +1,55 @@
 {
+  "colour_gate": {
+    "blocked_reference_withdrawn": {
+      "reason": "reference_withdrawn",
+      "status": "blocked"
+    },
+    "blocked_replayed_read": {
+      "reason": "read_reused_across_sessions",
+      "status": "blocked"
+    },
+    "blocked_same_gray_80_80": {
+      "reason": "same_gray",
+      "status": "blocked"
+    },
+    "blocked_wrong_window": {
+      "reason": "wrong_window",
+      "status": "blocked"
+    },
+    "brief_literal_example": {
+      "issue_64_96_as_70_100": {
+        "displayed": {
+          "a": 70,
+          "b": 100
+        },
+        "gap": 30,
+        "status": "issued"
+      },
+      "reuse_original_config_80_80": {
+        "reason": "same_gray",
+        "status": "blocked"
+      },
+      "withdraw_b_projector_unchanged": {
+        "reason": "reference_withdrawn",
+        "status": "blocked"
+      }
+    },
+    "issued_plain_70_100": {
+      "displayed": [
+        70,
+        100
+      ],
+      "status": "issued"
+    },
+    "method1": {
+      "covering_survey_status": "issued",
+      "non_covering_survey_status": "blocked"
+    },
+    "positive_ticket_preserved": {
+      "still_issued": true,
+      "substitution_refused": "same_gray"
+    }
+  },
   "framer": {
     "notes": [
       "================================================================",

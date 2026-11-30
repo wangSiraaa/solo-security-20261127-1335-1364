@@ -1,0 +1,103 @@
+{
+  "approved_configs": [
+    {
+      "approved": true,
+      "config_id": "plain_projector",
+      "version": "v1"
+    },
+    {
+      "approved": true,
+      "config_id": "flat_crush",
+      "version": "v1"
+    }
+  ],
+  "format": "platedoc-discrim-reference-v1",
+  "issued": "2026-11-28",
+  "precision": {
+    "levels": 256,
+    "note": "grey levels are exact integers; one actual read is compared against these with the order and gap criterion",
+    "runtime": "8-bit grey"
+  },
+  "public_key": "82996a7424f1e993fbb6da95ddb285cf079685f8b88b4bc3359c962e65983474",
+  "publisher": "教学纹样发行社 (fictional)",
+  "references": [
+    {
+      "a_gray": 151,
+      "b_gray": 155,
+      "order": "a<b",
+      "pair_id": "pair_r0_top",
+      "region": [
+        96,
+        96,
+        320,
+        176
+      ],
+      "required_gap": 20
+    },
+    {
+      "a_gray": 134,
+      "b_gray": 138,
+      "order": "a<b",
+      "pair_id": "pair_r0_bottom",
+      "region": [
+        96,
+        176,
+        320,
+        256
+      ],
+      "required_gap": 20
+    },
+    {
+      "a_gray": 151,
+      "b_gray": 155,
+      "order": "a<b",
+      "pair_id": "pair_r1_top",
+      "region": [
+        832,
+        576,
+        1120,
+        688
+      ],
+      "required_gap": 20
+    },
+    {
+      "a_gray": 134,
+      "b_gray": 138,
+      "order": "a<b",
+      "pair_id": "pair_r1_bottom",
+      "region": [
+        832,
+        688,
+        1120,
+        800
+      ],
+      "required_gap": 20
+    },
+    {
+      "a_gray": 151,
+      "b_gray": 155,
+      "order": "a<b",
+      "pair_id": "pair_r2_top",
+      "region": [
+        448,
+        384,
+        672,
+        464
+      ],
+      "required_gap": 20
+    },
+    {
+      "a_gray": 134,
+      "b_gray": 138,
+      "order": "a<b",
+      "pair_id": "pair_r2_bottom",
+      "region": [
+        448,
+        464,
+        672,
+        544
+      ],
+      "required_gap": 20
+    }
+  ]
+}

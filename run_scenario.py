@@ -17,7 +17,7 @@ import os
 import subprocess
 import sys
 
-from platedoc import issue, verifylib, layout
+from platedoc import issue, verifylib, layout, colorgate
 from platedoc.pngcodec import read_png, write_png, Image
 from platedoc.transforms import crop, transform_piece, rotate_k
 from platedoc.common import BLOCK, sha256_hex
@@ -103,6 +103,10 @@ def main():
     # ---- 7. reissue review: new print holds new values -----------------
     print("[7] 新印样复核 / review new print holds new colour values")
     report["reissue_print"] = _reissue_print_check(rspec)
+
+    # ---- 8. colour-discrimination gate ----------------------------------
+    print("[8] 辨色课门 / colour-discrimination gate")
+    report["colour_gate"] = _colour_gate_demo()
 
     save_json(os.path.join(OUT, "scenario_report.json"), report)
     _print_summary(report)
@@ -219,6 +223,146 @@ def _reissue_print_check(rspec):
             "needs_another_sample": r["needs_another_sample"]}
 
 
+def _colour_gate_demo():
+    """Exercise the colour-discrimination gate through its real flows.
+
+    Shows, in order: a qualified issue; the same pair blocked when the
+    display is crushed to one grey; a passing-but-wrong-window measurement
+    refused; a withdrawn cell blocking the course; a replayed read refused;
+    and a positive ticket surviving a bad substitute.
+    """
+    cert = load_json(os.path.join(OUT, "issuance",
+                                  "discrimination_certificate.json"))
+    pairs = cert["pairs"]
+    pair = colorgate.find_pair(pairs, "pair_r0_top")
+    ref = {"a_gray": pair["canonical"]["a_gray"],
+           "b_gray": pair["canonical"]["b_gray"]}
+    sess = {"session_id": "S1", "device_id": "devA", "config_id": "plain"}
+    led = colorgate.ReadLedger()
+    tl = colorgate.TicketLedger()
+    a_rect = pair["legal_samples"]["a"]
+
+    def read(nonce, a, b, cfg="plain", sid="S1", dev="devA", rect=None):
+        return {"valid": True, "pair_id": pair["pair_id"], "session_id": sid,
+                "device_id": dev, "config_id": cfg, "nonce": nonce,
+                "measured_a": a, "measured_b": b,
+                "sample_rect": rect or a_rect}
+
+    out = {}
+    # (1) registered plain projector shows 70/100 -> issue
+    t = colorgate.evaluate_method2(pair, ref, read("n1", 70, 100), sess, led,
+                                   "stu_ok")
+    tl.record(t)
+    out["issued_plain_70_100"] = {"status": t["status"],
+                                  "displayed": [70, 100]}
+    # (2) same pair, screen pushed to 80/80 -> block (same grey)
+    sess_crush = {"session_id": "S1", "device_id": "devA",
+                  "config_id": "crush"}
+    t = colorgate.evaluate_method2(
+        pair, ref, read("n2", 80, 80, cfg="crush"), sess_crush, led,
+        "stu_flat")
+    out["blocked_same_gray_80_80"] = {"status": t["status"],
+                                      "reason": t["reason_code"]}
+    # (3) a 70/100 read taken from the sibling (same outline) -> block
+    t = colorgate.evaluate_method2(
+        pair, ref, read("n3", 70, 100,
+                        rect=pair["candidate_windows"][0]["rect"]),
+        sess, led, "stu_wrong")
+    out["blocked_wrong_window"] = {"status": t["status"],
+                                   "reason": t["reason_code"]}
+    # (4) replayed nonce in another session/device -> block
+    t = colorgate.evaluate_method2(pair, ref, read("n1", 70, 100, sid="S9",
+                                                   dev="devB"),
+                                   {"session_id": "S9", "device_id": "devB",
+                                    "config_id": "plain"}, led, "stu_replay")
+    out["blocked_replayed_read"] = {"status": t["status"],
+                                    "reason": t["reason_code"]}
+    # (5) publisher withdraws the b cell -> block even with a perfect read
+    wspec = dict(load_json(os.path.join(OUT, "issuance", "layout_spec.json")),
+                 discrimination_overrides={"pair_r0_top": {"withdraw_b": True}})
+    wp = colorgate.find_pair(colorgate.derive_pairs(wspec), "pair_r0_top")
+    t = colorgate.evaluate_method2(wp, ref, read("n5", 70, 100),
+                                   sess, colorgate.ReadLedger(),
+                                   "stu_withdraw")
+    out["blocked_reference_withdrawn"] = {"status": t["status"],
+                                          "reason": t["reason_code"]}
+    # (6) a bad substitute for stu_ok must NOT revoke the positive ticket
+    t = colorgate.evaluate_method2(
+        pair, ref, read("n6", 80, 80, cfg="crush"), sess_crush,
+        colorgate.ReadLedger(), "stu_ok")
+    kept = tl.record(t)
+    cw = tl.student_courseware("stu_ok")
+    out["positive_ticket_preserved"] = {
+        "still_issued": cw["status"] == "issued",
+        "substitution_refused": cw.get("substitution_refused", {})
+        .get("reason_code")}
+    # (7) method 1: bound only with a covering, same-session survey
+    cp = colorgate.find_pair(cert["pairs"], "pair_r0_top")
+    cfg = {"config_id": "plain_projector", "version": "v1", "approved": True}
+    s_ok = {"config_id": "plain_projector", "config_version": "v1",
+            "session_id": "S1", "device_id": "devA",
+            "coverage_rect": [0, 0, 400, 400]}
+    m1 = colorgate.evaluate_method1(pair, cp["bounds"], cfg, s_ok,
+                                    {"session_id": "S1", "device_id": "devA",
+                                     "config_id": "plain_projector"}, "stu_m1")
+    s_bad = dict(s_ok, coverage_rect=[900, 700, 1200, 960])
+    m1b = colorgate.evaluate_method1(pair, cp["bounds"], cfg, s_bad,
+                                     {"session_id": "S1", "device_id": "devA",
+                                      "config_id": "plain_projector"},
+                                     "stu_m1b")
+    out["method1"] = {"covering_survey_status": m1["status"],
+                      "non_covering_survey_status": m1b["status"]}
+    out["brief_literal_example"] = _brief_literal_example()
+    return out
+
+
+def _brief_literal_example():
+    """The brief's worked example, realised literally through the gate.
+
+    甲格灰度 64 / 乙格灰度 96; the registered class projector outputs 70 / 100.
+    Real gap >= 20 and order kept -> issue.  Then:
+      * only 乙's authorisation is withdrawn, projector unchanged -> cannot
+        issue;
+      * reuse the original but re-point the on-site config to 80/80 -> cannot
+        issue on the old passing values.
+    """
+    pair = {"pair_id": "brief_64_96", "order": "a<b", "required_gap": 20,
+            "canonical": {"a_gray": 64, "b_gray": 96},
+            "authorized": {"a": True, "b": True},
+            "region": [100, 100, 300, 200],
+            "cells": {"a": [100, 100, 200, 200], "b": [200, 100, 300, 200]},
+            "legal_samples": {"a": [106, 106, 194, 194],
+                              "b": [206, 106, 294, 194]},
+            "candidate_windows": []}
+    ref = {"a_gray": 64, "b_gray": 96}
+    sess = {"session_id": "B1", "device_id": "reg-class", "config_id": "plain"}
+    read = {"valid": True, "pair_id": "brief_64_96", "session_id": "B1",
+            "device_id": "reg-class", "config_id": "plain", "nonce": "nb1",
+            "measured_a": 70, "measured_b": 100,
+            "sample_rect": [106, 106, 194, 194]}
+    out = {}
+    t = colorgate.evaluate_method2(pair, ref, read, sess,
+                                   colorgate.ReadLedger(), "brief_stu")
+    out["issue_64_96_as_70_100"] = {"status": t["status"],
+                                    "displayed": t["displayed"],
+                                    "gap": t["gap"]}
+    # withdraw only 乙, projector unchanged
+    wp = dict(pair, authorized={"a": True, "b": False})
+    tw = colorgate.evaluate_method2(wp, ref, read, sess,
+                                    colorgate.ReadLedger(), "brief_stu")
+    out["withdraw_b_projector_unchanged"] = {"status": tw["status"],
+                                             "reason": tw["reason_code"]}
+    # reuse original, on-site config squeezed to 80/80
+    sess_flat = dict(sess, config_id="crush")
+    rf = dict(read, nonce="nb2", config_id="crush", measured_a=80,
+              measured_b=80)
+    tf = colorgate.evaluate_method2(pair, ref, rf, sess_flat,
+                                    colorgate.ReadLedger(), "brief_stu2")
+    out["reuse_original_config_80_80"] = {"status": tf["status"],
+                                          "reason": tf["reason_code"]}
+    return out
+
+
 def _print_summary(report):
     print("\n" + "=" * 64)
     print("场景总结 / SCENARIO SUMMARY")
@@ -238,6 +382,28 @@ def _print_summary(report):
     rp2 = report["reissue_print"]
     print("  new print protected detected:", rp2["protected_overlap_detected"],
           "| new-colour px:", rp2["new_colour_pixels"])
+    cg = report["colour_gate"]
+    print("  辨色门 / colour gate:")
+    print("    plain 70/100 issue:", cg["issued_plain_70_100"]["status"])
+    print("    80/80 blocked:", cg["blocked_same_gray_80_80"]["reason"])
+    print("    wrong-window blocked:", cg["blocked_wrong_window"]["reason"])
+    print("    replayed read blocked:", cg["blocked_replayed_read"]["reason"])
+    print("    withdrawn ref blocked:",
+          cg["blocked_reference_withdrawn"]["reason"])
+    print("    positive ticket preserved:",
+          cg["positive_ticket_preserved"]["still_issued"],
+          "| substitution refused:",
+          cg["positive_ticket_preserved"]["substitution_refused"])
+    print("    method1 covering / not-covering:",
+          cg["method1"]["covering_survey_status"], "/",
+          cg["method1"]["non_covering_survey_status"])
+    bl = cg["brief_literal_example"]
+    print("    brief 64/96 -> 70/100:",
+          bl["issue_64_96_as_70_100"]["status"],
+          "| withdraw 乙:",
+          bl["withdraw_b_projector_unchanged"]["reason"],
+          "| reuse+80/80:",
+          bl["reuse_original_config_80_80"]["reason"])
 
 
 if __name__ == "__main__":

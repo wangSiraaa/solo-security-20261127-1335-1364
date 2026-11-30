@@ -154,3 +154,56 @@ def verify_manifest(manifest, signature_hex):
 def manifest_tiles(manifest, comp, edition):
     e = manifest["compositions"][str(comp)]["editions"][str(edition)]
     return {m["tile"]: tuple(m["block"]) for m in e["tilemap"]}
+
+
+# ---------------------------------------------------------------------------
+# publisher-signed colour-discrimination reference (method 2's precise values)
+# ---------------------------------------------------------------------------
+def build_reference_bundle(pairs, configs, key_seed, issued="2026-11-28"):
+    """Signed precise reference for the approved discrimination pairs.
+
+    Only values that are genuinely exact under the approved configs are
+    published here; the bundle states the measurement precision so the
+    classroom's single actual read can be checked against a real bound.
+    """
+    seed, pub = ed25519.keygen(key_seed)
+    refs = []
+    for p in pairs:
+        if not (p["authorized"]["a"] and p["authorized"]["b"]):
+            continue                      # withdrawn reference is not shipped
+        refs.append({
+            "pair_id": p["pair_id"],
+            "region": list(p["region"]),
+            "a_gray": int(p["canonical"]["a_gray"]),
+            "b_gray": int(p["canonical"]["b_gray"]),
+            "order": p["order"],
+            "required_gap": int(p["required_gap"]),
+        })
+    bundle = {
+        "format": "platedoc-discrim-reference-v1",
+        "issued": issued,
+        "publisher": "教学纹样发行社 (fictional)",
+        "public_key": pub.hex(),
+        "precision": {"runtime": "8-bit grey", "levels": 256,
+                      "note": "grey levels are exact integers; one actual "
+                              "read is compared against these with the order "
+                              "and gap criterion"},
+        "approved_configs": [
+            {"config_id": c["config_id"], "version": c.get("version", "v1"),
+             "approved": bool(c.get("approved", True))}
+            for c in configs],
+        "references": refs,
+    }
+    body = canonical_bytes(bundle)
+    sig = ed25519.sign(seed, pub, body)
+    return {"bundle": bundle, "signature_hex": sig.hex(),
+            "public_key_hex": pub.hex()}
+
+
+def verify_reference_bundle(bundle, signature_hex):
+    pub = bytes.fromhex(bundle["public_key"])
+    body = canonical_bytes(bundle)
+    try:
+        return ed25519.verify(pub, body, bytes.fromhex(signature_hex))
+    except Exception:
+        return False

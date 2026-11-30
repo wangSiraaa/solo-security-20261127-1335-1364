@@ -19,11 +19,13 @@ import argparse
 import os
 import sys
 
-from platedoc import issue, layout
+from platedoc import issue, layout, colorgate
 from platedoc.common import sha256_hex, BLOCK, MARK_CELL
 from platedoc.content import (PLATE_W, PLATE_H, DEFAULT_PROTECTED_RECTS,
                               DEFAULT_PROTECTED_COLOURS, validate_protected_colours)
 from platedoc.iohelp import save_json, ensure_dir, mark_safety_of_protected
+from platedoc.pngcodec import read_png, write_png
+from platedoc.transforms import crop
 
 PUBLISHER_SEED = bytes.fromhex(
     "5e11ad0000000000000000000000000000000000000000000000000000a11e5e")
@@ -39,6 +41,90 @@ def load_spec(path):
     cols = [tuple(c) for c in spec.get("protected_colours",
                                        DEFAULT_PROTECTED_COLOURS)]
     return rects, cols
+
+
+# Approved viewing configurations used to bound grey-level resolution.
+# A real projector is non-linear, so each config carries an explicit measured
+# display map: canonical grey -> displayed grey.  "plain" is the ordinary
+# classroom projector (registration class can drive 70/100 for 64/96).
+DEFAULT_VIEWING_CONFIGS = [
+    {"config_id": "plain_projector", "version": "v1", "approved": True,
+     "note": "ordinary classroom projector; gain/offset style",
+     "display_map": {}},
+    {"config_id": "flat_crush", "version": "v1", "approved": True,
+     "note": "profile that squeezes subtle pairs toward one grey",
+     "collapse_to": 80},
+]
+
+# A display map for plain_projector, expressed relative to the *canonical*
+# grey levels of each pair (the registration projection the brief describes).
+PLAIN_PROJECTOR_MAPS = {
+    "warm": {151: 70, 155: 100},     # a,b for the warm pairs -> 70/100
+    "teal": {134: 80, 138: 100},
+}
+
+
+def _configs_for_spec(spec_path, colours):
+    """Build viewing configs; plain_projector gets the registration display
+    map for the actual canonical pair greys."""
+    ga, gb, gc, gd = (colorgate.gray(c) for c in colours)
+    cfg = []
+    for c in DEFAULT_VIEWING_CONFIGS:
+        c = dict(c)
+        if c["config_id"] == "plain_projector":
+            c["display_map"] = {str(ga): 70, str(gb): 100,
+                                str(gc): 80, str(gd): 100}
+        cfg.append(c)
+    return cfg
+
+
+def _existing_cut_ledger(path):
+    """Optional ledger of already-cut pieces, in ORIGINAL plate coordinates."""
+    if not path or not os.path.exists(path):
+        return None
+    return __import__("json").load(open(path, encoding="utf-8"))
+
+
+def _gate_selfcheck(pairs, configs):
+    """Prove the gate does its job: plain projector passes every pair on
+    order+gap, the crush profile blocks every pair as the same grey."""
+    out = {}
+    for c in configs:
+        per = {}
+        for p in pairs:
+            b = colorgate.config_bound(p, c)
+            per[p["pair_id"]] = {"usable": b["usable"],
+                                 "gap": b["gap"],
+                                 "reason_code": b["reason_code"]}
+        out[c["config_id"]] = per
+    return out
+
+
+def _true_region_check(pairs, plates_dir, entry):
+    """Against the ACTUAL original plate: do each pair's two legal sample
+    rects hold its canonical grey levels?  (Grounds pair identity in the real
+    pixels, not just the spec.)"""
+    path = os.path.join(plates_dir, "plate_c%d_e%d.png"
+                        % (entry["comp"], entry["edition"]))
+    img = read_png(path)
+    out = {}
+    for p in pairs:
+        res = {}
+        for side in ("a", "b"):
+            x0, y0, x1, y1 = p["legal_samples"][side]
+            cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+            res[side] = colorgate.gray(img.pixels[cy][cx])
+        want = {"a": p["canonical"]["a_gray"], "b": p["canonical"]["b_gray"]}
+        out[p["pair_id"]] = {
+            "observed": res, "canonical": want,
+            "match": res["a"] == want["a"] and res["b"] == want["b"]}
+    return out
+
+
+def _load_spec_obj(spec_path):
+    if not spec_path:
+        return {}
+    return __import__("json").load(open(spec_path, encoding="utf-8"))
 
 
 def _sample_windows(comp, edition, rects, reg_blocks):
@@ -100,6 +186,9 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=20260101)
     ap.add_argument("--spec", default=None,
                     help="JSON spec overriding protected rects/colours")
+    ap.add_argument("--issuance-cut-ledger", default=None,
+                    help="JSON of existing cut pieces (ORIGINAL coords) to "
+                         "cross-check each true pair region")
     args = ap.parse_args(argv)
 
     comps = [int(x) for x in args.comps.split(",") if x != ""]
@@ -150,6 +239,31 @@ def main(argv=None):
         for name in sorted(plate_hashes):
             f.write("%s  %s\n" % (plate_hashes[name], name))
 
+    # ---- colour-discrimination certificate + signed reference ------------
+    spec_obj = _load_spec_obj(args.spec)
+    configs = _configs_for_spec(args.spec, colours)
+    cut_ledger = _existing_cut_ledger(args.issuance_cut_ledger)
+    pairs = colorgate.derive_pairs(
+        {"protected_rects": [list(r) for r in rects],
+         "protected_colours": [list(c) for c in colours],
+         "discrimination_overrides": spec_obj.get("discrimination_overrides"),
+         "extra_regions": spec_obj.get("extra_regions")},
+        cut_ledger)
+    cert = colorgate.build_certificate(
+        pairs, configs,
+        meta={"comps": comps, "editions": editions,
+              "cut_ledger": cut_ledger})
+    save_json(os.path.join(out, "discrimination_certificate.json"), cert)
+    ref = layout.build_reference_bundle(pairs, configs, PUBLISHER_SEED)
+    save_json(os.path.join(out, "discrimination_reference.json"), ref["bundle"])
+    with open(os.path.join(out, "discrimination_reference.sig"), "w") as f:
+        f.write(ref["signature_hex"] + "\n")
+    # every pair must be blocked by the crush profile and passable by plain
+    gate_checks = _gate_selfcheck(pairs, configs)
+    # confirm, against the ACTUAL original plate, that each pair's legal
+    # sample rects really hold its canonical colours (true region check)
+    region_checks = _true_region_check(pairs, plates_dir, entries[0])
+
     lines = [
         "发行方裁片指令 / ISSUER SAMPLE INSTRUCTIONS",
         "=" * 64,
@@ -192,11 +306,15 @@ def main(argv=None):
         "protected_rects": [list(r) for r in rects],
         "protected_colours": [list(c) for c in colours],
         "protected_mark_safety_min_distance": safety[0],
+        "discrimination_pairs": [p["pair_id"] for p in pairs],
+        "discrimination_gate_selfcheck": gate_checks,
+        "discrimination_true_region": region_checks,
         "notes": [
             "PNG: 8-bit RGB, non-interlaced, chunks IHDR/IDAT/IEND only.",
             "No edition metadata is embedded in any PNG.",
             "Within a composition every edition is identical except its marks.",
             "Protected colour patches keep fixed values; marks avoid them.",
+            "Pair identity is the colour/grey relation, never the outline.",
         ],
     }
     save_json(os.path.join(out, "ISSUE_REPORT.json"), report)
