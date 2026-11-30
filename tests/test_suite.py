@@ -529,3 +529,427 @@ def test_recovery_sheet_then_overrun():
     run_out, wit = sheet_with_checkable_ambiguity(INSERTION_B, {0: ("甲", "丁"), 2: ("甲", "丁")})
     assert not run_out.reconstruction.complete
     assert wit["ambiguous_slots"]
+
+
+# ==========================================================================
+# Card acceptance / coverage / issuance (the task's issuance half)
+# ==========================================================================
+from probestation.issuance import (  # noqa: E402
+    ABSENT,
+    CardAcceptance,
+    CardIssuer,
+    CardOrder,
+    CardStock,
+    MISSING,
+    REAL,
+    Sample,
+    receipt_agrees_with_coverage,
+    slot_view,
+    verify_receipt,
+)
+from probestation.ledger import IntakeLedger, LEDGER_NAME  # noqa: E402
+from probestation.segments import CLOSURE_NAME, SegmentClosure, make_segment  # noqa: E402
+from probestation.scenarios import (  # noqa: E402
+    BENCH_KEY,
+    CLOSURE_KEY,
+    INTAKE_KEY,
+    card_order,
+    certified_session_precondition,
+    issue_via_closure,
+    issue_via_intake,
+    make_card_samples,
+)
+from probestation.calibrate import (  # noqa: E402
+    MISSING_READ,
+    TRUE_ZERO,
+    UNCONFIRMED,
+    classify_confirmation,
+    prior_statuses,
+)
+
+
+def _sample_map():
+    """1,2,4 real (2 is a genuine zero), 3 explicit missing read."""
+    return make_card_samples(real={1: 10, 2: 0, 4: 7}, missing=[3])
+
+
+def test_zero_is_a_real_value_not_a_gap():
+    """A genuine zero is a real observation, counted as a value, not absence."""
+    acc = CardAcceptance("C", "O", (1, 2, 3, 4), BENCH_KEY)
+    acc.record_real(2, 0)
+    acc.declare_missing(3)
+    cov = acc.coverage()
+    assert 2 in cov.real_slots and 2 not in cov.missing_slots
+    assert cov.values[2] == 0
+    assert cov.real_zero_slots == (2,)
+    assert cov.unaccounted == (1, 4)   # 2 and 3 are *covered*; 1 and 4 are gaps
+    assert not cov.complete
+
+
+def test_zero_is_checked_against_limit_like_any_value():
+    """A real zero counts for coverage; a zero below a lower limit must stop."""
+    samples = make_card_samples(real={1: 10, 2: 0, 3: 5, 4: 7})
+    order = CardOrder("O-BAD", "CARD-BAD", allowed_missing=0, limit=3, limit_name="lower")
+    attempt = issue_via_intake(samples, order, CardStock(["S-1"]), card_id="CARD-BAD", order_id="O-BAD")
+    assert not attempt.issued
+    assert attempt.outcome.reason == "unsafe-value"   # the zero (0 < 3) trips it
+
+
+def test_missing_read_is_absence_and_covers_its_slot():
+    samples = _sample_map()
+    attempt = issue_via_intake(samples, card_order(1, 40), CardStock(["S-1", "S-2"]))
+    assert attempt.issued
+    assert attempt.receipt.declared_missing_slots == (3,)
+    assert 3 not in attempt.receipt.values            # absence carries no value
+    assert 2 in attempt.receipt.real_zero_slots        # but zero is a real value
+    assert attempt.receipt.complete and attempt.receipt.gaps == ()
+
+
+def test_retracted_missing_declaration_leaves_unknown_gap():
+    """Same three real reads, but no missing-read declaration for slot 3."""
+    samples = make_card_samples(real={1: 10, 2: 0, 4: 7})   # slot 3 absent
+    attempt = issue_via_intake(samples, card_order(1, 40), CardStock(["S-1"]))
+    assert not attempt.issued
+    assert attempt.outcome.reason == "incomplete-coverage"
+    assert attempt.receipt.gaps == (3,)
+    assert attempt.receipt.per_slot[3] == ABSENT
+    # a gap is never silently a zero
+    assert 3 not in attempt.receipt.values
+
+
+def test_missing_read_never_converted_to_zero():
+    acc = CardAcceptance("C", "O", (1, 2), BENCH_KEY)
+    acc.declare_missing(1)
+    assert acc.record_for(1)["value"] is None
+    assert acc.record_for(1)["kind"] == "missing"
+    assert 1 not in acc.coverage().values
+
+
+def test_issue_happy_path_one_missing_read():
+    """1,2,4 real (2 zero), 3 explicit missing, allowance 1 -> card."""
+    attempt = issue_via_intake(_sample_map(), card_order(1, 40), CardStock(["S-1", "S-2"]))
+    assert attempt.issued
+    assert attempt.outcome.serial in ("S-1", "S-2")
+    assert attempt.outcome.missing_slots == (3,)
+    assert attempt.outcome.values[2] == 0
+
+
+def test_full_material_but_zero_missing_order_withholds():
+    """Same complete material, but the dedicated order requires zero missing."""
+    attempt = issue_via_intake(_sample_map(), card_order(0, 40), CardStock(["S-1"]))
+    assert not attempt.issued
+    assert attempt.outcome.reason == "over-allowance"
+
+
+def test_four_real_reads_issue():
+    samples = make_card_samples(real={1: 10, 2: 0, 3: 5, 4: 7})
+    attempt = issue_via_intake(samples, card_order(1, 40), CardStock(["S-1"]))
+    assert attempt.issued
+    assert attempt.receipt.missing_count == 0
+
+
+def test_two_missing_reads_over_allowance():
+    samples = make_card_samples(real={1: 10, 4: 7}, missing=[2, 3])
+    attempt = issue_via_intake(samples, card_order(1, 40), CardStock(["S-1"]))
+    assert not attempt.issued
+    assert attempt.outcome.reason == "over-allowance"
+
+
+def test_unsafe_value_withholds():
+    samples = make_card_samples(real={1: 10, 2: 0, 3: 99, 4: 7})
+    attempt = issue_via_intake(samples, card_order(1, 40), CardStock(["S-1"]))
+    assert not attempt.issued
+    assert attempt.outcome.reason == "unsafe-value"
+
+
+def test_stock_exhaustion_withholds():
+    samples = _sample_map()
+    issuer = CardIssuer(INTAKE_KEY, LEDGER_NAME, stock=CardStock([]))
+    attempt = issue_via_intake(samples, card_order(1, 40), CardStock([]), issuer=issuer)
+    assert not attempt.issued
+    assert attempt.outcome.reason == "no-stock"
+
+
+def test_same_order_not_double_issued():
+    """One physical card per dedicated order."""
+    samples = _sample_map()
+    stock = CardStock(["S-1", "S-2"])
+    issuer = CardIssuer(INTAKE_KEY, LEDGER_NAME, stock=stock)
+    first = issue_via_intake(samples, card_order(1, 40), stock, issuer=issuer)
+    assert first.issued
+    acc2 = CardAcceptance("CARD-C4", "ORDER-C4", (1, 2, 3, 4), BENCH_KEY)
+    for slot in (1, 2, 3, 4):
+        acc2.record_real(slot, 5)
+    acc2.seal()
+    led = IntakeLedger(key=INTAKE_KEY)
+    led.attach_bench_key(BENCH_KEY)
+    led.open("CARD-C4", "ORDER-C4", (1, 2, 3, 4))
+    for slot in (1, 2, 3, 4):
+        led.submit("CARD-C4", "ORDER-C4", slot, acc2.record_for(slot))
+    receipt, _ = led.close("CARD-C4", "ORDER-C4", (1, 2, 3, 4), acc2)
+    second = issuer.issue(card_order(1, 40), receipt)
+    assert not isinstance(second, type(first.outcome))
+    assert second.reason == "already-discharged"
+
+
+def test_unauthenticated_receipt_withholds():
+    samples = _sample_map()
+    ledger_attempt = issue_via_intake(samples, card_order(1, 40), CardStock(["S-1"]))
+    wrong = CardIssuer(b"not-the-ledger-key", LEDGER_NAME, stock=CardStock(["S-9"]))
+    out = wrong.issue(card_order(1, 40), ledger_attempt.receipt)
+    assert out.reason == "unauthenticated-receipt"
+
+
+def test_deleting_bench_evidence_after_intake_does_not_retract():
+    """After intake copies the evidence, deleting the bench's list changes nothing."""
+    samples = _sample_map()
+    acc = CardAcceptance("CARD-C4", "ORDER-C4", (1, 2, 3, 4), BENCH_KEY)
+    for slot in sorted(samples):
+        s = samples[slot]
+        acc.record_real(slot, s.value) if s.kind == REAL else acc.declare_missing(slot)
+    acc.seal()
+    led = IntakeLedger(key=INTAKE_KEY)
+    led.attach_bench_key(BENCH_KEY)
+    led.open("CARD-C4", "ORDER-C4", (1, 2, 3, 4))
+    for slot in (1, 2, 3, 4):
+        led.submit("CARD-C4", "ORDER-C4", slot, acc.record_for(slot))
+    acc._records.clear()   # the bench loses its live list entirely
+    receipt, recon = led.close("CARD-C4", "ORDER-C4", (1, 2, 3, 4), acc)
+    issuer = CardIssuer(INTAKE_KEY, LEDGER_NAME, stock=CardStock(["S-1"]))
+    from probestation.issuance import IssuedCard
+    assert isinstance(issuer.issue(card_order(1, 40), receipt), IssuedCard)
+    assert receipt.complete and receipt.gaps == ()
+    assert receipt.values[2] == 0
+
+
+def test_overwrite_of_accepted_observation_rejected():
+    acc = CardAcceptance("C", "O", (1,), BENCH_KEY)
+    acc.record_real(1, 5)
+    try:
+        acc.record_real(1, 6)
+        raise AssertionError("overwrite should be rejected")
+    except ValueError:
+        pass
+    # idempotent resubmission of the same value is fine
+    assert acc.record_real(1, 5)["value"] == 5
+
+
+def test_power_loss_restart_keeps_evidence_and_issues():
+    """Accepted data survives a simulated restart before close."""
+    attempt = issue_via_intake(_sample_map(), card_order(1, 40), CardStock(["S-1"]),
+                              simulate_power_loss=True)
+    assert attempt.issued
+    assert attempt.receipt.complete and attempt.receipt.values[2] == 0
+
+
+def test_intake_missing_receipt_yields_gap():
+    samples = _sample_map()
+    attempt = issue_via_intake(samples, card_order(1, 40), CardStock(["S-1"]),
+                              drop_submission=[3])
+    assert not attempt.issued
+    assert attempt.receipt.gaps == (3,)
+    assert "no intake receipt" in " ".join(attempt.reconciliation.detail)
+
+
+def test_intake_lost_copied_evidence_yields_gap():
+    attempt = issue_via_intake(_sample_map(), card_order(1, 40), CardStock(["S-1"]),
+                              drop_evidence=[2])
+    assert not attempt.issued
+    assert 2 in attempt.receipt.gaps
+
+
+def test_intake_reservation_recovers_from_durable_snapshot():
+    led = IntakeLedger(key=INTAKE_KEY)
+    led.attach_bench_key(BENCH_KEY)
+    led.open("CARD-C4", "ORDER-C4", (1, 2, 3, 4))
+    acc = CardAcceptance("CARD-C4", "ORDER-C4", (1, 2, 3, 4), BENCH_KEY)
+    for s in (1, 2, 3, 4):
+        acc.record_real(s, 5)
+    acc.seal()
+    for s in (1, 2, 3, 4):
+        led.submit("CARD-C4", "ORDER-C4", s, acc.record_for(s))
+    led._consumed = {}                  # lose the live reservation view
+    led.resync_reservation()            # re-derive from durable snapshot
+    assert led.reservation_reachable()
+    assert led.is_accepted(3)
+    receipt, _ = led.close("CARD-C4", "ORDER-C4", (1, 2, 3, 4), acc)
+    assert receipt.complete
+
+
+def test_receipt_reagrees_with_true_coverage():
+    attempt = issue_via_intake(_sample_map(), card_order(1, 40), CardStock(["S-1"]))
+    assert receipt_agrees_with_coverage(attempt.receipt, attempt.coverage)
+    # a receipt that turns the gap into a zero does not agree
+    bad = make_card_samples(real={1: 10, 2: 0, 4: 7})
+    gap_attempt = issue_via_intake(bad, card_order(1, 40), CardStock(["S-1"]))
+    forged = gap_attempt.receipt
+    assert not forged.complete and not receipt_agrees_with_coverage(attempt.receipt, gap_attempt.coverage)
+
+
+# -- segment / closure discipline -------------------------------------------
+def test_closure_two_segments_issue():
+    attempt = issue_via_closure(_sample_map(), card_order(1, 40), CardStock(["S-1"]))
+    assert attempt.issued
+    assert attempt.receipt.complete and attempt.receipt.real_zero_slots == (2,)
+
+
+def test_closure_gap_withheld():
+    samples = make_card_samples(real={1: 10, 2: 0, 4: 7})
+    attempt = issue_via_closure(samples, card_order(1, 40), CardStock(["S-1"]))
+    assert not attempt.issued
+    assert attempt.receipt.gaps == (3,)
+
+
+def test_closure_unterminated_segment_not_trusted():
+    attempt = issue_via_closure(_sample_map(), card_order(1, 40), CardStock(["S-1"]),
+                               unterminated=["b"])
+    assert not attempt.issued
+    assert attempt.receipt.gaps == (3, 4)
+    assert any(not r.trusted for r in attempt.reconciliation)
+
+
+def test_closure_same_slot_conflict_is_gap():
+    attempt = issue_via_closure(_sample_map(), card_order(1, 40), CardStock(["S-1"]),
+                               conflict_slot=2)
+    assert not attempt.issued
+    assert 2 in attempt.receipt.gaps
+
+
+def test_closure_identical_overlap_dedups():
+    """The same slot claimed with identical evidence by two segments is fine."""
+    acc = CardAcceptance("CARD-C4", "ORDER-C4", (1, 2, 3, 4), BENCH_KEY)
+    for s in (1, 2, 3, 4):
+        acc.record_real(s, 5)
+    acc.seal()
+    cl = SegmentClosure(BENCH_KEY, CLOSURE_NAME, key=CLOSURE_KEY)
+    for sid, (lo, hi) in {"a": (1, 2), "b": (2, 3), "c": (4, 4)}.items():
+        rows = [acc.record_for(s) for s in range(lo, hi + 1)]
+        seg, tag = make_segment(sid, "CARD-C4", "ORDER-C4", lo, rows, True, BENCH_KEY, end_slot=hi)
+        cl.submit(seg, tag)
+    receipt, _ = cl.close("CARD-C4", "ORDER-C4", (1, 2, 3, 4), coverage=acc.coverage())
+    assert receipt.complete and receipt.gaps == ()
+
+
+def test_closure_late_resubmission_refused_after_seal():
+    acc = CardAcceptance("CARD-C4", "ORDER-C4", (1, 2, 3, 4), BENCH_KEY)
+    for s in (1, 2, 3, 4):
+        acc.record_real(s, 5)
+    acc.seal()
+    cl = SegmentClosure(BENCH_KEY, CLOSURE_NAME, key=CLOSURE_KEY)
+    seg, tag = make_segment("a", "CARD-C4", "ORDER-C4", 1,
+                            [acc.record_for(s) for s in (1, 2, 3, 4)], True, BENCH_KEY, end_slot=4)
+    cl.submit(seg, tag)
+    cl.close("CARD-C4", "ORDER-C4", (1, 2, 3, 4), coverage=acc.coverage())
+    r = cl.submit(seg, tag)
+    assert not r.trusted and "sealed" in r.reason
+
+
+def test_closure_identical_resubmission_idempotent():
+    acc = CardAcceptance("CARD-C4", "ORDER-C4", (1,), BENCH_KEY)
+    acc.record_real(1, 5)
+    acc.seal()
+    cl = SegmentClosure(BENCH_KEY, CLOSURE_NAME, key=CLOSURE_KEY)
+    seg, tag = make_segment("a", "CARD-C4", "ORDER-C4", 1, [acc.record_for(1)], True,
+                            BENCH_KEY, end_slot=1)
+    assert cl.submit(seg, tag).trusted
+    assert cl.submit(seg, tag).trusted
+
+
+def test_closure_lying_segment_refused():
+    """A segment that invents a value where the bench saw a gap is refused."""
+    samples = make_card_samples(real={1: 10, 2: 0, 4: 7})   # slot 3 is a gap
+    acc = build_acceptance_local(samples)
+    # Fabricate a *bench-signed* record for slot 3 (the bench would never).
+    forged = _fabricate_real_record(acc, 3, 5)
+    cl = SegmentClosure(BENCH_KEY, CLOSURE_NAME, key=CLOSURE_KEY)
+    rows = [acc.record_for(1), acc.record_for(2), forged, acc.record_for(4)]
+    seg, tag = make_segment("all", "CARD-C4", "ORDER-C4", 1, rows, True, BENCH_KEY, end_slot=4)
+    cl.submit(seg, tag)
+    receipt, _ = cl.close("CARD-C4", "ORDER-C4", (1, 2, 3, 4), coverage=acc.coverage())
+    assert not receipt.complete     # refused against true coverage
+    assert receipt.gaps == (1, 2, 3, 4)
+
+
+def build_acceptance_local(samples):
+    acc = CardAcceptance("CARD-C4", "ORDER-C4", (1, 2, 3, 4), BENCH_KEY)
+    for slot in sorted(samples):
+        s = samples[slot]
+        acc.record_real(slot, s.value) if s.kind == REAL else acc.declare_missing(slot)
+    acc.seal()
+    return acc
+
+
+def _fabricate_real_record(acc, slot, value):
+    from probestation.issuance import slot_digest, bench_sign
+    body = {
+        "card_id": acc.card_id, "order_id": acc.order_id, "slot": slot,
+        "kind": "real", "value": value, "slot_digest": slot_digest(slot),
+        "bench": "independent-sampling-bench",
+    }
+    return {**body, "bench_tag": bench_sign(body, BENCH_KEY)}
+
+
+# -- distinguished prior confirmations --------------------------------------
+def test_prior_confirmations_distinguish_zero_missing_unconfirmed():
+    recs = [
+        {"kind": "real", "value": 0},      # a true zero
+        {"kind": "missing", "value": None},  # explicit missing read
+        {"kind": "real", "value": 9},      # ordinary nonzero read
+        None,                               # no confirmation at all
+    ]
+    assert classify_confirmation(recs[0]) == TRUE_ZERO
+    assert classify_confirmation(recs[1]) == MISSING_READ
+    assert classify_confirmation(recs[2]) == UNCONFIRMED
+    assert classify_confirmation(recs[3]) == UNCONFIRMED
+    statuses = prior_statuses(recs)
+    assert statuses[TRUE_ZERO] == "present"
+    assert statuses[MISSING_READ] == "present"
+    assert statuses[UNCONFIRMED] == "present"
+
+
+def test_certified_session_precondition_complete():
+    run = certified_session_precondition()
+    assert run.reconstruction.complete
+    assert run.reconstruction.fixed == INSERTION_B
+
+
+def test_slot_view_keeps_zero_and_absence_distinct():
+    attempt = issue_via_intake(_sample_map(), card_order(1, 40), CardStock(["S-1"]))
+    assert "genuine zero" in slot_view(attempt.receipt, 2)
+    assert "missing_read" in slot_view(attempt.receipt, 3)
+    gap_attempt = issue_via_intake(make_card_samples(real={1: 10, 2: 0, 4: 7}),
+                                   card_order(1, 40), CardStock(["S-1"]))
+    v = slot_view(gap_attempt.receipt, 3)
+    assert "unknown_gap" in v and "not-a-zero" in v
+
+
+def test_power_loss_accepted_order_honored_exactly_once():
+    """Pre-outage accepted-but-undelivered order: after restart it can still
+    witness completeness and be honored once -- and not a second time."""
+    samples = _sample_map()
+    order = card_order(1, 40)
+    stock = CardStock(["S-1", "S-2"])
+    issuer = CardIssuer(INTAKE_KEY, LEDGER_NAME, stock=stock)
+    first = issue_via_intake(samples, order, stock, issuer=issuer, simulate_power_loss=True)
+    assert first.issued and first.receipt.complete
+    assert issuer.already_discharged("ORDER-C4")
+    # Replaying the very same receipt must be refused as already discharged.
+    replay = issuer.issue(order, first.receipt)
+    assert replay.reason == "already-discharged"
+    # And no second serial was consumed from stock.
+    assert issuer.stock.remaining() == 1
+
+
+def test_new_order_via_normal_intake_counter():
+    """A fresh four-read order walks through the normal intake counter."""
+    samples = make_card_samples(real={1: 11, 2: 0, 3: 6, 4: 8})
+    stock = CardStock(["T-1", "T-2"])
+    issuer = CardIssuer(INTAKE_KEY, LEDGER_NAME, stock=stock)
+    attempt = issue_via_intake(
+        samples, card_order(0, 40, order_id="ORDER-NEW", card_id="CARD-NEW"),
+        stock, order_id="ORDER-NEW", card_id="CARD-NEW", issuer=issuer,
+    )
+    assert attempt.issued
+    assert attempt.receipt.missing_count == 0
+    assert attempt.receipt.real_zero_slots == (2,)
+    assert not issuer.already_discharged("ORDER-C4")   # a different order

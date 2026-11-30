@@ -318,3 +318,242 @@ def sheet_with_checkable_ambiguity(insertion: Dict[str, str], missing: Dict[int,
     run = run_preplan(insertion, sess, "EX-OVER", missing_per_beat=missing)
     witnesses = swap_witnesses(run.reconstruction)
     return run, witnesses
+
+
+# =========================================================================
+# Card acceptance / coverage / issuance scenarios
+#
+# These build on the probe-attribution bench above: a card's *sampling* is
+# simulated first (one CardAcceptance per card), then routed through either
+# ledger discipline, closed, and offered to the issuer.  The probe
+# attribution (which probe sits where) is orthogonal to a card's coverage,
+# so the card exercises use a fixed, already-complete attribution run purely
+# to mirror the "certified session + probe ownership" precondition.
+# =========================================================================
+from .crypto import mac  # noqa: E402  (local imports keep the top clean)
+from .issuance import (  # noqa: E402
+    ABSENT,
+    CardAcceptance,
+    CardIssuer,
+    CardOrder,
+    CardStock,
+    CoverageReceipt,
+    MISSING,
+    REAL,
+    Sample,
+    verify_receipt,
+)
+from .ledger import IntakeLedger, LEDGER_NAME  # noqa: E402
+from .segments import SegmentClosure, make_segment, CLOSURE_NAME  # noqa: E402
+
+# Fixed signing material for the worked card scenarios so the demo is
+# reproducible (the real system draws these fresh per shift).
+BENCH_KEY = mac(b"demo-issuance", "bench-seed").encode()
+INTAKE_KEY = mac(b"demo-issuance", "intake-seed").encode()
+CLOSURE_KEY = mac(b"demo-issuance", "closure-seed").encode()
+
+CARD_SCHEDULE = (1, 2, 3, 4)
+CARD_ID = "CARD-C4"
+ORDER_ID = "ORDER-C4"
+
+
+def certified_session_precondition() -> WorkedRun:
+    """A fully-certified attribution run (the 'sampling station' precondition).
+
+    The card's coverage does not depend on *which* probe sits where, but the
+    bench is only allowed to sample in an authenticated session with
+    established probe ownership.  This returns the canonical complete run so
+    callers can show that precondition is satisfied before card work begins.
+    """
+    return run_preplan(INSERTION_B, Session.new(), "CARD-SESSION")
+
+
+def make_card_samples(
+    *,
+    real: Dict[int, int],
+    missing: Sequence[int] = (),
+    omit: Sequence[int] = (),
+) -> Dict[int, Sample]:
+    """Build a per-slot sample map for a card.
+
+    ``real`` maps slot->int (``0`` is a genuine zero); ``missing`` lists slots
+    with an explicit missing-read declaration; ``omit`` lists slots with
+    *no record at all* (the unknown-gap case).
+    """
+    out: Dict[int, Sample] = {}
+    for slot, value in real.items():
+        out[int(slot)] = Sample.real(int(value))
+    for slot in missing:
+        out[int(slot)] = Sample.missing()
+    for slot in omit:
+        out.pop(int(slot), None)
+    return out
+
+
+def build_acceptance(
+    samples: Dict[int, Sample],
+    card_id: str = CARD_ID,
+    order_id: str = ORDER_ID,
+    schedule: Sequence[int] = CARD_SCHEDULE,
+    bench_key: bytes = BENCH_KEY,
+    seal: bool = True,
+) -> CardAcceptance:
+    """Record the given samples into a fresh :class:`CardAcceptance`."""
+    acc = CardAcceptance(card_id, order_id, schedule, bench_key)
+    for slot in sorted(samples):
+        s = samples[slot]
+        if s.kind == REAL:
+            acc.record_real(slot, s.value)
+        else:
+            acc.declare_missing(slot)
+    if seal:
+        acc.seal()
+    return acc
+
+
+@dataclass
+class IssueAttempt:
+    """One end-to-end card attempt: acceptance -> ledger -> close -> issue."""
+
+    card_id: str
+    order_id: str
+    acceptance: CardAcceptance
+    coverage: object            # CardCoverage
+    receipt: CoverageReceipt
+    reconciliation: object      # Reconciliation (mode A) or list of segment receipts
+    outcome: object             # IssuedCard or Withheld
+    mode: str
+
+    @property
+    def issued(self) -> bool:
+        return type(self.outcome).__name__ == "IssuedCard"
+
+
+def issue_via_intake(
+    samples: Dict[int, Sample],
+    order: CardOrder,
+    stock: CardStock,
+    *,
+    card_id: str = CARD_ID,
+    order_id: str = ORDER_ID,
+    schedule: Sequence[int] = CARD_SCHEDULE,
+    drop_submission: Sequence[int] = (),
+    drop_evidence: Sequence[int] = (),
+    simulate_power_loss: bool = False,
+    issuer: Optional[CardIssuer] = None,
+) -> IssueAttempt:
+    """Full path A: bench acceptance -> sequential intake ledger -> issuer.
+
+    ``drop_submission`` skips submitting those slots to the ledger (their
+    intake receipt is missing).  ``drop_evidence`` deletes the ledger's copied
+    observation for those slots *after* accepting them (a recoverable-log
+    loss).  ``simulate_power_loss`` snapshots the acceptance+ledger after
+    acceptance and restores them before close, proving the evidence survives
+    a restart.
+    """
+    acc = build_acceptance(samples, card_id, order_id, schedule)
+    coverage = acc.coverage()
+    led = IntakeLedger(key=INTAKE_KEY)
+    led.attach_bench_key(BENCH_KEY)
+    led.open(card_id, order_id, schedule)
+
+    for slot in schedule:
+        if slot in drop_submission:
+            continue
+        rec = acc.record_for(slot)
+        if rec is not None:
+            led.submit(card_id, order_id, slot, rec)
+    for slot in drop_evidence:
+        led._evidence.pop(int(slot), None)  # simulate a lost log segment
+
+    if simulate_power_loss:
+        # Power dies here, after intake and before close.  Restart both
+        # components from their durable snapshots; the accepted, copied
+        # evidence must survive (the bench's live list would not be reliable).
+        acc = CardAcceptance.restore(acc.snapshot(), BENCH_KEY)
+        led = IntakeLedger.restore(led.snapshot(), INTAKE_KEY)
+        led.attach_bench_key(BENCH_KEY)
+
+    receipt, recon = led.close(card_id, order_id, schedule, acc)
+    iss = issuer or CardIssuer(INTAKE_KEY, LEDGER_NAME, stock=stock)
+    outcome = iss.issue(order, receipt)
+    return IssueAttempt(card_id, order_id, acc, acc.coverage(), receipt, recon, outcome, "intake")
+
+
+def make_segments_from_acceptance(
+    acc: CardAcceptance,
+    groups: Dict[str, Tuple[int, int]],
+    bench_key: bytes = BENCH_KEY,
+    *,
+    unterminated: Sequence[str] = (),
+) -> List[Tuple[object, str]]:
+    """Slice an acceptance into local raw segments ``{id: (lo, hi)}``."""
+    out = []
+    for sid, (lo, hi) in groups.items():
+        rows = [acc.record_for(s) for s in range(lo, hi + 1) if acc.record_for(s) is not None]
+        closed = sid not in tuple(unterminated)
+        seg, tag = make_segment(
+            sid, acc.card_id, acc.order_id, lo, rows, closed, bench_key, end_slot=hi
+        )
+        out.append((seg, tag))
+    return out
+
+
+def issue_via_closure(
+    samples: Dict[int, Sample],
+    order: CardOrder,
+    stock: CardStock,
+    *,
+    groups: Optional[Dict[str, Tuple[int, int]]] = None,
+    card_id: str = CARD_ID,
+    order_id: str = ORDER_ID,
+    schedule: Sequence[int] = CARD_SCHEDULE,
+    unterminated: Sequence[str] = (),
+    late_segment: Optional[Tuple[str, int, int]] = None,
+    conflict_slot: Optional[int] = None,
+    issuer: Optional[CardIssuer] = None,
+) -> IssueAttempt:
+    """Full path B: bench acceptance -> local segments -> closure -> issuer.
+
+    ``groups`` defines the local raw segments (default two halves).  A
+    segment listed in ``unterminated`` never gets its end marker.  A
+    ``late_segment`` is submitted *after* close (must be refused).
+    ``conflict_slot`` adds a second segment claiming that slot with a
+    different, freshly-signed value (a same-beat overlap conflict).
+    """
+    acc = build_acceptance(samples, card_id, order_id, schedule)
+    coverage = acc.coverage()
+    groups = groups or {"a": (schedule[0], schedule[1]), "b": (schedule[2], schedule[-1])}
+    closure = SegmentClosure(BENCH_KEY, CLOSURE_NAME, key=CLOSURE_KEY)
+    for seg, tag in make_segments_from_acceptance(acc, groups, BENCH_KEY, unterminated=unterminated):
+        closure.submit(seg, tag)
+    if conflict_slot is not None:
+        alternate = CardAcceptance(card_id, order_id, schedule, BENCH_KEY)
+        alt_val = 999 if (samples.get(conflict_slot) and samples[conflict_slot].value != 999) else 111
+        alternate.record_real(conflict_slot, alt_val)
+        alt_rec = alternate.record_for(conflict_slot)
+        seg, tag = make_segment(
+            "conflict", card_id, order_id, conflict_slot, [alt_rec], True,
+            BENCH_KEY, end_slot=conflict_slot,
+        )
+        closure.submit(seg, tag)
+    receipt, seg_receipts = closure.close(card_id, order_id, schedule, coverage=coverage)
+    iss = issuer or CardIssuer(CLOSURE_KEY, CLOSURE_NAME, stock=stock)
+    outcome = iss.issue(order, receipt)
+    late_result = None
+    if late_segment is not None:
+        sid, lo, hi = late_segment
+        rows = [acc.record_for(s) for s in range(lo, hi + 1) if acc.record_for(s) is not None]
+        seg, tag = make_segment(sid, card_id, order_id, lo, rows, True, BENCH_KEY, end_slot=hi)
+        late_result = closure.submit(seg, tag)
+    return IssueAttempt(card_id, order_id, acc, acc.coverage(), receipt, seg_receipts, outcome, "closure")
+
+
+def card_order(
+    allowed_missing: int = 1,
+    limit: float = 40,
+    *,
+    order_id: str = ORDER_ID,
+    card_id: str = CARD_ID,
+) -> CardOrder:
+    return CardOrder(order_id, card_id, allowed_missing, limit)

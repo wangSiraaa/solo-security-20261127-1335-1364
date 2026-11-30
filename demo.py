@@ -27,6 +27,18 @@ from probestation.scenarios import (
     scenario_b_genuine_swap,
     sheet_with_checkable_ambiguity,
     stale_receipt_run,
+    card_order,
+    make_card_samples,
+    issue_via_intake,
+    issue_via_closure,
+    certified_session_precondition,
+)
+from probestation.issuance import CardStock
+from probestation.calibrate import (
+    TRUE_ZERO,
+    MISSING_READ,
+    UNCONFIRMED,
+    prior_statuses,
 )
 
 
@@ -121,7 +133,93 @@ def main() -> None:
     for t in res.turns:
         print(f"    第{t.beat}拍 点名 {', '.join(t.call)} -> 歧义槽 {sorted(t.recon.ambiguous)}")
 
+    _issuance_demo()
+
     print("\n完成。")
+
+
+def _one_line(attempt) -> str:
+    if attempt.issued:
+        return (f"发卡 serial={attempt.outcome.serial} "
+                f"实读={attempt.outcome.values} 缺读={list(attempt.outcome.missing_slots)} "
+                f"零={list(attempt.receipt.real_zero_slots)}")
+    reason = attempt.outcome.reason
+    detail = "；".join(attempt.outcome.detail)
+    gaps = list(attempt.receipt.gaps)
+    return f"停发({reason}) 未证区间={gaps} 说明={detail}"
+
+
+def _show_receipt(tag, receipt) -> None:
+    print(f"    {tag}: 覆盖={list(receipt.covered_slots)} 未证={list(receipt.gaps)} "
+          f"另零={list(receipt.real_zero_slots)} 明确缺读={receipt.missing_count} 完整={receipt.complete}")
+
+
+def _issuance_demo() -> None:
+    hr("7. 发卡：零是实读、缺读是空、撤掉声明是未知空档")
+
+    # 0. certified session + probe ownership is the precondition.
+    pre = certified_session_precondition()
+    print("  已认证会话 + 探头归属：完整 =", pre.reconstruction.complete,
+          "（归属与本卡覆盖无关，仅表示可开始采样）")
+
+    # 1,2,4 real (2 is a genuine zero), 3 explicit missing -> one missing allowed.
+    good = make_card_samples(real={1: 10, 2: 0, 4: 7}, missing=[3])
+    order = card_order(allowed_missing=1, limit=40)
+    a = issue_via_intake(good, order, CardStock(["S-1", "S-2", "S-3"]))
+    print("  例：1/2/4 实读、2 为真零、3 明确缺读 ->")
+    _show_receipt("受理账回单", a.receipt)
+    print("    =>", _one_line(a))
+
+    # Retract the slot-3 missing-read declaration, keep the same three values.
+    retracted = make_card_samples(real={1: 10, 2: 0, 4: 7})
+    b = issue_via_intake(retracted, order, CardStock(["S-9"]))
+    print("  仅撤掉 3 号本轮声明（其余三条不变）->")
+    _show_receipt("受理账回单", b.receipt)
+    print("    =>", _one_line(b), "（3 号既不是零，也不是缺读，是未证空档）")
+
+    # Complete material, but this customer's dedicated order demands zero missing.
+    c = issue_via_intake(good, card_order(allowed_missing=0, limit=40), CardStock(["S-9"]))
+    print("  材料完整，但本顾客专用订单要求零缺读 ->")
+    print("    =>", _one_line(c))
+
+    # A genuinely four-read card: issue a real card from the same batch stock.
+    four = make_card_samples(real={1: 10, 2: 0, 3: 5, 4: 7})
+    d = issue_via_intake(four, order, CardStock(["S-1", "S-2", "S-3"]))
+    print("  另一笔四次都有数（2 号仍是真零）->")
+    print("    =>", _one_line(d))
+
+    # Unsafe value: a real zero can trip a lower limit, a big read an upper one.
+    unsafe = make_card_samples(real={1: 10, 2: 0, 3: 99, 4: 7})
+    e = issue_via_intake(unsafe, order, CardStock(["S-9"]))
+    print("  有实读超限 ->", _one_line(e))
+
+    # Power-loss restart keeps already-accepted evidence.
+    f = issue_via_intake(good, order, CardStock(["S-1", "S-2"]), simulate_power_loss=True)
+    print("  停电重启（受理后、收班前）->", _one_line(f), "（已受理证据从耐久快照恢复）")
+
+    hr("8. 两条收班纪律：顺序受理账 vs 分段闭合")
+    a2 = issue_via_intake(good, order, CardStock(["S-1"]), drop_submission=[3])
+    print("  顺序受理账：3 号没拿到回单就不继续 ->", _one_line(a2))
+
+    g = issue_via_closure(good, order, CardStock(["S-1"]))
+    print("  分段闭合（两段拼成真实覆盖）->", _one_line(g))
+    h = issue_via_closure(retracted, order, CardStock(["S-9"]))
+    print("  分段闭合但 3 号无段覆盖 ->", _one_line(h))
+    i = issue_via_closure(good, order, CardStock(["S-9"]), unterminated=["b"])
+    print("  某段未终止 ->", _one_line(i))
+    j = issue_via_closure(good, order, CardStock(["S-9"]), conflict_slot=2)
+    print("  同一拍两段相冲 ->", _one_line(j))
+
+    hr("9. 既往确认件：真零 / 缺读 / 未能确认 三种不同情况")
+    prior = [
+        {"kind": "real", "value": 0},
+        {"kind": "missing", "value": None},
+        None,
+    ]
+    statuses = prior_statuses(prior)
+    print("  真零 =", statuses[TRUE_ZERO],
+          "；明确缺读 =", statuses[MISSING_READ],
+          "；未能确认 =", statuses[UNCONFIRMED])
 
 
 if __name__ == "__main__":

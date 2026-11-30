@@ -168,3 +168,52 @@ def issue_report(
                 )
             )
     return CalibrationReport(lines, rev, unresolved)
+
+
+# --------------------------------------------------------------------------
+# Distinguished prior confirmations: true zero / missing read / unconfirmed
+# --------------------------------------------------------------------------
+# The three *different* things a previously-confirmed artifact may have meant.
+# They must never be collapsed into one another:
+#   * TRUE_ZERO   -- a real observation recorded as 0; it is a value.
+#   * MISSING_READ-- an explicit declaration that nothing was read; no value.
+#   * UNCONFIRMED -- no valid confirmation either way; an unknown gap.
+TRUE_ZERO = "true_zero"
+MISSING_READ = "missing_read"
+UNCONFIRMED = "unconfirmed"
+
+
+def classify_confirmation(observation) -> str:
+    """Classify a prior confirmed observation into one of the three statuses.
+
+    ``observation`` is either an :class:`~probestation.issuance.CardAcceptance`
+    record (``{"kind": "real"/"missing", "value": ...}``) or a
+    :class:`~probestation.issuance.CoverageReceipt` per-slot status pair
+    ``(status, value)``.  The mapping is deliberately literal: only a *real*
+    reading of ``0`` is a true zero; only an explicit *missing* record is a
+    missing read; everything else is unconfirmed.
+    """
+    if isinstance(observation, dict):
+        kind = observation.get("kind")
+        if kind == "real" and observation.get("value") == 0:
+            return TRUE_ZERO
+        if kind == "missing":
+            return MISSING_READ
+        return UNCONFIRMED
+    # receipt-style (status, value)
+    try:
+        status, value = observation
+    except Exception:  # noqa: BLE001
+        return UNCONFIRMED
+    if status == "real" and value == 0:
+        return TRUE_ZERO
+    if status == "missing":
+        return MISSING_READ
+    return UNCONFIRMED
+
+
+def prior_statuses(records) -> Dict[str, str]:
+    """Summarise the three statuses present among prior confirmed artifacts."""
+    present = {classify_confirmation(r) for r in records}
+    return {s: ("present" if s in present else "absent")
+            for s in (TRUE_ZERO, MISSING_READ, UNCONFIRMED)}

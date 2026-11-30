@@ -11,7 +11,7 @@
 
 ```bash
 python3 demo.py          # 逐条演示下面每个场景
-python3 -m tests.run_tests   # 35 项自检（无 pytest 也可运行）
+python3 -m tests.run_tests   # 68 项自检（无 pytest 也可运行）
 ```
 
 ## 总体结构
@@ -23,7 +23,10 @@ probestation/
   rig.py        物理插槽、内部接线、独立采样台与签名记录、交接日志校验
   reconstruct.py 由“已校验拍”做约束重建（含可复核证据、歧义保留）
   plan.py       两路询问：预编并行计划 preplan / 在场点名器 rollcall
-  calibrate.py  每支自己的分段标定曲线 + 读数单（未定名槽只留原始读数）
+  calibrate.py  每支自己的分段标定曲线 + 读数单 + 既往确认件三态
+  issuance.py   单卡受理（实读/明确缺读）、覆盖凭证、订单策略与发卡
+  ledger.py     纪律一：可恢复的顺序受理账 + 逐拍回单 + 收班对账
+  segments.py   纪律二：局部原件分段 + 闭合程序拼接 + 冲突/迟到处理
   scenarios.py  各演练场景的装配与“答案单”
 tests/          自检
 demo.py         端到端演示
@@ -117,3 +120,61 @@ P-D4 10101   P-E5 11010   P-F6 11111
 - 承诺仅在“每槽整轮至多缺 1 格”内成立；越界时输出可查歧义而非猜测，且
   **任何已写出的名字在穷举 720 种插入下都正确**（`test_beyond_guarantee_never_wrong_on_exhaustive_scan`）。
 - 这是演练模拟：密钥、随机数与设备均为虚构，不作真实安全用途。
+
+---
+
+# 卡材质校验：覆盖受理与发卡
+
+在已认证会话、探头归属成立之后，采样台为 **每张卡** 建立受理记录并交出
+可验证的覆盖范围，发卡处再单独依订单策略决定是否交出牌卡。核心区分是
+**“读到零” 与 “没读到”**：
+
+| 情况 | 受理记录 | 是值吗 | 计入覆盖 | 受缺读配额约束 |
+|------|----------|--------|----------|----------------|
+| 真零 | `real(value=0)`（签名） | 是（可按上下限校验） | 是 | 否 |
+| 明确缺读 | `missing(value=None)`（签名） | 否 | 是（已知空读） | 是 |
+| 未证空档 | 无记录 | 否 | 否（**停发**） | — |
+
+“第 3 次撤掉本轮声明、其余三条不变”得到的正是 **第 3 格未知空档**——它既不是
+零，也不是明确缺读，卡不能发（`test_retracted_missing_declaration_leaves_unknown_gap`）。
+材料完整但订单要求零缺读，则因 **缺读超配额** 停发（`test_full_material_but_zero_missing_order_withholds`）。
+四次都有数（含真零）照常实发一张新单。
+
+## 三个模块
+
+- `issuance.CardAcceptance`：单卡受理。采样台 **复制并自签** 每次提交，
+  受理后不可覆盖（`test_overwrite_of_accepted_observation_rejected`）；因此
+  事后删掉采样台自己的列表也不改变证据（`test_deleting_bench_evidence_after_intake_does_not_retract`）。
+  `coverage()` 交出 `covered_slots` 与 **分开列出的** `gaps`（未证空档），
+  `real_zero_slots` 与 `missing_slots` 互不混淆。
+- `issuance.CardIssuer`：**另一处** 持有订单缺读份数、阈值、实体卡库存。
+  它只拿到一张 `CoverageReceipt`，先按 **预期的受理方密钥/名称** 验签，再依次
+  过三道闸：**覆盖完整** → **实读全在限内（零也照验）** → **授权**（缺读不超配额、
+  该单未发过、库存未空）。任一不过即止付（`incomplete-coverage` /
+  `unsafe-value` / `over-allowance` / `already-discharged` / `no-stock` /
+  `unauthenticated-receipt`）。受理侧无发卡权，发卡处无采样证据。
+
+## 两条收班纪律（都必须交付“已明确缺读”的单、拒绝未知空档）
+
+- **顺序受理账**（`ledger.IntakeLedger`）：逐拍把“实读或漏读”送入可恢复的
+  顺序账，**拿到该拍回单才继续**；受理可达性由耐久预约快照保证，丢失的实时
+  预约视图可 `resync_reservation()` 从快照重建；收班 `reconcile()` 核对预约
+  与连续回单（缺回单、重复、越权、未复制证据均判断）。回单缺失的槽 → 未证空档
+  （`test_intake_missing_receipt_yields_gap`）。
+- **分段闭合**（`segments.SegmentClosure`）：采样 **不中断**，各台各留原件段与
+  局部终止边界，收班由闭合程序拼接。只信任 **已终止且验签** 的整段；同一格
+  两段相冲 → 不选赢家、记为未证；相同证据重叠 → 去重；封存后迟到重交一律拒绝、
+  相同段幂等。整段物理证据齐备（拼接结果与采样台真值一致）才签封；对不上则拒签
+  （`test_closure_lying_segment_refused`）。丢失/未终止段、迟到重交、同拍重叠均
+  有专门测试。
+
+两路都走同一发卡闸门：`issue_via_intake` / `issue_via_closure` 共用
+`CardOrder`、`CardStock`、`CardIssuer`，因此同样的“已明确缺读”单能交付、
+同样的“未知空档”被拒绝。
+
+## 既往确认件三态
+
+`calibrate.classify_confirmation` / `prior_statuses` 把既往确认件分成
+**真零（`true_zero`）**、**缺读（`missing_read`）**、**未能确认
+（`unconfirmed`）** 三种，绝不把真零当成空、也不把空当成零
+（`test_prior_confirmations_distinguish_zero_missing_unconfirmed`）。
