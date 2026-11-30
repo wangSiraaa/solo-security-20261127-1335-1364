@@ -106,6 +106,44 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("demo", help="run the built-in end-to-end scenario")
     p.add_argument("--root", default="demo-run")
 
+    p = sub.add_parser("workflow", help="run the clearance + broadcast-window scenario")
+    p.add_argument("--root", default="workflow-run")
+
+    p = sub.add_parser(
+        "approve", help="freeze a narrow approval to a stable segment anchor"
+    )
+    p.add_argument("--root", required=True)
+    p.add_argument("--id", required=True)
+    p.add_argument("--anchor", required=True)
+    p.add_argument("--group", help="comma-separated extra anchors in the approved group")
+    p.add_argument(
+        "--condition",
+        action="append",
+        default=[],
+        help="anchor=token the reviewers relied on (repeatable)",
+    )
+    p.add_argument("--audience", required=True)
+    p.add_argument("--scope", default="public")
+    p.add_argument("--reviewer", action="append", default=[], help="role=name")
+    p.add_argument("--out", required=True)
+
+    p = sub.add_parser("recheck", help="recheck approvals against the current script")
+    p.add_argument("--root", required=True)
+    p.add_argument("--approval", action="append", required=True)
+    p.add_argument("--out")
+
+    p = sub.add_parser("rebind", help="re-bind a surviving approval to the current copy")
+    p.add_argument("--root", required=True)
+    p.add_argument("--approval", required=True)
+    p.add_argument("--out", required=True)
+
+    p = sub.add_parser("broadcast", help="simulate the broadcast window for one day")
+    p.add_argument("--root", required=True)
+    p.add_argument("--approval", action="append", required=True)
+    p.add_argument("--day", required=True, help="JSON with audience/programs/air_order")
+    p.add_argument("--substitutions", help="optional JSON {anchor: {audiences,text,...}}")
+    p.add_argument("--out", required=True)
+
     return parser
 
 
@@ -128,6 +166,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         from .demo import run_demo
 
         report = run_demo(Path(args.root))
+        _print_json(report)
+        return 0 if report.get("ok") else 1
+
+    if args.command == "workflow":
+        from .workflow import run_workflow
+
+        report = run_workflow(Path(args.root))
         _print_json(report)
         return 0 if report.get("ok") else 1
 
@@ -218,6 +263,85 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.command == "resolve":
         op = ws.resolve_conflict(args.conflict, args.choice, text=args.text)
         _print_json(op)
+        return 0
+
+    if args.command == "approve":
+        from .clearance import make_approval
+        from .workspace import write_json
+
+        group: List[str] = []
+        if args.group:
+            group = [g.strip() for g in args.group.split(",") if g.strip()]
+        conditions = []
+        for value in args.condition:
+            if "=" not in value:
+                raise SystemExit("--condition must be anchor=token")
+            anchor_id, token = value.split("=", 1)
+            conditions.append({"anchor": anchor_id, "token": token})
+        reviewers: Dict[str, str] = {}
+        for value in args.reviewer:
+            if "=" in value:
+                role, name = value.split("=", 1)
+                reviewers[role] = name
+        approval = make_approval(
+            args.id,
+            anchor=args.anchor,
+            doc=ws.doc,
+            group=group,
+            conditions=conditions,
+            audience=args.audience,
+            scope=args.scope,
+            reviewers=reviewers,
+            issued_head=ws.doc["head"],
+        )
+        write_json(Path(args.out), approval)
+        _print_json({"status": "approved", "id": approval["id"], "out": args.out})
+        return 0
+
+    if args.command == "recheck":
+        from .clearance import recheck_clearance
+        from .workspace import read_json, write_json
+
+        approvals = [read_json(Path(path)) for path in args.approval]
+        report = recheck_clearance(approvals, ws.doc)
+        if args.out:
+            write_json(Path(args.out), report)
+        _print_json(report)
+        return 0 if report["rereview_count"] == 0 else 5
+
+    if args.command == "rebind":
+        from .clearance import rebind_approval
+        from .workspace import read_json, write_json
+
+        approval = read_json(Path(args.approval))
+        rebound = rebind_approval(approval, ws.doc)
+        write_json(Path(args.out), rebound)
+        _print_json({"status": "rebound", "id": rebound["id"], "out": args.out})
+        return 0
+
+    if args.command == "broadcast":
+        from .broadcast import build_run
+        from .clearance import to_clearance_set
+        from .workspace import read_json, write_json
+
+        approvals = [read_json(Path(path)) for path in args.approval]
+        day = read_json(Path(args.day))
+        substitutions = read_json(Path(args.substitutions)) if args.substitutions else {}
+        air_order = day.get("air_order") or [
+            segment for program in day.get("programs", []) for segment in program.get("segments", [])
+        ]
+        run = build_run(
+            day=day,
+            air_order=air_order,
+            doc=ws.doc,
+            approvals=approvals,
+            substitutions=substitutions,
+            run_id=day.get("id", "run"),
+        )
+        cleared = to_clearance_set(approvals)
+        output = {"run": run, "clearance": cleared}
+        write_json(Path(args.out), output)
+        _print_json(run)
         return 0
 
     parser.error(f"unhandled command {args.command}")

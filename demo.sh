@@ -17,9 +17,24 @@ if not r['ok']:
 PY
 
 echo
+echo "== Clearance + broadcast-window workflow =="
+python3 -m collab_editor workflow --root /workspace/workflow-run >/workspace/workflow-run-cli.json
+python3 - <<'PY'
+import json
+r = json.load(open('/workspace/workflow-run-cli.json'))
+print(f"workflow ok={r['ok']} checks={r['check_count']}")
+if not r['ok']:
+    raise SystemExit(1)
+PY
+
+echo
 echo "== Separate-process CLI scenario =="
 bash examples/scenario.sh /workspace/cli-run
 
 echo
+echo "== Separate-process broadcast clearance scenario =="
+bash examples/broadcast-scenario.sh /workspace/broadcast-cli-run
+
+echo
 echo "Privacy audit and all scenarios passed."
-echo "See /workspace/demo-run/DEMO-REPORT.md and /workspace/cli-run/audit.json"
+echo "See /workspace/demo-run/DEMO-REPORT.md, /workspace/workflow-run/workflow-report.json and /workspace/cli-run/audit.json"

@@ -29,9 +29,11 @@ bash ./demo.sh
 
 它会运行：
 
-1. 11 个单元测试；
+1. 23 个单元测试；
 2. 37 项内置端到端断言，生成在 `demo-run/`；
-3. 独立进程的 CLI 场景，生成在 `cli-run/`。
+3. 独立进程的 CLI 场景，生成在 `cli-run/`；
+4. 29 项“核准冻结 + 播出窗”断言，生成在 `workflow-run/`；
+5. 独立进程的核准/重核/播出窗 CLI 场景，生成在 `broadcast-cli-run/`。
 
 只运行内置场景：
 
@@ -44,6 +46,13 @@ cat ./demo-run/DEMO-REPORT.md
 
 ```bash
 bash examples/scenario.sh ./cli-run
+```
+
+只运行核准冻结与播出窗流程：
+
+```bash
+python3 -m collab_editor workflow --root ./workflow-run
+bash examples/broadcast-scenario.sh ./broadcast-cli-run
 ```
 
 ## 目录与信任边界
@@ -193,14 +202,134 @@ museum.undo_mixed(result["internal_id"])
 
 公开编号只数公开变化；纯私有注不占用、不断开公开编号。
 
+## 核准冻结与播出窗
+
+在协作编辑之上，`clearance.py` 把专家批准**冻结到稳定的段落锚点**，而不是冻结到一串文字。两句完全相同的话各占一个锚点，因此“改第二句”不会改动第一句的批准；签章员核阅的是哪一条，就只冻结哪一条，另一条相同的话不能借用这份核准。
+
+### 一条窄批准
+
+```bash
+collab approve --root ./museum --id APR-GREEN \
+  --anchor G1 --group G1,G2,K1 \
+  --condition 'G1=见到绿灯时' --condition 'G2=本场次' \
+  --audience '家庭观众' --scope public \
+  --reviewer lead_in=主持甲 --reviewer margin_note=主持乙 \
+  --out ./exchange/apr-green.json
+```
+
+批准记录：
+
+- `group`：从引导句到解释句的整组段落；
+- `conditions`：审阅时所据的**公开条件词**，每个必须在该锚点中出现恰好一次，才可复核；
+- `audience` / `scope`：核准的受众与试读范围；
+- `reviewed` / `reviewed_hash`：冻结时的公开文本快照。
+
+### 复核的对称性与“同音不算通过”
+
+`recheck` 把当前稿与冻结快照按锚点求差：
+
+- **无关新增段落**、以及不触碰任何条件词的**纯错别字/标点**：批准继续有效，`rereview_count` 为 0。
+- **删掉或替换条件词**（例如删掉“在场时/见到绿灯时”里的“时”）：整条批准失效，即使剩下音节完全相同，**不能**把其余部分当作完全通过。
+- 未声明条件词的段落，整段视为一条隐含条件：改动它即失效。
+- 条件词被别的段落共同依赖时（共同前提），改一处会让**所有依赖它的批准**同时回到复核。
+
+```bash
+collab recheck --root ./museum \
+  --approval ./exchange/apr-green.json --approval ./exchange/apr-k1.json \
+  --out ./exchange/recheck.json   # 全有效返回 0；有失效返回 5
+```
+
+### 可复用窄批准：逐处核绑定
+
+批准在**原编辑端删除获准句的条件词**时失效；若只是无关改动，可在确认有效后 `rebind` 到当前接受的稿，下一次复核就从这一版起算：
+
+```bash
+collab rebind --root ./museum --approval ./exchange/apr-green.json \
+  --out ./exchange/apr-green-v2.json
+```
+
+这对应题目里“按合格片段及审阅时所据条件开可复用的窄批准，后续逐处核绑定”。
+
+### 另一种办法：按正式播本发完整保证
+
+`clearance.make_assurance()` 对某一正式播本出具含审核边界的**完整保证**。未动的锚点沿用前版复核（`unchanged_anchors`）；只把真正变动的锚点交回重核。若某段依赖的共同前提变了，即使该段文字没动，也会被拉回复核（`recheck_assurance` 的 `dependencies`）。
+
+### 模拟播出窗
+
+播出台掌握当天真实的节目设置：哪段进哪个节目、是否安排儿童声部、备用稿是什么。只有同时满足以下条件的段落才会真正“送出”：
+
+1. 该段属于当天节目；
+2. 有对该段、且受众与试读范围都匹配的有效批准；
+3. 批准复核后仍有效（条件词未被改）。
+
+其余段落改为**批准过的备用段**或**留白**。每个播出位都记录 `program`（节目号）与 `anchor`，播报员可按节目号查 `lookup` 得知用了哪一段、哪份批准。
+
+```bash
+cat > day.json <<'JSON'
+{"id":"live","audience":"家庭观众","trial_scope":"public","child_voice":true,
+ "programs":[{"id":"P-101","segments":["G1","G2","K1"]}],
+ "air_order":["G1","G2","K1"]}
+JSON
+collab broadcast --root ./museum \
+  --approval ./exchange/apr-green.json --approval ./exchange/apr-k1.json \
+  --day day.json --out ./exchange/run.json
+```
+
+把 `audience` 换成未获核准的受众（例如 `成人专场`），即使节目与文字不变，窗口也不会使用它。
+
+### 一天四次的放行判断
+
+`collab workflow` 完整演示：汇报彩排、两次只更正不影响放行的文案（错别字、标点）、改一条多段共同依赖的解释、以及正式播出。
+
+- 两次纯更正：真实判断**重核 0 处**；
+- 改共同前提：依赖它的**两条批准同时失效，重核 2 处**；
+- 失效后窗口对该组一律 `blank`，不会读出未核定的条件变化；
+- 秘书必须重核的“真实判断”数 = 失效批准数 = 依赖该前提的段数。
+
+### 馆内为何改：不随准播件外泄
+
+批准/清册只含公开元数据（锚点、条件词、受众、状态），**不含删词原因**。`to_clearance_set()` 白名单导出，`audit` 用 canary 验证：节目商无法从准播件反推馆内改动动机。
+
 ## 主要模块
 
 - `collab_editor/document.py`：稳定锚点公开文档和 span 编辑。
 - `collab_editor/merge.py`：只依赖公开 base/local/remote 的三方合并。
 - `collab_editor/workspace.py`：目录存储、undo/redo、交付、包、确认、冲突和混合事务策略。
 - `collab_editor/privacy.py`：白名单导出与泄漏扫描。
+- `collab_editor/clearance.py`：窄批准、条件复核、可复用重绑定、完整保证。
+- `collab_editor/broadcast.py`：按当天节目/受众/试读范围的模拟播出窗。
+- `collab_editor/workflow.py`：核准冻结与播出日的可执行断言。
 - `collab_editor/demo.py`：题目场景的可执行断言。
-- `tests/test_collab_editor.py`：回归测试。
+- `tests/test_collab_editor.py` / `tests/test_clearance.py`：回归测试。
+
+## 给新人的常用路径（办稿 → 批阅 → 真播出模拟）
+
+一条命令跑通全流程、把每一步落在可检查的文件里：
+
+```bash
+bash examples/broadcast-scenario.sh ./broadcast-cli-run
+```
+
+它按顺序做这些事，日常照抄即可：
+
+1. **交稿**：`collab init` 建馆内稿，`collab deliver` 给合作社一条自主公开史。
+2. **批阅**：审引导语的人与审句后夹注的人各自核阅；`collab approve` 把批准冻结到
+   稳定锚点，写明 `--condition 锚点=条件词`、`--audience`、`--scope`。
+3. **办稿更正**：`collab edit` 改稿。只改错别字/标点时，`collab recheck` 应报
+   `rereview_count=0`；若动到条件词（如删“时”），同一条会失效。
+4. **重核**：每次发稿后 `collab recheck`。全有效返回 0，有失效返回 5，并列出
+   失效的条件词。
+5. **逐处核绑定**：确认有效的窄批准用 `collab rebind` 绑到当前接受的稿。
+6. **真播出模拟**：`collab broadcast --day day.json` 用当天节目/受众/试读范围/儿童声部
+   决定每段 `air` / `substitute` / `blank`；按 `lookup[锚点].program` 查节目号。
+7. **隐私自查**：`collab audit --canary '…'` 扫描所有对方可读文件。
+
+判定口径（务必记住）：
+
+- 取消一条**无关**的夹注（未被钉为条件词）→ 可照读；
+- 删掉**被钉为条件**的词（“在场时”的“时”）→ 不可照读，需重核；
+- 节目/文字不变但换成未核准受众 → 窗口不得使用；
+- 共同前提一改，依赖它的所有段一起重核。
 
 ## 非目标
 
