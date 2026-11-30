@@ -1,0 +1,82 @@
+{
+  "_comment": "第三阶段（共轨能耗教具）输入：完全虚构、离线，无真实电表。台架每格耗量以有版次的校表材料为准；两间教室（前班 A、后班 B）共用一只共轨主表，许可含累计上限。校表成本：TX=2、ACK=1、RESTORE=1（单位）。基线每班 2 发 2 确认 = 6 单位，许可上限 7，恰留 1 单位空档。",
+  "rail": {
+    "rail_id": "VRAIL-EXP-1",
+    "total_capacity_units": 15,
+    "return_to_empty_required": true,
+    "exclusive_reconcile_slots": [9],
+    "handoff_slot": 9,
+    "_capacity_note": "大轨总量 15 = 两班基线各 6（共 12）+ 已售时窗预留 2 + 共轨共享余量 1。两场在时间上先后接续：前班 A 在交接格（slot 9）结账后会话关闭，共轨余量结转下一堂课 B。后班可借 = min(本班许可余量, 共轨共享余量)。基线共享余量 1、后班许可余量 1，故后班可借 1；前班一次实际确认多占 1 单位后全轨已耗 13、共享余量归零，后班不能再用原空档。"
+  },
+  "calibration": {
+    "material_id": "CAL-BENCH",
+    "version": 3,
+    "issued_stage": "stage3",
+    "unit": "energy_unit",
+    "action_cost_units": {
+      "TX": 2,
+      "ACK": 1,
+      "RESTORE": 1
+    },
+    "note": "每格消耗以台架读数为准；版次变更须重新签发耗量凭据，旧版次凭据拒收。"
+  },
+  "classes": [
+    {"class_id": "A", "role": "前班", "side": "SIDE-L", "permit_cap_units": 7},
+    {"class_id": "B", "role": "后班", "side": "SIDE-R", "permit_cap_units": 7}
+  ],
+  "sold_windows": [
+    {"window_id": "SOLD-OTHER-1", "slots": [18, 19], "holder": "OTHER", "reserved_units": 2}
+  ],
+  "scenarios": {
+    "baseline": {
+      "title": "两场各实收各页，恰好用掉六单位",
+      "actions": [
+        {"id": "A-TX1", "class": "A", "kind": "TX", "slot": 0, "page": 1, "side": "SIDE-L"},
+        {"id": "A-TX2", "class": "A", "kind": "TX", "slot": 1, "page": 2, "side": "SIDE-L"},
+        {"id": "A-ACK1", "class": "A", "kind": "ACK", "slot": 3, "ref": "A-TX1", "side": "SIDE-L"},
+        {"id": "A-ACK2", "class": "A", "kind": "ACK", "slot": 4, "ref": "A-TX2", "side": "SIDE-L"},
+        {"id": "B-TX1", "class": "B", "kind": "TX", "slot": 10, "page": 1, "side": "SIDE-R"},
+        {"id": "B-TX2", "class": "B", "kind": "TX", "slot": 11, "page": 2, "side": "SIDE-R"},
+        {"id": "B-ACK1", "class": "B", "kind": "ACK", "slot": 13, "ref": "B-TX1", "side": "SIDE-R"},
+        {"id": "B-ACK2", "class": "B", "kind": "ACK", "slot": 14, "ref": "B-TX2", "side": "SIDE-R"}
+      ]
+    },
+    "extra_ack": {
+      "title": "前班一次实际确认多占一单位，后班不能再用原空档",
+      "actions": [
+        {"id": "A-TX1", "class": "A", "kind": "TX", "slot": 0, "page": 1, "side": "SIDE-L"},
+        {"id": "A-TX2", "class": "A", "kind": "TX", "slot": 1, "page": 2, "side": "SIDE-L"},
+        {"id": "A-ACK1", "class": "A", "kind": "ACK", "slot": 3, "ref": "A-TX1", "side": "SIDE-L"},
+        {"id": "A-ACK2", "class": "A", "kind": "ACK", "slot": 4, "ref": "A-TX2", "side": "SIDE-L"},
+        {"id": "A-ACKX", "class": "A", "kind": "ACK", "slot": 6, "ref": "A-TX2", "note": "前班一次实际确认（补发回执），多占一单位，吃掉原空档", "side": "SIDE-L"},
+        {"id": "B-TX1", "class": "B", "kind": "TX", "slot": 10, "page": 1, "side": "SIDE-R"},
+        {"id": "B-TX2", "class": "B", "kind": "TX", "slot": 11, "page": 2, "side": "SIDE-R"},
+        {"id": "B-ACK1", "class": "B", "kind": "ACK", "slot": 13, "ref": "B-TX1", "side": "SIDE-R"},
+        {"id": "B-ACK2", "class": "B", "kind": "ACK", "slot": 14, "ref": "B-TX2", "side": "SIDE-R"}
+      ],
+      "shared_handoff_slot": 9
+    },
+    "restore_reallocated": {
+      "title": "把用量恢复，仅在后班预先给他人批准一单位，后班也不再获签",
+      "base": "baseline",
+      "preapprovals": [
+        {"id": "PRE-1", "class": "B", "units": 1, "grantee": "OTHER", "slot": 12}
+      ]
+    },
+    "maintenance_late": {
+      "title": "抢修模拟：最后一次回报迟到半格，迟到证物足以解除预留",
+      "base": "baseline",
+      "extra_actions": [
+        {"id": "B-RST1", "class": "B", "kind": "RESTORE", "slot": 15, "ref": "B-ACK2", "note": "台架恢复动作，抢修最后一次回报", "side": "SIDE-R"}
+      ],
+      "late_report": {
+        "reservation_id": "RSV-B-RST1",
+        "reservation_action_id": "B-RST1",
+        "action_id": "B-RST1",
+        "nominal_slot": 15,
+        "actual_slot": 15.5,
+        "lateness_slots": 0.5
+      }
+    }
+  }
+}

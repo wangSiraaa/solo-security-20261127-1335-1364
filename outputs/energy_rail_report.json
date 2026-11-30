@@ -1,0 +1,766 @@
+{
+  "rail_id": "VRAIL-EXP-1",
+  "calibration": {
+    "material": "CAL-BENCH",
+    "version": 3,
+    "fingerprint": "6ad37f25f634238d",
+    "action_cost_units": {
+      "TX": 2.0,
+      "ACK": 1.0,
+      "RESTORE": 1.0
+    }
+  },
+  "scenarios": {
+    "baseline": {
+      "title": "两场各实收各页，恰好用掉六单位",
+      "calibration_fp": "6ad37f25f634238d",
+      "rejected_vouchers": [],
+      "class_views": {
+        "A": {
+          "class": "A",
+          "role": "前班",
+          "side": "SIDE-L",
+          "permit_cap_units": 7.0,
+          "consumed_units": 6.0,
+          "kind_totals_units": {
+            "TX": 4.0,
+            "ACK": 2.0,
+            "RESTORE": 0.0
+          },
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 1.0,
+          "vouchers": [
+            {
+              "action_id": "A-TX1",
+              "class": "A",
+              "kind": "TX",
+              "slot": 0.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "a11457df7355a15d",
+              "note": ""
+            },
+            {
+              "action_id": "A-TX2",
+              "class": "A",
+              "kind": "TX",
+              "slot": 1.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "13727413a93e6ad7",
+              "note": ""
+            },
+            {
+              "action_id": "A-ACK1",
+              "class": "A",
+              "kind": "ACK",
+              "slot": 3.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "2344a6ff4136e387",
+              "note": ""
+            },
+            {
+              "action_id": "A-ACK2",
+              "class": "A",
+              "kind": "ACK",
+              "slot": 4.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "b62df467db2a6918",
+              "note": ""
+            }
+          ]
+        },
+        "B": {
+          "class": "B",
+          "role": "后班",
+          "side": "SIDE-R",
+          "permit_cap_units": 7.0,
+          "consumed_units": 6.0,
+          "kind_totals_units": {
+            "TX": 4.0,
+            "ACK": 2.0,
+            "RESTORE": 0.0
+          },
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 1.0,
+          "vouchers": [
+            {
+              "action_id": "B-TX1",
+              "class": "B",
+              "kind": "TX",
+              "slot": 10.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "bbbe911bf8bcff1e",
+              "note": ""
+            },
+            {
+              "action_id": "B-TX2",
+              "class": "B",
+              "kind": "TX",
+              "slot": 11.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "5686e67ba181d39c",
+              "note": ""
+            },
+            {
+              "action_id": "B-ACK1",
+              "class": "B",
+              "kind": "ACK",
+              "slot": 13.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "76f1677df43ff0c4",
+              "note": ""
+            },
+            {
+              "action_id": "B-ACK2",
+              "class": "B",
+              "kind": "ACK",
+              "slot": 14.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "0265db364a8f6d5d",
+              "note": ""
+            }
+          ]
+        }
+      },
+      "settlements": {
+        "exclusive": {
+          "mode": "exclusive",
+          "rail_total_capacity_units": 15.0,
+          "sold_window_reserved_units": 2.0,
+          "class_consumed_units": {
+            "A": 6.0,
+            "B": 6.0
+          },
+          "duplicates_blocked": [],
+          "discrepancies": [],
+          "handoff_slot_used": 9.0,
+          "reconciled_before_next_class": true,
+          "late_evidence": null
+        },
+        "per_side": {
+          "mode": "per_side",
+          "rail_total_capacity_units": 15.0,
+          "sold_window_reserved_units": 2.0,
+          "class_consumed_units": {
+            "A": 6.0,
+            "B": 6.0
+          },
+          "duplicates_blocked": [],
+          "discrepancies": [],
+          "handoff_slot_used": null,
+          "reconciled_before_next_class": true,
+          "late_evidence": null
+        }
+      },
+      "next_class_grants": {
+        "A": {
+          "class": "A",
+          "permit_cap_units": 7.0,
+          "consumed_units": 6.0,
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 1.0,
+          "rail_margin_carried_over_units": 1.0,
+          "granted_units": 0.0,
+          "signed": false,
+          "reason": "本场已在班间交接格结账，会话关闭，共轨余量结转下一堂课，不再向本场新签"
+        },
+        "B": {
+          "class": "B",
+          "permit_cap_units": 7.0,
+          "consumed_units": 6.0,
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 1.0,
+          "rail_margin_carried_over_units": 1.0,
+          "granted_units": 1.0,
+          "signed": true,
+          "reason": "可核凭据结账后许可余量与共轨结转余量均>0，签发"
+        }
+      }
+    },
+    "extra_ack": {
+      "title": "前班一次实际确认多占一单位，后班不能再用原空档",
+      "calibration_fp": "6ad37f25f634238d",
+      "rejected_vouchers": [],
+      "class_views": {
+        "A": {
+          "class": "A",
+          "role": "前班",
+          "side": "SIDE-L",
+          "permit_cap_units": 7.0,
+          "consumed_units": 7.0,
+          "kind_totals_units": {
+            "TX": 4.0,
+            "ACK": 3.0,
+            "RESTORE": 0.0
+          },
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 0.0,
+          "vouchers": [
+            {
+              "action_id": "A-TX1",
+              "class": "A",
+              "kind": "TX",
+              "slot": 0.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "a11457df7355a15d",
+              "note": ""
+            },
+            {
+              "action_id": "A-TX2",
+              "class": "A",
+              "kind": "TX",
+              "slot": 1.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "13727413a93e6ad7",
+              "note": ""
+            },
+            {
+              "action_id": "A-ACK1",
+              "class": "A",
+              "kind": "ACK",
+              "slot": 3.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "2344a6ff4136e387",
+              "note": ""
+            },
+            {
+              "action_id": "A-ACK2",
+              "class": "A",
+              "kind": "ACK",
+              "slot": 4.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "b62df467db2a6918",
+              "note": ""
+            },
+            {
+              "action_id": "A-ACKX",
+              "class": "A",
+              "kind": "ACK",
+              "slot": 6.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "a51e003c805460ba",
+              "note": "前班一次实际确认（补发回执），多占一单位，吃掉原空档"
+            }
+          ]
+        },
+        "B": {
+          "class": "B",
+          "role": "后班",
+          "side": "SIDE-R",
+          "permit_cap_units": 7.0,
+          "consumed_units": 6.0,
+          "kind_totals_units": {
+            "TX": 4.0,
+            "ACK": 2.0,
+            "RESTORE": 0.0
+          },
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 1.0,
+          "vouchers": [
+            {
+              "action_id": "B-TX1",
+              "class": "B",
+              "kind": "TX",
+              "slot": 10.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "bbbe911bf8bcff1e",
+              "note": ""
+            },
+            {
+              "action_id": "B-TX2",
+              "class": "B",
+              "kind": "TX",
+              "slot": 11.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "5686e67ba181d39c",
+              "note": ""
+            },
+            {
+              "action_id": "B-ACK1",
+              "class": "B",
+              "kind": "ACK",
+              "slot": 13.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "76f1677df43ff0c4",
+              "note": ""
+            },
+            {
+              "action_id": "B-ACK2",
+              "class": "B",
+              "kind": "ACK",
+              "slot": 14.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "0265db364a8f6d5d",
+              "note": ""
+            }
+          ]
+        }
+      },
+      "settlements": {
+        "exclusive": {
+          "mode": "exclusive",
+          "rail_total_capacity_units": 15.0,
+          "sold_window_reserved_units": 2.0,
+          "class_consumed_units": {
+            "A": 7.0,
+            "B": 6.0
+          },
+          "duplicates_blocked": [],
+          "discrepancies": [],
+          "handoff_slot_used": 9.0,
+          "reconciled_before_next_class": true,
+          "late_evidence": null
+        },
+        "per_side": {
+          "mode": "per_side",
+          "rail_total_capacity_units": 15.0,
+          "sold_window_reserved_units": 2.0,
+          "class_consumed_units": {
+            "A": 7.0,
+            "B": 6.0
+          },
+          "duplicates_blocked": [],
+          "discrepancies": [],
+          "handoff_slot_used": null,
+          "reconciled_before_next_class": true,
+          "late_evidence": null
+        }
+      },
+      "next_class_grants": {
+        "A": {
+          "class": "A",
+          "permit_cap_units": 7.0,
+          "consumed_units": 7.0,
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 0.0,
+          "rail_margin_carried_over_units": 0.0,
+          "granted_units": 0.0,
+          "signed": false,
+          "reason": "本场已在班间交接格结账，会话关闭，共轨余量结转下一堂课，不再向本场新签"
+        },
+        "B": {
+          "class": "B",
+          "permit_cap_units": 7.0,
+          "consumed_units": 6.0,
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 1.0,
+          "rail_margin_carried_over_units": 0.0,
+          "granted_units": 0.0,
+          "signed": false,
+          "reason": "凭据结账后无可借余量（许可耗尽／余量已预批给他人／共轨结转余量为 0），不再获签"
+        }
+      }
+    },
+    "restore_reallocated": {
+      "title": "把用量恢复，仅在后班预先给他人批准一单位，后班也不再获签",
+      "calibration_fp": "6ad37f25f634238d",
+      "rejected_vouchers": [],
+      "class_views": {
+        "A": {
+          "class": "A",
+          "role": "前班",
+          "side": "SIDE-L",
+          "permit_cap_units": 7.0,
+          "consumed_units": 6.0,
+          "kind_totals_units": {
+            "TX": 4.0,
+            "ACK": 2.0,
+            "RESTORE": 0.0
+          },
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 1.0,
+          "vouchers": [
+            {
+              "action_id": "A-TX1",
+              "class": "A",
+              "kind": "TX",
+              "slot": 0.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "a11457df7355a15d",
+              "note": ""
+            },
+            {
+              "action_id": "A-TX2",
+              "class": "A",
+              "kind": "TX",
+              "slot": 1.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "13727413a93e6ad7",
+              "note": ""
+            },
+            {
+              "action_id": "A-ACK1",
+              "class": "A",
+              "kind": "ACK",
+              "slot": 3.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "2344a6ff4136e387",
+              "note": ""
+            },
+            {
+              "action_id": "A-ACK2",
+              "class": "A",
+              "kind": "ACK",
+              "slot": 4.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "b62df467db2a6918",
+              "note": ""
+            }
+          ]
+        },
+        "B": {
+          "class": "B",
+          "role": "后班",
+          "side": "SIDE-R",
+          "permit_cap_units": 7.0,
+          "consumed_units": 6.0,
+          "kind_totals_units": {
+            "TX": 4.0,
+            "ACK": 2.0,
+            "RESTORE": 0.0
+          },
+          "preapproved_out_units": 1.0,
+          "permit_headroom_units": 0.0,
+          "vouchers": [
+            {
+              "action_id": "B-TX1",
+              "class": "B",
+              "kind": "TX",
+              "slot": 10.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "bbbe911bf8bcff1e",
+              "note": ""
+            },
+            {
+              "action_id": "B-TX2",
+              "class": "B",
+              "kind": "TX",
+              "slot": 11.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "5686e67ba181d39c",
+              "note": ""
+            },
+            {
+              "action_id": "B-ACK1",
+              "class": "B",
+              "kind": "ACK",
+              "slot": 13.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "76f1677df43ff0c4",
+              "note": ""
+            },
+            {
+              "action_id": "B-ACK2",
+              "class": "B",
+              "kind": "ACK",
+              "slot": 14.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "0265db364a8f6d5d",
+              "note": ""
+            }
+          ]
+        }
+      },
+      "settlements": {
+        "exclusive": {
+          "mode": "exclusive",
+          "rail_total_capacity_units": 15.0,
+          "sold_window_reserved_units": 2.0,
+          "class_consumed_units": {
+            "A": 6.0,
+            "B": 6.0
+          },
+          "duplicates_blocked": [],
+          "discrepancies": [],
+          "handoff_slot_used": 9.0,
+          "reconciled_before_next_class": true,
+          "late_evidence": null
+        },
+        "per_side": {
+          "mode": "per_side",
+          "rail_total_capacity_units": 15.0,
+          "sold_window_reserved_units": 2.0,
+          "class_consumed_units": {
+            "A": 6.0,
+            "B": 6.0
+          },
+          "duplicates_blocked": [],
+          "discrepancies": [],
+          "handoff_slot_used": null,
+          "reconciled_before_next_class": true,
+          "late_evidence": null
+        }
+      },
+      "next_class_grants": {
+        "A": {
+          "class": "A",
+          "permit_cap_units": 7.0,
+          "consumed_units": 6.0,
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 1.0,
+          "rail_margin_carried_over_units": 1.0,
+          "granted_units": 0.0,
+          "signed": false,
+          "reason": "本场已在班间交接格结账，会话关闭，共轨余量结转下一堂课，不再向本场新签"
+        },
+        "B": {
+          "class": "B",
+          "permit_cap_units": 7.0,
+          "consumed_units": 6.0,
+          "preapproved_out_units": 1.0,
+          "permit_headroom_units": 0.0,
+          "rail_margin_carried_over_units": 1.0,
+          "granted_units": 0.0,
+          "signed": false,
+          "reason": "凭据结账后无可借余量（许可耗尽／余量已预批给他人／共轨结转余量为 0），不再获签"
+        }
+      }
+    },
+    "maintenance_late": {
+      "title": "抢修模拟：最后一次回报迟到半格，迟到证物足以解除预留",
+      "calibration_fp": "6ad37f25f634238d",
+      "rejected_vouchers": [],
+      "class_views": {
+        "A": {
+          "class": "A",
+          "role": "前班",
+          "side": "SIDE-L",
+          "permit_cap_units": 7.0,
+          "consumed_units": 6.0,
+          "kind_totals_units": {
+            "TX": 4.0,
+            "ACK": 2.0,
+            "RESTORE": 0.0
+          },
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 1.0,
+          "vouchers": [
+            {
+              "action_id": "A-TX1",
+              "class": "A",
+              "kind": "TX",
+              "slot": 0.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "a11457df7355a15d",
+              "note": ""
+            },
+            {
+              "action_id": "A-TX2",
+              "class": "A",
+              "kind": "TX",
+              "slot": 1.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "13727413a93e6ad7",
+              "note": ""
+            },
+            {
+              "action_id": "A-ACK1",
+              "class": "A",
+              "kind": "ACK",
+              "slot": 3.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "2344a6ff4136e387",
+              "note": ""
+            },
+            {
+              "action_id": "A-ACK2",
+              "class": "A",
+              "kind": "ACK",
+              "slot": 4.0,
+              "side": "SIDE-L",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "b62df467db2a6918",
+              "note": ""
+            }
+          ]
+        },
+        "B": {
+          "class": "B",
+          "role": "后班",
+          "side": "SIDE-R",
+          "permit_cap_units": 7.0,
+          "consumed_units": 7.0,
+          "kind_totals_units": {
+            "TX": 4.0,
+            "ACK": 2.0,
+            "RESTORE": 1.0
+          },
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 0.0,
+          "vouchers": [
+            {
+              "action_id": "B-TX1",
+              "class": "B",
+              "kind": "TX",
+              "slot": 10.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "bbbe911bf8bcff1e",
+              "note": ""
+            },
+            {
+              "action_id": "B-TX2",
+              "class": "B",
+              "kind": "TX",
+              "slot": 11.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 2.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "5686e67ba181d39c",
+              "note": ""
+            },
+            {
+              "action_id": "B-ACK1",
+              "class": "B",
+              "kind": "ACK",
+              "slot": 13.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "76f1677df43ff0c4",
+              "note": ""
+            },
+            {
+              "action_id": "B-ACK2",
+              "class": "B",
+              "kind": "ACK",
+              "slot": 14.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "0265db364a8f6d5d",
+              "note": ""
+            },
+            {
+              "action_id": "B-RST1",
+              "class": "B",
+              "kind": "RESTORE",
+              "slot": 15.0,
+              "side": "SIDE-R",
+              "bench_reading_units": 1.0,
+              "calibration": "CAL-BENCH@v3",
+              "dedup": "1f9243ce31a0c74c",
+              "note": "台架恢复动作，抢修最后一次回报"
+            }
+          ]
+        }
+      },
+      "settlements": {
+        "exclusive": {
+          "mode": "exclusive",
+          "rail_total_capacity_units": 15.0,
+          "sold_window_reserved_units": 2.0,
+          "class_consumed_units": {
+            "A": 6.0,
+            "B": 7.0
+          },
+          "duplicates_blocked": [],
+          "discrepancies": [],
+          "handoff_slot_used": 9.0,
+          "reconciled_before_next_class": true,
+          "late_evidence": null
+        },
+        "per_side": {
+          "mode": "per_side",
+          "rail_total_capacity_units": 15.0,
+          "sold_window_reserved_units": 2.0,
+          "class_consumed_units": {
+            "A": 6.0,
+            "B": 7.0
+          },
+          "duplicates_blocked": [],
+          "discrepancies": [],
+          "handoff_slot_used": null,
+          "reconciled_before_next_class": true,
+          "late_evidence": {
+            "reservation_id": "RSV-B-RST1",
+            "lateness_slots": 0.5,
+            "reservation_released": true,
+            "basis": "带校表指纹、动作 id 与预留 id 相符且迟到≤1格，证物足以解除预留"
+          }
+        }
+      },
+      "next_class_grants": {
+        "A": {
+          "class": "A",
+          "permit_cap_units": 7.0,
+          "consumed_units": 6.0,
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 1.0,
+          "rail_margin_carried_over_units": 0.0,
+          "granted_units": 0.0,
+          "signed": false,
+          "reason": "本场已在班间交接格结账，会话关闭，共轨余量结转下一堂课，不再向本场新签"
+        },
+        "B": {
+          "class": "B",
+          "permit_cap_units": 7.0,
+          "consumed_units": 7.0,
+          "preapproved_out_units": 0.0,
+          "permit_headroom_units": 0.0,
+          "rail_margin_carried_over_units": 0.0,
+          "granted_units": 0.0,
+          "signed": false,
+          "reason": "凭据结账后无可借余量（许可耗尽／余量已预批给他人／共轨结转余量为 0），不再获签"
+        }
+      }
+    }
+  }
+}

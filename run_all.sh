@@ -24,8 +24,13 @@ echo "== 3b/4 接入台用移交半平面独立重建复核 =="
 python3 src/access_desk_check.py
 
 echo
+echo "== 3c/4 共轨能耗：可核耗量凭据 + 两种边界结算 + 后班余量授权 =="
+python3 src/stage3_energy.py
+
+echo
 echo "== 4/4 端到端回归断言 =="
 python3 tests/test_end_to_end.py
+python3 tests/test_energy_rail.py
 
 echo
 echo "全部完成。产物见 outputs/ ："
