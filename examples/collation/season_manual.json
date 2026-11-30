@@ -1,0 +1,16 @@
+{
+  "name": "season-manual",
+  "description": "只准 QR 收存、PRR 待修；可按需要追加 PPR。",
+  "start": "s0",
+  "finals": [
+    {"state": "store", "action": "收存"},
+    {"state": "repair", "action": "待修"}
+  ],
+  "transitions": [
+    {"from": "s0", "symbol": "Q", "to": "q"},
+    {"from": "q", "symbol": "R", "to": "store"},
+    {"from": "s0", "symbol": "P", "to": "p1"},
+    {"from": "p1", "symbol": "R", "to": "p2"},
+    {"from": "p2", "symbol": "R", "to": "repair"}
+  ]
+}

@@ -10,9 +10,10 @@ requires-python = ">=3.10"
 
 [project.scripts]
 subtitle-studio = "subtitle_studio.cli:main"
+collation-room = "collation_room.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["subtitle_studio*"]
+include = ["subtitle_studio*", "collation_room*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

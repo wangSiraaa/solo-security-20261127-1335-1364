@@ -218,6 +218,16 @@ curl http://127.0.0.1:8765/api/locks/<lock_id>/canvas
 curl http://127.0.0.1:8765/api/admissions/<admission_id>/verify
 ```
 
+## 无字缝校勘带
+
+另一个独立的标准库工具见 [`COLLATION_README.md`](COLLATION_README.md) 与
+`collation_room/`：它处理变长二元码版单、可循环 NFA 手册、最短冲突带搜索、
+离线柜档和回条查回。测试：
+
+```bash
+python3 -m unittest tests.test_collation_room -v
+```
+
 ## 测试
 
 ```bash

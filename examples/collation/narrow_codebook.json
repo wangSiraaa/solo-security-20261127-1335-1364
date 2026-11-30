@@ -1,0 +1,9 @@
+{
+  "name": "narrow-plates",
+  "description": "题面窄版实画：Q 改为 01，P=0、R=1 照旧。",
+  "plates": {
+    "P": "0",
+    "Q": "01",
+    "R": "1"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "wide-plates",
+  "description": "题面宽版：P=0、Q=00、R=1，白格 0、黑格 1。",
+  "plates": {
+    "P": "0",
+    "Q": "00",
+    "R": "1"
+  }
+}

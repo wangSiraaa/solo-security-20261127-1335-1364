@@ -1,0 +1,18 @@
+{
+  "name": "season-manual-ppr-store",
+  "description": "宽版手册追加 PPR 收存；001 有两种分字但签同一章，仍可照办。",
+  "start": "s0",
+  "finals": [
+    {"state": "store", "action": "收存"},
+    {"state": "repair", "action": "待修"}
+  ],
+  "transitions": [
+    {"from": "s0", "symbol": "Q", "to": "q"},
+    {"from": "q", "symbol": "R", "to": "store"},
+    {"from": "s0", "symbol": "P", "to": "p1"},
+    {"from": "p1", "symbol": "R", "to": "p2"},
+    {"from": "p2", "symbol": "R", "to": "repair"},
+    {"from": "p1", "symbol": "P", "to": "pp2"},
+    {"from": "pp2", "symbol": "R", "to": "store"}
+  ]
+}
