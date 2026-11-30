@@ -1,0 +1,1144 @@
+{
+  "baseline_shell": {
+    "A": {
+      "carrier_view": {
+        "class_id": "CLOSED-CLASS-2026-11",
+        "combo_visible": null,
+        "route": "shell",
+        "pieces": [
+          {
+            "envelope_id": "PUBLIC-SAMPLE",
+            "outer_slots": 1,
+            "wire_sha256_prefix": "489d6042c1dbbafb"
+          },
+          {
+            "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+            "outer_slots": 4,
+            "wire_sha256_prefix": "4772551e22f8b219"
+          }
+        ],
+        "total_slots_charged": 5
+      },
+      "openings": {
+        "EAST": {
+          "HANDOUT-EAST": {
+            "granted": true,
+            "reason": "壳内单元令牌自验通过，按实际投放签出",
+            "manifest_ok": true
+          },
+          "HANDOUT-WEST": {
+            "granted": false,
+            "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+            "manifest_ok": null
+          }
+        },
+        "WEST": {
+          "HANDOUT-EAST": {
+            "granted": false,
+            "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+            "manifest_ok": null
+          },
+          "HANDOUT-WEST": {
+            "granted": true,
+            "reason": "壳内单元令牌自验通过，按实际投放签出",
+            "manifest_ok": true
+          }
+        }
+      },
+      "public_sample_recovered": "公开样本（虚构）：占1格，可公开。",
+      "local_log": [
+        {
+          "kind": "PACK",
+          "route": "shell",
+          "combo": "A",
+          "piece_id": "HANDOUT-EAST",
+          "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+          "slots": 4,
+          "authorized_aliases": [
+            "EAST"
+          ],
+          "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+          "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "entry_hash": "259c23744bde0bde5740f6dd7c5a57b2bd02560cf959c9d50eaf83ab8d083686",
+          "receipt_hmac": "c87372144893d51ea86c05134a1e4647f49367eb4eade55bd666c0bee47713d2"
+        },
+        {
+          "kind": "PACK",
+          "route": "shell",
+          "combo": "A",
+          "piece_id": "HANDOUT-WEST",
+          "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+          "slots": 4,
+          "authorized_aliases": [
+            "WEST"
+          ],
+          "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+          "prev_hash": "259c23744bde0bde5740f6dd7c5a57b2bd02560cf959c9d50eaf83ab8d083686",
+          "entry_hash": "1aff0a539368dc25328491ffd150f3e46eba8fcc8ca112311626fabfd66b7ce4",
+          "receipt_hmac": "72d1543b7489434403f5cdec3e7b7a9b128484239f8662d5ad61fb9c0b701264"
+        },
+        {
+          "kind": "PACK",
+          "route": "public",
+          "combo": "A",
+          "piece_id": "PUBLIC-SAMPLE",
+          "envelope_id": "PUBLIC-SAMPLE",
+          "slots": 1,
+          "authorized_aliases": [
+            "*"
+          ],
+          "wire_sha256": "489d6042c1dbbafbd6b0606a8c26e079ef7e9f8ebf096d222d7a69c319a70af3",
+          "prev_hash": "1aff0a539368dc25328491ffd150f3e46eba8fcc8ca112311626fabfd66b7ce4",
+          "entry_hash": "49028d6034af5eb402492acc397bbdcf223f08707dce0d5225b0f59c21b6eb7d",
+          "receipt_hmac": "72b1bac1ca6d6eeac0a61fff33b0ee004e3212380fd5c1d358dabb10a37f9604"
+        },
+        {
+          "kind": "DELIVER",
+          "route": "shell",
+          "combo": "A",
+          "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+          "slots": 4,
+          "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+          "prev_hash": "49028d6034af5eb402492acc397bbdcf223f08707dce0d5225b0f59c21b6eb7d",
+          "entry_hash": "05c5d312a3b406b71cb76904ce2b32147b1aaf2a0a3b67d7bc40159999fdeaca",
+          "receipt_hmac": "983754abca45d9891ee325ba3f2132db5f3406c2880a3bad06ae87882232216b"
+        },
+        {
+          "kind": "DELIVER",
+          "route": "public",
+          "combo": "A",
+          "envelope_id": "PUBLIC-SAMPLE",
+          "slots": 1,
+          "wire_sha256": "489d6042c1dbbafbd6b0606a8c26e079ef7e9f8ebf096d222d7a69c319a70af3",
+          "prev_hash": "05c5d312a3b406b71cb76904ce2b32147b1aaf2a0a3b67d7bc40159999fdeaca",
+          "entry_hash": "6d802e0bc4d60c6bfac5101ef0ad877f2e912819b4340a4c75cc6feada0e25cd",
+          "receipt_hmac": "692837140411390d86922c0c31af301e369f9136cadae84ff77b89c652acd492"
+        },
+        {
+          "kind": "OPEN",
+          "combo": "A",
+          "handout_id": "HANDOUT-EAST",
+          "identity_alias": "EAST",
+          "granted": true,
+          "reason": "壳内单元令牌自验通过，按实际投放签出",
+          "prev_hash": "6d802e0bc4d60c6bfac5101ef0ad877f2e912819b4340a4c75cc6feada0e25cd",
+          "entry_hash": "f0c3029f32c1f4047ad25bf117fd412b1dc89cf393acb52fcf12c27bf122e054",
+          "receipt_hmac": "5c760e7f2c0be0922dd8044bae7be83ac408d13d50b538ab713f3518bc27a39b"
+        },
+        {
+          "kind": "OPEN",
+          "combo": "A",
+          "handout_id": "HANDOUT-WEST",
+          "identity_alias": "EAST",
+          "granted": false,
+          "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+          "prev_hash": "f0c3029f32c1f4047ad25bf117fd412b1dc89cf393acb52fcf12c27bf122e054",
+          "entry_hash": "24963fffc7544b34b98ff01779a1dafb008c8ba69a0316e07fdff6329634ea1a",
+          "receipt_hmac": "4c4fc15cde763e034a103d4c5421dd90519367796384b11b947d4723d0078af2"
+        },
+        {
+          "kind": "OPEN",
+          "combo": "A",
+          "handout_id": "HANDOUT-EAST",
+          "identity_alias": "WEST",
+          "granted": false,
+          "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+          "prev_hash": "24963fffc7544b34b98ff01779a1dafb008c8ba69a0316e07fdff6329634ea1a",
+          "entry_hash": "a3090ac1ef90e1e221075ed5fb4e9152e907121b4bf2fb1f999c870a73fa5d6d",
+          "receipt_hmac": "6f9eaf062a788ac2f9a27c5658951375f5cdec6a21f5dc8f3523b2e7bfed7786"
+        },
+        {
+          "kind": "OPEN",
+          "combo": "A",
+          "handout_id": "HANDOUT-WEST",
+          "identity_alias": "WEST",
+          "granted": true,
+          "reason": "壳内单元令牌自验通过，按实际投放签出",
+          "prev_hash": "a3090ac1ef90e1e221075ed5fb4e9152e907121b4bf2fb1f999c870a73fa5d6d",
+          "entry_hash": "2c7efa2455d98a7b11e80928429ce773689c9a4691312712c120996e3f919a54",
+          "receipt_hmac": "8d7d79839ed0bc63bcd4a9131402e8312cccb3e330028d4175ab490d8ae5f660"
+        }
+      ],
+      "log_chain_ok": true
+    },
+    "B": {
+      "carrier_view": {
+        "class_id": "CLOSED-CLASS-2026-11",
+        "combo_visible": null,
+        "route": "shell",
+        "pieces": [
+          {
+            "envelope_id": "PUBLIC-SAMPLE",
+            "outer_slots": 1,
+            "wire_sha256_prefix": "489d6042c1dbbafb"
+          },
+          {
+            "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+            "outer_slots": 4,
+            "wire_sha256_prefix": "2a1bbb0ccdd7b146"
+          }
+        ],
+        "total_slots_charged": 5
+      },
+      "openings": {
+        "EAST": {
+          "HANDOUT-EAST": {
+            "granted": true,
+            "reason": "壳内单元令牌自验通过，按实际投放签出",
+            "manifest_ok": true
+          },
+          "HANDOUT-WEST": {
+            "granted": false,
+            "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+            "manifest_ok": null
+          }
+        },
+        "WEST": {
+          "HANDOUT-EAST": {
+            "granted": false,
+            "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+            "manifest_ok": null
+          },
+          "HANDOUT-WEST": {
+            "granted": true,
+            "reason": "壳内单元令牌自验通过，按实际投放签出",
+            "manifest_ok": true
+          }
+        }
+      },
+      "public_sample_recovered": "公开样本（虚构）：占1格，可公开。",
+      "local_log": [
+        {
+          "kind": "PACK",
+          "route": "shell",
+          "combo": "B",
+          "piece_id": "HANDOUT-EAST",
+          "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+          "slots": 4,
+          "authorized_aliases": [
+            "EAST"
+          ],
+          "wire_sha256": "2a1bbb0ccdd7b146b3ec5742bb60eb76bc9ffa1c2e8b1573e0ed636c3ec0d5cc",
+          "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "entry_hash": "611fb8bdbdd55baaabaa2eb5753325c2f0a8d38e6f5daa21ebd6ec1fa86ce171",
+          "receipt_hmac": "e7bdaa0a0959097a874237cebb32052a5ed84c70354c452910919fe31c801676"
+        },
+        {
+          "kind": "PACK",
+          "route": "shell",
+          "combo": "B",
+          "piece_id": "HANDOUT-WEST",
+          "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+          "slots": 4,
+          "authorized_aliases": [
+            "WEST"
+          ],
+          "wire_sha256": "2a1bbb0ccdd7b146b3ec5742bb60eb76bc9ffa1c2e8b1573e0ed636c3ec0d5cc",
+          "prev_hash": "611fb8bdbdd55baaabaa2eb5753325c2f0a8d38e6f5daa21ebd6ec1fa86ce171",
+          "entry_hash": "0b24abea8805c20ec108ae2ff89b3ea8207fca87cb1677e862962c1a87a3a662",
+          "receipt_hmac": "df3c18f60e329ab8927043ff4f2aee4517b9a24de3091f3a283247a9ca6221b6"
+        },
+        {
+          "kind": "PACK",
+          "route": "public",
+          "combo": "B",
+          "piece_id": "PUBLIC-SAMPLE",
+          "envelope_id": "PUBLIC-SAMPLE",
+          "slots": 1,
+          "authorized_aliases": [
+            "*"
+          ],
+          "wire_sha256": "489d6042c1dbbafbd6b0606a8c26e079ef7e9f8ebf096d222d7a69c319a70af3",
+          "prev_hash": "0b24abea8805c20ec108ae2ff89b3ea8207fca87cb1677e862962c1a87a3a662",
+          "entry_hash": "634d7c9779c911bbec88693237185eb51852633b96ac4ff6df6699a31a586443",
+          "receipt_hmac": "81c908c603725e1bb904b7d4eac31e72467be34505ffa370e516a68c2d98b84b"
+        },
+        {
+          "kind": "DELIVER",
+          "route": "shell",
+          "combo": "B",
+          "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+          "slots": 4,
+          "wire_sha256": "2a1bbb0ccdd7b146b3ec5742bb60eb76bc9ffa1c2e8b1573e0ed636c3ec0d5cc",
+          "prev_hash": "634d7c9779c911bbec88693237185eb51852633b96ac4ff6df6699a31a586443",
+          "entry_hash": "4edf6116371812aff856ed28bb85e6c738a68a4aac5fc8106f902431424a7ad3",
+          "receipt_hmac": "73413395e193eb036b7bd8759b9a9addfe97438ce67ac17e49575913522ef0d5"
+        },
+        {
+          "kind": "DELIVER",
+          "route": "public",
+          "combo": "B",
+          "envelope_id": "PUBLIC-SAMPLE",
+          "slots": 1,
+          "wire_sha256": "489d6042c1dbbafbd6b0606a8c26e079ef7e9f8ebf096d222d7a69c319a70af3",
+          "prev_hash": "4edf6116371812aff856ed28bb85e6c738a68a4aac5fc8106f902431424a7ad3",
+          "entry_hash": "81976b001e6d0b33014191b217d69fcdc9efa6496840740b33b53c05ce7a5ff4",
+          "receipt_hmac": "d5eb555274d0aa99549070283ff9ed6f5c821a00a8baa2de3006bd5dbb6630f5"
+        },
+        {
+          "kind": "OPEN",
+          "combo": "B",
+          "handout_id": "HANDOUT-EAST",
+          "identity_alias": "EAST",
+          "granted": true,
+          "reason": "壳内单元令牌自验通过，按实际投放签出",
+          "prev_hash": "81976b001e6d0b33014191b217d69fcdc9efa6496840740b33b53c05ce7a5ff4",
+          "entry_hash": "decbd731c6b820ecd51898b5f86209ef4e06661d082326b27ed2332a9650cb0f",
+          "receipt_hmac": "c76e2aa6488c1dd05265fd48f45d9154eb3a311269a5e49ac80f75431226539e"
+        },
+        {
+          "kind": "OPEN",
+          "combo": "B",
+          "handout_id": "HANDOUT-WEST",
+          "identity_alias": "EAST",
+          "granted": false,
+          "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+          "prev_hash": "decbd731c6b820ecd51898b5f86209ef4e06661d082326b27ed2332a9650cb0f",
+          "entry_hash": "8c253abf9c62cff85c410d3780924e9f532b4e1c3609fe49579ae8f351d99e9b",
+          "receipt_hmac": "0632e8ccef3a6e9dbb2c037201b18323500eb7ea171eff9a04e08b6e54ba29e2"
+        },
+        {
+          "kind": "OPEN",
+          "combo": "B",
+          "handout_id": "HANDOUT-EAST",
+          "identity_alias": "WEST",
+          "granted": false,
+          "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+          "prev_hash": "8c253abf9c62cff85c410d3780924e9f532b4e1c3609fe49579ae8f351d99e9b",
+          "entry_hash": "e8903670517cc17a39ce10527db574f7bb7440837b8be648ac45409094766d8e",
+          "receipt_hmac": "97c6fff1221d35eec33d66e66993a7848b6df57c6da4d1dad513ef5bdd12c5e5"
+        },
+        {
+          "kind": "OPEN",
+          "combo": "B",
+          "handout_id": "HANDOUT-WEST",
+          "identity_alias": "WEST",
+          "granted": true,
+          "reason": "壳内单元令牌自验通过，按实际投放签出",
+          "prev_hash": "e8903670517cc17a39ce10527db574f7bb7440837b8be648ac45409094766d8e",
+          "entry_hash": "dd544370a6a1049163114c4df9e820c3aacd41680eab214bcc27ef58d3fa48f3",
+          "receipt_hmac": "e7230951e41a7321e4630190b9502a725c1b6b80a6e978cd14b07e49a62d20f9"
+        }
+      ],
+      "log_chain_ok": true
+    },
+    "indistinguishable": true
+  },
+  "baseline_split": {
+    "A": {
+      "carrier_view": {
+        "class_id": "CLOSED-CLASS-2026-11",
+        "combo_visible": null,
+        "route": "split",
+        "pieces": [
+          {
+            "envelope_id": "ENV-EAST-CAP3",
+            "outer_slots": 3,
+            "wire_sha256_prefix": "8ef3ff9dc5ab9811"
+          },
+          {
+            "envelope_id": "ENV-WEST-CAP2",
+            "outer_slots": 2,
+            "wire_sha256_prefix": "62af555d4020ea6a"
+          }
+        ],
+        "total_slots_charged": 5
+      },
+      "openings": {
+        "EAST": {
+          "handout_id": "HANDOUT-EAST",
+          "granted": true,
+          "reason": "封件自验通过，按实际投放签出",
+          "manifest_ok": true
+        },
+        "WEST": {
+          "handout_id": "HANDOUT-WEST",
+          "granted": true,
+          "reason": "封件自验通过，按实际投放签出",
+          "manifest_ok": true
+        }
+      },
+      "local_log": [
+        {
+          "kind": "PACK",
+          "route": "split",
+          "combo": "A",
+          "piece_id": "HANDOUT-EAST",
+          "envelope_id": "ENV-EAST-CAP3",
+          "slots": 3,
+          "authorized_aliases": [
+            "EAST"
+          ],
+          "wire_sha256": "8ef3ff9dc5ab9811cfaa4790485b95b0dabd8d84c78802fca8f10692fbf7aed5",
+          "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "entry_hash": "6faabba388e1bc996de43920e9ffb744a8a8c4fd6f1d2fa98bc6c5f03f0dccf0",
+          "receipt_hmac": "4b1b0019fd11a733b7e59eed271e11e79adf363e96198cee2b04328975844ec2"
+        },
+        {
+          "kind": "PACK",
+          "route": "split",
+          "combo": "A",
+          "piece_id": "HANDOUT-WEST",
+          "envelope_id": "ENV-WEST-CAP2",
+          "slots": 2,
+          "authorized_aliases": [
+            "WEST"
+          ],
+          "wire_sha256": "62af555d4020ea6ae122041f917ca669cc579e36d3008959b78a90b25a19dad2",
+          "prev_hash": "6faabba388e1bc996de43920e9ffb744a8a8c4fd6f1d2fa98bc6c5f03f0dccf0",
+          "entry_hash": "13429a643511619202db200e93c0ec232064d7d265ddb6fb21219a031d748156",
+          "receipt_hmac": "0da3c46098687c4f6d63762abdcd419987114e1d13090c57234765f760c222a3"
+        },
+        {
+          "kind": "DELIVER",
+          "route": "split",
+          "combo": "A",
+          "envelope_id": "ENV-EAST-CAP3",
+          "slots": 3,
+          "wire_sha256": "8ef3ff9dc5ab9811cfaa4790485b95b0dabd8d84c78802fca8f10692fbf7aed5",
+          "prev_hash": "13429a643511619202db200e93c0ec232064d7d265ddb6fb21219a031d748156",
+          "entry_hash": "8c33be1ca89260e86fa36a66055e025dd06df887ed7c17ece72b0372cf2cfdb3",
+          "receipt_hmac": "2e2ef138c83a3eb15a96f573fc1dd0eb707a20b8c523bed57c62e0413625789d"
+        },
+        {
+          "kind": "DELIVER",
+          "route": "split",
+          "combo": "A",
+          "envelope_id": "ENV-WEST-CAP2",
+          "slots": 2,
+          "wire_sha256": "62af555d4020ea6ae122041f917ca669cc579e36d3008959b78a90b25a19dad2",
+          "prev_hash": "8c33be1ca89260e86fa36a66055e025dd06df887ed7c17ece72b0372cf2cfdb3",
+          "entry_hash": "21080dcd684554157d0c3081a544da9b2ef35ac05851803e3f11688eabb291ef",
+          "receipt_hmac": "27273c1454a905c8662ae0c823747c31c256fb46432abd830669381572ac3bdf"
+        },
+        {
+          "kind": "OPEN",
+          "combo": "A",
+          "handout_id": "HANDOUT-EAST",
+          "identity_alias": "EAST",
+          "granted": true,
+          "reason": "封件自验通过，按实际投放签出",
+          "prev_hash": "21080dcd684554157d0c3081a544da9b2ef35ac05851803e3f11688eabb291ef",
+          "entry_hash": "72d7fcd994bc9379fa6f900179849cd5e12ae1c9bee06d3d3948bca92d95cf76",
+          "receipt_hmac": "45407681fea7afa580c7c742c78b10209e05e834d3a2f77d19b4473023b58f64"
+        },
+        {
+          "kind": "OPEN",
+          "combo": "A",
+          "handout_id": "HANDOUT-WEST",
+          "identity_alias": "WEST",
+          "granted": true,
+          "reason": "封件自验通过，按实际投放签出",
+          "prev_hash": "72d7fcd994bc9379fa6f900179849cd5e12ae1c9bee06d3d3948bca92d95cf76",
+          "entry_hash": "ca644632b5ca3d787b7360b50a02b65ab8b54f7bd6e7181bd072453d368022e8",
+          "receipt_hmac": "94cbe18180934413dc0422fce51acb74e7d8b46667a07cd0792c95f92d800aa9"
+        }
+      ],
+      "log_chain_ok": true
+    },
+    "B": {
+      "carrier_view": {
+        "class_id": "CLOSED-CLASS-2026-11",
+        "combo_visible": null,
+        "route": "split",
+        "pieces": [
+          {
+            "envelope_id": "ENV-EAST-CAP3",
+            "outer_slots": 3,
+            "wire_sha256_prefix": "da9936764b67f3eb"
+          },
+          {
+            "envelope_id": "ENV-WEST-CAP2",
+            "outer_slots": 2,
+            "wire_sha256_prefix": "e9f3ccbe9b40cd4b"
+          }
+        ],
+        "total_slots_charged": 5
+      },
+      "openings": {
+        "EAST": {
+          "handout_id": "HANDOUT-EAST",
+          "granted": true,
+          "reason": "封件自验通过，按实际投放签出",
+          "manifest_ok": true
+        },
+        "WEST": {
+          "handout_id": "HANDOUT-WEST",
+          "granted": true,
+          "reason": "封件自验通过，按实际投放签出",
+          "manifest_ok": true
+        }
+      },
+      "local_log": [
+        {
+          "kind": "PACK",
+          "route": "split",
+          "combo": "B",
+          "piece_id": "HANDOUT-EAST",
+          "envelope_id": "ENV-EAST-CAP3",
+          "slots": 3,
+          "authorized_aliases": [
+            "EAST"
+          ],
+          "wire_sha256": "da9936764b67f3ebe2775ff234f8865182a8f67f024a4fce9ce092ed339e7663",
+          "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "entry_hash": "181abada9f1258502d1106c59f78a4a7065e9ba8e6d81b09ade4c3fd8b7a76c4",
+          "receipt_hmac": "da700f36a1e3b302172f5e3ce4ddbc4b63511cbe81369bd0fa54402afd812c16"
+        },
+        {
+          "kind": "PACK",
+          "route": "split",
+          "combo": "B",
+          "piece_id": "HANDOUT-WEST",
+          "envelope_id": "ENV-WEST-CAP2",
+          "slots": 2,
+          "authorized_aliases": [
+            "WEST"
+          ],
+          "wire_sha256": "e9f3ccbe9b40cd4b69c5ba11c83f3828ee0c4e149aeb03bc722e94a1402a1df0",
+          "prev_hash": "181abada9f1258502d1106c59f78a4a7065e9ba8e6d81b09ade4c3fd8b7a76c4",
+          "entry_hash": "bd2b9ac53bfcbc56804c8203c3933b8f342288caeea495418174365a218ac58c",
+          "receipt_hmac": "34d18ba7fab041af3f97178e918c92195a6cf883ab7dfda306816c8ac60927fd"
+        },
+        {
+          "kind": "DELIVER",
+          "route": "split",
+          "combo": "B",
+          "envelope_id": "ENV-EAST-CAP3",
+          "slots": 3,
+          "wire_sha256": "da9936764b67f3ebe2775ff234f8865182a8f67f024a4fce9ce092ed339e7663",
+          "prev_hash": "bd2b9ac53bfcbc56804c8203c3933b8f342288caeea495418174365a218ac58c",
+          "entry_hash": "e73eab4f320c0a6401d2e67abca57b5e5703c984afbf7b52f2bf912a34dcbdb9",
+          "receipt_hmac": "60328ae219f4cd7657ca030de8b411ff0056dbeb9cf40af732f669ab54200885"
+        },
+        {
+          "kind": "DELIVER",
+          "route": "split",
+          "combo": "B",
+          "envelope_id": "ENV-WEST-CAP2",
+          "slots": 2,
+          "wire_sha256": "e9f3ccbe9b40cd4b69c5ba11c83f3828ee0c4e149aeb03bc722e94a1402a1df0",
+          "prev_hash": "e73eab4f320c0a6401d2e67abca57b5e5703c984afbf7b52f2bf912a34dcbdb9",
+          "entry_hash": "859ac07dcc4c34a1b86e0ebde2395a7d763cd6dd3fa36f5a7650b3e00d56ea3f",
+          "receipt_hmac": "6a008d91cdffb83facafd9740099c2f46d1aa86d5104819f56f03481ddab9105"
+        },
+        {
+          "kind": "OPEN",
+          "combo": "B",
+          "handout_id": "HANDOUT-EAST",
+          "identity_alias": "EAST",
+          "granted": true,
+          "reason": "封件自验通过，按实际投放签出",
+          "prev_hash": "859ac07dcc4c34a1b86e0ebde2395a7d763cd6dd3fa36f5a7650b3e00d56ea3f",
+          "entry_hash": "d19bfed2112836965cbff9d42392826166b455fa4b33dc0db6f753a5a3109c06",
+          "receipt_hmac": "f699173b4d40fdaef2b8be798407d00736edd7050607e18bfa3fcb7e63bcdcbe"
+        },
+        {
+          "kind": "OPEN",
+          "combo": "B",
+          "handout_id": "HANDOUT-WEST",
+          "identity_alias": "WEST",
+          "granted": true,
+          "reason": "封件自验通过，按实际投放签出",
+          "prev_hash": "d19bfed2112836965cbff9d42392826166b455fa4b33dc0db6f753a5a3109c06",
+          "entry_hash": "5915b5e4740a18ecb2f3ea5613160e27b6858dc913def093298c8d7df03e2d67",
+          "receipt_hmac": "0496861d044901a22f337bcdeab15a674e0b55339f63a4d0c80414daa2484d5c"
+        }
+      ],
+      "log_chain_ok": true
+    },
+    "indistinguishable": true
+  },
+  "retarget": {
+    "verdicts": {
+      "EAST": {
+        "HANDOUT-EAST": {
+          "granted": false,
+          "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）"
+        },
+        "HANDOUT-WEST": {
+          "granted": false,
+          "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）"
+        }
+      },
+      "WEST": {
+        "HANDOUT-EAST": {
+          "granted": false,
+          "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）"
+        },
+        "HANDOUT-WEST": {
+          "granted": true,
+          "reason": "壳内单元令牌自验通过，按实际投放签出"
+        }
+      },
+      "PLANNER": {
+        "HANDOUT-EAST": {
+          "granted": true,
+          "reason": "壳内单元令牌自验通过，按实际投放签出"
+        },
+        "HANDOUT-WEST": {
+          "granted": false,
+          "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）"
+        }
+      }
+    },
+    "local_log": [
+      {
+        "kind": "PACK",
+        "route": "shell",
+        "combo": "A",
+        "piece_id": "HANDOUT-EAST",
+        "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+        "slots": 4,
+        "authorized_aliases": [
+          "PLANNER"
+        ],
+        "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "entry_hash": "891f122615ab26ac62b170b05e323300ff088f4cbb8be99a73b9b3d7cace8e2d",
+        "receipt_hmac": "38836152c2b6009ed7be6243496eb248539abd5a6691c139f575f767f60fd929"
+      },
+      {
+        "kind": "PACK",
+        "route": "shell",
+        "combo": "A",
+        "piece_id": "HANDOUT-WEST",
+        "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+        "slots": 4,
+        "authorized_aliases": [
+          "WEST"
+        ],
+        "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+        "prev_hash": "891f122615ab26ac62b170b05e323300ff088f4cbb8be99a73b9b3d7cace8e2d",
+        "entry_hash": "61e610b81f3d2b9b0d6c201e1083f8f816da3ba24b189ef83e4cee196d20cc4f",
+        "receipt_hmac": "0682e73ea6cf4c0cfead9a8dd6219268333826e46e985354c56c385fd15bf791"
+      },
+      {
+        "kind": "PACK",
+        "route": "public",
+        "combo": "A",
+        "piece_id": "PUBLIC-SAMPLE",
+        "envelope_id": "PUBLIC-SAMPLE",
+        "slots": 1,
+        "authorized_aliases": [
+          "*"
+        ],
+        "wire_sha256": "489d6042c1dbbafbd6b0606a8c26e079ef7e9f8ebf096d222d7a69c319a70af3",
+        "prev_hash": "61e610b81f3d2b9b0d6c201e1083f8f816da3ba24b189ef83e4cee196d20cc4f",
+        "entry_hash": "881bdffebf4c1cb4348e769983ec9393e62d9e5670d08ee543bb680532540060",
+        "receipt_hmac": "8686d2a757be4774d768b45ae08804bb0ee9eb31e7b06f4e839fa590ae31ca54"
+      },
+      {
+        "kind": "DELIVER",
+        "route": "shell",
+        "combo": "A",
+        "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+        "slots": 4,
+        "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+        "prev_hash": "881bdffebf4c1cb4348e769983ec9393e62d9e5670d08ee543bb680532540060",
+        "entry_hash": "dc31e1661982b300771210638b0e90770e5a6327e50ede31fa09ab3155fefedc",
+        "receipt_hmac": "1cd6b48100f9553dec12477a563cfb4977f09cc771a52b8a395cae49390c842c"
+      },
+      {
+        "kind": "DELIVER",
+        "route": "public",
+        "combo": "A",
+        "envelope_id": "PUBLIC-SAMPLE",
+        "slots": 1,
+        "wire_sha256": "489d6042c1dbbafbd6b0606a8c26e079ef7e9f8ebf096d222d7a69c319a70af3",
+        "prev_hash": "dc31e1661982b300771210638b0e90770e5a6327e50ede31fa09ab3155fefedc",
+        "entry_hash": "3a9ecc42e5d71a565fec086df49ddeaeadb858d4d9c039ed8e33f68ace2981a1",
+        "receipt_hmac": "b7e49e373a4a9348f1cd75a979254a0e894fdb8c8a4e52793bf3a8e4ca4c0aab"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-EAST",
+        "identity_alias": "EAST",
+        "granted": false,
+        "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+        "prev_hash": "3a9ecc42e5d71a565fec086df49ddeaeadb858d4d9c039ed8e33f68ace2981a1",
+        "entry_hash": "7f52e8bab38d953ddd2b1442f0e32f0329e4f05a02e018359192af36858588b2",
+        "receipt_hmac": "f85fea5aa22db87d042a6af4109af91f168575b49fc49ab0a5307f54ba86fbc2"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-WEST",
+        "identity_alias": "EAST",
+        "granted": false,
+        "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+        "prev_hash": "7f52e8bab38d953ddd2b1442f0e32f0329e4f05a02e018359192af36858588b2",
+        "entry_hash": "432dd4999e0d707a19fc409d6e31fd02cbda3fbec2fb59c3e8181280a0387d74",
+        "receipt_hmac": "345c19785fecb378ffb43b7a1ea6fcc6ba1b5f385c82556dda2c8ea83d03a84e"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-EAST",
+        "identity_alias": "WEST",
+        "granted": false,
+        "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+        "prev_hash": "432dd4999e0d707a19fc409d6e31fd02cbda3fbec2fb59c3e8181280a0387d74",
+        "entry_hash": "887bb49099357d6e794f3dbd79e298d3153679c99a3de0ba07f6e45fac3ae93c",
+        "receipt_hmac": "40863897561d6dda46a9bc2555f6160572e14f33641df943c240a47b25903b9b"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-WEST",
+        "identity_alias": "WEST",
+        "granted": true,
+        "reason": "壳内单元令牌自验通过，按实际投放签出",
+        "prev_hash": "887bb49099357d6e794f3dbd79e298d3153679c99a3de0ba07f6e45fac3ae93c",
+        "entry_hash": "c7e3d7d627d4bd34e6bff51b66e7f53919f6bfe364a33d494d2943d76eaf50c0",
+        "receipt_hmac": "f654c79114a9fb62752179af576814bd9b670511f1ce68e1b934eb7ec2188e05"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-EAST",
+        "identity_alias": "PLANNER",
+        "granted": true,
+        "reason": "壳内单元令牌自验通过，按实际投放签出",
+        "prev_hash": "c7e3d7d627d4bd34e6bff51b66e7f53919f6bfe364a33d494d2943d76eaf50c0",
+        "entry_hash": "c7deff570aabe56f08c7653f9d3285a27dbcbdc30537248e9f61ada2ce6631d2",
+        "receipt_hmac": "1d4e090a3c74ce2bc2bc9e878a60e35311950bb5d1df3c013a28088b3c7168c1"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-WEST",
+        "identity_alias": "PLANNER",
+        "granted": false,
+        "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+        "prev_hash": "c7deff570aabe56f08c7653f9d3285a27dbcbdc30537248e9f61ada2ce6631d2",
+        "entry_hash": "b38298f59ba0bf6931a45a82b50545a3d07a50350ad6ba2de0966c24475ae568",
+        "receipt_hmac": "6e6c2bf027e614197869f8bf07bed1752292802d47b6bd36ae77378abfde7b8c"
+      }
+    ],
+    "log_chain_ok": true
+  },
+  "restore": {
+    "verdicts": {
+      "EAST": {
+        "HANDOUT-EAST": {
+          "granted": true,
+          "reason": "壳内单元令牌自验通过，按实际投放签出",
+          "manifest_ok": true
+        },
+        "HANDOUT-WEST": {
+          "granted": false,
+          "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+          "manifest_ok": null
+        }
+      },
+      "PLANNER": {
+        "HANDOUT-EAST": {
+          "granted": false,
+          "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+          "manifest_ok": null
+        },
+        "HANDOUT-WEST": {
+          "granted": false,
+          "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+          "manifest_ok": null
+        }
+      }
+    },
+    "local_log": [
+      {
+        "kind": "PACK",
+        "route": "shell",
+        "combo": "A",
+        "piece_id": "HANDOUT-EAST",
+        "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+        "slots": 4,
+        "authorized_aliases": [
+          "EAST"
+        ],
+        "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "entry_hash": "259c23744bde0bde5740f6dd7c5a57b2bd02560cf959c9d50eaf83ab8d083686",
+        "receipt_hmac": "c87372144893d51ea86c05134a1e4647f49367eb4eade55bd666c0bee47713d2"
+      },
+      {
+        "kind": "PACK",
+        "route": "shell",
+        "combo": "A",
+        "piece_id": "HANDOUT-WEST",
+        "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+        "slots": 4,
+        "authorized_aliases": [
+          "WEST"
+        ],
+        "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+        "prev_hash": "259c23744bde0bde5740f6dd7c5a57b2bd02560cf959c9d50eaf83ab8d083686",
+        "entry_hash": "1aff0a539368dc25328491ffd150f3e46eba8fcc8ca112311626fabfd66b7ce4",
+        "receipt_hmac": "72d1543b7489434403f5cdec3e7b7a9b128484239f8662d5ad61fb9c0b701264"
+      },
+      {
+        "kind": "PACK",
+        "route": "public",
+        "combo": "A",
+        "piece_id": "PUBLIC-SAMPLE",
+        "envelope_id": "PUBLIC-SAMPLE",
+        "slots": 1,
+        "authorized_aliases": [
+          "*"
+        ],
+        "wire_sha256": "489d6042c1dbbafbd6b0606a8c26e079ef7e9f8ebf096d222d7a69c319a70af3",
+        "prev_hash": "1aff0a539368dc25328491ffd150f3e46eba8fcc8ca112311626fabfd66b7ce4",
+        "entry_hash": "49028d6034af5eb402492acc397bbdcf223f08707dce0d5225b0f59c21b6eb7d",
+        "receipt_hmac": "72b1bac1ca6d6eeac0a61fff33b0ee004e3212380fd5c1d358dabb10a37f9604"
+      },
+      {
+        "kind": "DELIVER",
+        "route": "shell",
+        "combo": "A",
+        "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+        "slots": 4,
+        "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+        "prev_hash": "49028d6034af5eb402492acc397bbdcf223f08707dce0d5225b0f59c21b6eb7d",
+        "entry_hash": "05c5d312a3b406b71cb76904ce2b32147b1aaf2a0a3b67d7bc40159999fdeaca",
+        "receipt_hmac": "983754abca45d9891ee325ba3f2132db5f3406c2880a3bad06ae87882232216b"
+      },
+      {
+        "kind": "DELIVER",
+        "route": "public",
+        "combo": "A",
+        "envelope_id": "PUBLIC-SAMPLE",
+        "slots": 1,
+        "wire_sha256": "489d6042c1dbbafbd6b0606a8c26e079ef7e9f8ebf096d222d7a69c319a70af3",
+        "prev_hash": "05c5d312a3b406b71cb76904ce2b32147b1aaf2a0a3b67d7bc40159999fdeaca",
+        "entry_hash": "6d802e0bc4d60c6bfac5101ef0ad877f2e912819b4340a4c75cc6feada0e25cd",
+        "receipt_hmac": "692837140411390d86922c0c31af301e369f9136cadae84ff77b89c652acd492"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-EAST",
+        "identity_alias": "EAST",
+        "granted": true,
+        "reason": "壳内单元令牌自验通过，按实际投放签出",
+        "prev_hash": "6d802e0bc4d60c6bfac5101ef0ad877f2e912819b4340a4c75cc6feada0e25cd",
+        "entry_hash": "f0c3029f32c1f4047ad25bf117fd412b1dc89cf393acb52fcf12c27bf122e054",
+        "receipt_hmac": "5c760e7f2c0be0922dd8044bae7be83ac408d13d50b538ab713f3518bc27a39b"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-WEST",
+        "identity_alias": "EAST",
+        "granted": false,
+        "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+        "prev_hash": "f0c3029f32c1f4047ad25bf117fd412b1dc89cf393acb52fcf12c27bf122e054",
+        "entry_hash": "24963fffc7544b34b98ff01779a1dafb008c8ba69a0316e07fdff6329634ea1a",
+        "receipt_hmac": "4c4fc15cde763e034a103d4c5421dd90519367796384b11b947d4723d0078af2"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-EAST",
+        "identity_alias": "PLANNER",
+        "granted": false,
+        "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+        "prev_hash": "24963fffc7544b34b98ff01779a1dafb008c8ba69a0316e07fdff6329634ea1a",
+        "entry_hash": "d921b0e90c7e9f957ce0689d2ca98b97dc3fd71c25a090907b448b9df165af97",
+        "receipt_hmac": "b0b2f63340e3770ed4561ec8480004649c7b96a6c63fb0bc7955a65a7f182573"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-WEST",
+        "identity_alias": "PLANNER",
+        "granted": false,
+        "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+        "prev_hash": "d921b0e90c7e9f957ce0689d2ca98b97dc3fd71c25a090907b448b9df165af97",
+        "entry_hash": "698c2b80f920ef4bf3f95223b30235346dc4a09721de04eb5b1b5f8aa2ab34f0",
+        "receipt_hmac": "f6da0c39c6a3f1e60a769b82e9dcddb232d029d12aed1238aa1c172430982dae"
+      }
+    ],
+    "log_chain_ok": true
+  },
+  "newcomer": {
+    "verdicts": {
+      "NEWCOMER": {
+        "HANDOUT-EAST": {
+          "granted": false,
+          "reason": "无当天入班牌：登记无权取阅，各室讲义仍封存"
+        },
+        "HANDOUT-WEST": {
+          "granted": false,
+          "reason": "无当天入班牌：登记无权取阅，各室讲义仍封存"
+        }
+      },
+      "EAST_AFTER_DENIAL": {
+        "HANDOUT-EAST": {
+          "granted": true,
+          "manifest_ok": true
+        },
+        "HANDOUT-WEST": {
+          "granted": false,
+          "manifest_ok": null
+        }
+      }
+    },
+    "local_log": [
+      {
+        "kind": "PACK",
+        "route": "shell",
+        "combo": "A",
+        "piece_id": "HANDOUT-EAST",
+        "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+        "slots": 4,
+        "authorized_aliases": [
+          "EAST"
+        ],
+        "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "entry_hash": "259c23744bde0bde5740f6dd7c5a57b2bd02560cf959c9d50eaf83ab8d083686",
+        "receipt_hmac": "c87372144893d51ea86c05134a1e4647f49367eb4eade55bd666c0bee47713d2"
+      },
+      {
+        "kind": "PACK",
+        "route": "shell",
+        "combo": "A",
+        "piece_id": "HANDOUT-WEST",
+        "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+        "slots": 4,
+        "authorized_aliases": [
+          "WEST"
+        ],
+        "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+        "prev_hash": "259c23744bde0bde5740f6dd7c5a57b2bd02560cf959c9d50eaf83ab8d083686",
+        "entry_hash": "1aff0a539368dc25328491ffd150f3e46eba8fcc8ca112311626fabfd66b7ce4",
+        "receipt_hmac": "72d1543b7489434403f5cdec3e7b7a9b128484239f8662d5ad61fb9c0b701264"
+      },
+      {
+        "kind": "PACK",
+        "route": "public",
+        "combo": "A",
+        "piece_id": "PUBLIC-SAMPLE",
+        "envelope_id": "PUBLIC-SAMPLE",
+        "slots": 1,
+        "authorized_aliases": [
+          "*"
+        ],
+        "wire_sha256": "489d6042c1dbbafbd6b0606a8c26e079ef7e9f8ebf096d222d7a69c319a70af3",
+        "prev_hash": "1aff0a539368dc25328491ffd150f3e46eba8fcc8ca112311626fabfd66b7ce4",
+        "entry_hash": "49028d6034af5eb402492acc397bbdcf223f08707dce0d5225b0f59c21b6eb7d",
+        "receipt_hmac": "72b1bac1ca6d6eeac0a61fff33b0ee004e3212380fd5c1d358dabb10a37f9604"
+      },
+      {
+        "kind": "DELIVER",
+        "route": "shell",
+        "combo": "A",
+        "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+        "slots": 4,
+        "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+        "prev_hash": "49028d6034af5eb402492acc397bbdcf223f08707dce0d5225b0f59c21b6eb7d",
+        "entry_hash": "05c5d312a3b406b71cb76904ce2b32147b1aaf2a0a3b67d7bc40159999fdeaca",
+        "receipt_hmac": "983754abca45d9891ee325ba3f2132db5f3406c2880a3bad06ae87882232216b"
+      },
+      {
+        "kind": "DELIVER",
+        "route": "public",
+        "combo": "A",
+        "envelope_id": "PUBLIC-SAMPLE",
+        "slots": 1,
+        "wire_sha256": "489d6042c1dbbafbd6b0606a8c26e079ef7e9f8ebf096d222d7a69c319a70af3",
+        "prev_hash": "05c5d312a3b406b71cb76904ce2b32147b1aaf2a0a3b67d7bc40159999fdeaca",
+        "entry_hash": "6d802e0bc4d60c6bfac5101ef0ad877f2e912819b4340a4c75cc6feada0e25cd",
+        "receipt_hmac": "692837140411390d86922c0c31af301e369f9136cadae84ff77b89c652acd492"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-EAST",
+        "identity_alias": "NEWCOMER",
+        "granted": false,
+        "reason": "无当天入班牌：登记无权取阅，各室讲义仍封存",
+        "prev_hash": "6d802e0bc4d60c6bfac5101ef0ad877f2e912819b4340a4c75cc6feada0e25cd",
+        "entry_hash": "e662df8e47ffa76261afe864776cc3a3e9bd21b5fe35e5df47108bb6d603daeb",
+        "receipt_hmac": "ff5ed36396d82beec29a150e88ccd24b5c89cb608a90b1357fd1efec1df35e86"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-WEST",
+        "identity_alias": "NEWCOMER",
+        "granted": false,
+        "reason": "无当天入班牌：登记无权取阅，各室讲义仍封存",
+        "prev_hash": "e662df8e47ffa76261afe864776cc3a3e9bd21b5fe35e5df47108bb6d603daeb",
+        "entry_hash": "0721c1d2e71c86f833b942371471bd7e553db2f2cf127561b8cb27ebc73214f9",
+        "receipt_hmac": "f9edd1e5343bd67aa468938765a05eb8118e178fc0891683b61ab3896e40666c"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-EAST",
+        "identity_alias": "EAST",
+        "granted": true,
+        "reason": "壳内单元令牌自验通过，按实际投放签出",
+        "prev_hash": "0721c1d2e71c86f833b942371471bd7e553db2f2cf127561b8cb27ebc73214f9",
+        "entry_hash": "6339c89c6a5b05f4baf7b73159947dff6a7924ab1c9725d5bbf681b7647fcfa5",
+        "receipt_hmac": "bacc7110344237653b166e7394f32ad09d9feb018f4d84861d59f2eb460a3ff0"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-WEST",
+        "identity_alias": "EAST",
+        "granted": false,
+        "reason": "授权名单不含该身份（旁教室不能凭合箱里有它就开封）",
+        "prev_hash": "6339c89c6a5b05f4baf7b73159947dff6a7924ab1c9725d5bbf681b7647fcfa5",
+        "entry_hash": "2f033195318a228d03704f964abfcb519e03e3777ff08035373bccb2296f27a6",
+        "receipt_hmac": "49791ceeaf28e975e54edc2ad4bc0cbec78a492ef1b6afbcb5dc6022a415b68e"
+      }
+    ],
+    "log_chain_ok": true
+  },
+  "tamper": {
+    "verdicts": {
+      "EAST": {
+        "HANDOUT-EAST": {
+          "granted": false,
+          "reason": "外壳核验失败：封件标签核验失败（被篡改或密钥/用途不符）"
+        },
+        "HANDOUT-WEST": {
+          "granted": false,
+          "reason": "外壳核验失败：封件标签核验失败（被篡改或密钥/用途不符）"
+        }
+      }
+    },
+    "local_log": [
+      {
+        "kind": "PACK",
+        "route": "shell",
+        "combo": "A",
+        "piece_id": "HANDOUT-EAST",
+        "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+        "slots": 4,
+        "authorized_aliases": [
+          "EAST"
+        ],
+        "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "entry_hash": "259c23744bde0bde5740f6dd7c5a57b2bd02560cf959c9d50eaf83ab8d083686",
+        "receipt_hmac": "c87372144893d51ea86c05134a1e4647f49367eb4eade55bd666c0bee47713d2"
+      },
+      {
+        "kind": "PACK",
+        "route": "shell",
+        "combo": "A",
+        "piece_id": "HANDOUT-WEST",
+        "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+        "slots": 4,
+        "authorized_aliases": [
+          "WEST"
+        ],
+        "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+        "prev_hash": "259c23744bde0bde5740f6dd7c5a57b2bd02560cf959c9d50eaf83ab8d083686",
+        "entry_hash": "1aff0a539368dc25328491ffd150f3e46eba8fcc8ca112311626fabfd66b7ce4",
+        "receipt_hmac": "72d1543b7489434403f5cdec3e7b7a9b128484239f8662d5ad61fb9c0b701264"
+      },
+      {
+        "kind": "PACK",
+        "route": "public",
+        "combo": "A",
+        "piece_id": "PUBLIC-SAMPLE",
+        "envelope_id": "PUBLIC-SAMPLE",
+        "slots": 1,
+        "authorized_aliases": [
+          "*"
+        ],
+        "wire_sha256": "489d6042c1dbbafbd6b0606a8c26e079ef7e9f8ebf096d222d7a69c319a70af3",
+        "prev_hash": "1aff0a539368dc25328491ffd150f3e46eba8fcc8ca112311626fabfd66b7ce4",
+        "entry_hash": "49028d6034af5eb402492acc397bbdcf223f08707dce0d5225b0f59c21b6eb7d",
+        "receipt_hmac": "72b1bac1ca6d6eeac0a61fff33b0ee004e3212380fd5c1d358dabb10a37f9604"
+      },
+      {
+        "kind": "DELIVER",
+        "route": "shell",
+        "combo": "A",
+        "envelope_id": "SHELL-CLOSED-CLASS-2026-11",
+        "slots": 4,
+        "wire_sha256": "4772551e22f8b2195cb113a78538e003bf6f9e48ca36edcf9f92ba84424b9df4",
+        "prev_hash": "49028d6034af5eb402492acc397bbdcf223f08707dce0d5225b0f59c21b6eb7d",
+        "entry_hash": "05c5d312a3b406b71cb76904ce2b32147b1aaf2a0a3b67d7bc40159999fdeaca",
+        "receipt_hmac": "983754abca45d9891ee325ba3f2132db5f3406c2880a3bad06ae87882232216b"
+      },
+      {
+        "kind": "DELIVER",
+        "route": "public",
+        "combo": "A",
+        "envelope_id": "PUBLIC-SAMPLE",
+        "slots": 1,
+        "wire_sha256": "489d6042c1dbbafbd6b0606a8c26e079ef7e9f8ebf096d222d7a69c319a70af3",
+        "prev_hash": "05c5d312a3b406b71cb76904ce2b32147b1aaf2a0a3b67d7bc40159999fdeaca",
+        "entry_hash": "6d802e0bc4d60c6bfac5101ef0ad877f2e912819b4340a4c75cc6feada0e25cd",
+        "receipt_hmac": "692837140411390d86922c0c31af301e369f9136cadae84ff77b89c652acd492"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-EAST",
+        "identity_alias": "EAST",
+        "granted": false,
+        "reason": "外壳核验失败：封件标签核验失败（被篡改或密钥/用途不符）",
+        "prev_hash": "6d802e0bc4d60c6bfac5101ef0ad877f2e912819b4340a4c75cc6feada0e25cd",
+        "entry_hash": "29d419986febf170acd8df1723f1fee3912008a1cfa7ce9284384cab1dfce3a1",
+        "receipt_hmac": "ecc9e81fee0b3455121e34d4aaa9a2e408b76eb4772c4d831371a51a893ae5d6"
+      },
+      {
+        "kind": "OPEN",
+        "combo": "A",
+        "handout_id": "HANDOUT-WEST",
+        "identity_alias": "EAST",
+        "granted": false,
+        "reason": "外壳核验失败：封件标签核验失败（被篡改或密钥/用途不符）",
+        "prev_hash": "29d419986febf170acd8df1723f1fee3912008a1cfa7ce9284384cab1dfce3a1",
+        "entry_hash": "c9cf059424c13d800d8373e097c4122364daebc5b7d866e21c5ed69778eb5a0a",
+        "receipt_hmac": "bef14547a86512a9cfc8258d491763ec2af1f458b84ed2398d5ea8543c6d7375"
+      }
+    ],
+    "log_chain_ok": true
+  },
+  "naive_leak": {
+    "A": {
+      "class_id": "CLOSED-CLASS-2026-11",
+      "route": "naive-by-actual-length",
+      "combo_visible": "A",
+      "pieces": [
+        {
+          "handout_id": "HANDOUT-EAST",
+          "charged_slots": 1
+        },
+        {
+          "handout_id": "HANDOUT-WEST",
+          "charged_slots": 2
+        }
+      ],
+      "total_slots_charged": 3
+    },
+    "B": {
+      "class_id": "CLOSED-CLASS-2026-11",
+      "route": "naive-by-actual-length",
+      "combo_visible": "B",
+      "pieces": [
+        {
+          "handout_id": "HANDOUT-EAST",
+          "charged_slots": 3
+        },
+        {
+          "handout_id": "HANDOUT-WEST",
+          "charged_slots": 1
+        }
+      ],
+      "total_slots_charged": 4
+    }
+  },
+  "selected_route": "shell",
+  "selection_reason": "共同外壳一路在 A/B 两组合下承运视图逐字段同构（都扣 4+1 格），且留 1 格给既有公开样本；分置封件虽无需同箱拆解，却用满 5 格、无样本位。故选 shell 一路办完两组合。"
+}

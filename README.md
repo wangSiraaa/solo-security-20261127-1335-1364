@@ -65,9 +65,11 @@ src/
   scheduler.py                  半双工时隙调度（两方案）
   driver.py                     物理层仿真 + 双独立驱动 + 闭环 ACK 档
   verify.py                     接入台总编排与核验（阶段二）
+  sealed_delivery.py            封闭课封件：定长制包/访问权隔离/本地记录表/承运视图
+  sealed_delivery_demo.py       封件场景演示入口（两组合、改授权、无牌、篡改）
 tools/make_observations.py      由虚构真值生成区间观测
 tests/                          数值核心自测 + 端到端回归（含门禁测试）
-outputs/                        维护依据、凸包、移交约束、载荷、核验报告
+outputs/                        维护依据、凸包、移交约束、载荷、核验报告、封件报告
 run_all.sh                      一键离线复跑
 ```
 
@@ -94,3 +96,48 @@ python3 tests/test_end_to_end.py
 
 所有数值经 `tests/test_lp_core.py` 的 2000 个随机可行 LP（可行性、目标值与解严格
 一致、随机可行点最优性）与顶点/范围交叉一致性校验。
+
+---
+
+# 封闭课封件教具（Sealed Class Delivery）
+
+第二套离线教具，回答“**包裹外面的长度会不会把组内选择说出去**”。纯 Python3 标准库，
+无真实设备、无网络。代码在 `src/sealed_delivery.py`，演示入口
+`src/sealed_delivery_demo.py`，回归 `tests/test_sealed_delivery.py`。
+
+## 一、题面 → 实现对照
+
+| 题面要素 | 教具实现 |
+| --- | --- |
+| 两份讲义，允许组合 A=(1,2) 格 / B=(3,1) 格；课次与两人公开规格不变 | `inputs/sealed_class_fixture.json` 的 `combos`，仅 `units` 不同 |
+| 承运岗可见课次、每件外层规格、扣减搬运格；对授课方案无从判别 | `carrier_view_*` 只出课次/件号/固定外层格数/密文摘要，`combo_visible=None` |
+| 按实长扣格，清单遮正文也泄露选择（反例） | `naive_manifest_view`：A 扣 3 格、B 扣 4 格，`combo_visible` 直接写出 |
+| 两个固定外观封件（3 格 / 2 格上限） | `run_split` + `pack_envelope`，内部零填充补到固定上限，两组合都占 5 格 |
+| 不超过 4 格共同外壳，内部按访问权分两份、外形补齐 | `run_shell` + `pack_shared_shell`，4 个等长 cell（内容格 + 制包岗填充格） |
+| 留 1 格给既有公开样本 | `pack_public_sample`，与外壳合计仍扣固定 5 格 |
+| 拆装保住每份封件所依身份、不公布实际内部分布 | 不透明别名 + HMAC 单元令牌 + 确定性伪随机置换（`_prp_order`），承运视图无归属 |
+| 制包岗按实际讲义、获准收件人、本地记录封装；负责人核封 | `Roster` 名单门禁 + `LocalLog` 哈希链台账，无获准收件人即 `PermissionError` |
+| 只有授权负责人能查正文，同箱/合箱不授权 | cell 先按“讲义密钥 + 令牌”定归属，再查 ACL；非本人 cell 解不开 |
+| 东室那份改专给教案员，旁教室不能凭合箱开封 | `Roster.retarget`，PLANNER 可读、EAST/WEST 对东室件均被拒 |
+| 授权恢复 | `Roster.restore`，原身份恢复可读、教案员失权 |
+| 新到人员没领入班牌，登记无权取阅，讲义仍封存 | `has_badge=False` 直接拒并留痕；随后东室本人仍能正常开封 |
+| 收件处保存可验原件 | 每件 `wire_sha256` 入本地记录表；SHA256 清单 + AEAD 标签双重自验 |
+
+## 二、关键性质
+
+- **长度不泄露选择**：两路在 A/B 两组合下承运视图结构同构，且逐件**实际线长完全相等**
+  （shell 外壳恒为 1900 字节、公开样本 392 字节；split 恒为 899/835 字节）。秘密只在
+  AEAD 密文里，外层规格、扣格数、线长都不随组合变化。
+- **加密**：HMAC-SHA256 派生密钥流 + Encrypt-then-MAC 标签，nonce 固定 16 字节、封件 ID
+  与用途绑定到 AAD，防跨封件重放；生产系统应换 AES-GCM。
+- **本地记录表**：每条目含前像哈希链与收讫 HMAC，`LocalLog.verify_chain()` 可独立验篡改。
+- **选定 shell 一路**：在两组合承运视图同构的前提下留出 1 格公开样本位；split 路无需同箱
+  拆解但用满 5 格、无样本位，作为对照实现保留。
+
+运行：
+
+```bash
+python3 src/sealed_delivery_demo.py
+python3 tests/test_sealed_delivery.py
+# 产物：outputs/sealed_delivery/sealed_report.json
+```

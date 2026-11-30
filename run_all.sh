@@ -24,8 +24,13 @@ echo "== 3b/4 接入台用移交半平面独立重建复核 =="
 python3 src/access_desk_check.py
 
 echo
-echo "== 4/4 端到端回归断言 =="
+echo "== 4/5 端到端回归断言 =="
 python3 tests/test_end_to_end.py
+
+echo
+echo "== 5/5 封闭课封件：固定外形制包 + 访问权隔离 + 承运视图不可区分 =="
+python3 src/sealed_delivery_demo.py
+python3 tests/test_sealed_delivery.py
 
 echo
 echo "全部完成。产物见 outputs/ ："

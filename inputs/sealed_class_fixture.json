@@ -1,0 +1,34 @@
+{
+  "_comment": "封闭课封件教具输入：两种允许的讲义组合（仅单元数不同，课次与公开规格不变）、收件身份与五格参数。",
+  "class_id": "CLOSED-CLASS-2026-11",
+  "root_secret_hex": "7365616c65642d7465616368696e672d726f6f742d6b65792d32303236",
+  "block_bytes": 64,
+  "header_bytes_per_slot": 48,
+  "total_slots": 5,
+  "split_envelope_slots": [3, 2],
+  "shared_shell_slots": 4,
+  "public_sample_slots": 1,
+  "combos": {
+    "A": {
+      "label": "讲义大小 一/二 格",
+      "handouts": [
+        {"handout_id": "HANDOUT-EAST", "units": 1, "room": "EAST"},
+        {"handout_id": "HANDOUT-WEST", "units": 2, "room": "WEST"}
+      ]
+    },
+    "B": {
+      "label": "讲义大小 三/一 格",
+      "handouts": [
+        {"handout_id": "HANDOUT-EAST", "units": 3, "room": "EAST"},
+        {"handout_id": "HANDOUT-WEST", "units": 1, "room": "WEST"}
+      ]
+    }
+  },
+  "identities": [
+    {"identity": "EAST", "role": "teaching_room", "badge": true},
+    {"identity": "WEST", "role": "teaching_room", "badge": true},
+    {"identity": "PLANNER", "role": "lesson_planner", "badge": true},
+    {"identity": "NEWCOMER", "role": "visitor", "badge": false}
+  ],
+  "public_sample_text": "公开样本（虚构）：占1格，可公开。"
+}
