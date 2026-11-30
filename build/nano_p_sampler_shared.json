@@ -8,7 +8,7 @@
   "board": {
     "name": "NANO_P",
     "path": "examples/boards/boards.fwboard",
-    "fingerprint": "38b9cb29b2e89216"
+    "fingerprint": "b345a00f0ac88ca1"
   },
   "stack_model": "shared",
   "guarantees": {

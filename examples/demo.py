@@ -133,8 +133,73 @@ def act_three() -> None:
         print("隔离栈的具体缺口已在上方列出：总量够但被保留区切碎，无法同时容纳两个栈区。")
 
 
+def act_four() -> None:
+    hr("幕四：给采集板加一块保留区，隔离栈两格搬迁（中途重启、按归属兑付）")
+    from fwstack.relocate import (
+        Claim, Relocator, RuntimeState, Slot, build_ticket,
+        free_slot_map, render_slot_map,
+    )
+    prog = parse_program_file(PROG)
+    old = parse_board_file(BOARDS, "NANO_RELOC")
+    new = parse_board_file(BOARDS, "NANO_RELOC_P")
+    print("旧板 NANO_RELOC 的隔离栈落位："
+          f"{[(r.name, r.start, r.end) for r in analyze(prog, old).plans[ISOLATED].regions]}")
+    print("新板 NANO_RELOC_P 多出 periph_fifo [464,528)，逼两格都挪："
+          f"{[(r.name, r.start, r.end) for r in analyze(prog, new).plans[ISOLATED].regions]}")
+
+    ticket = build_ticket(prog, old, new, ISOLATED)
+    print(f"\n搬迁凭条：顺序 {ticket.order}，需过渡位中转 {sorted(ticket.staged)}，"
+          f"过渡位 {ticket.transition.describe() if ticket.transition else '无需'}")
+    print("两份报告内容完全相同，但归属不同：")
+    cA = Claim("夜班", "T-1001", "21.5C", owner="foreground_stack")
+    cB = Claim("日班", "T-1002", "21.5C", owner="interrupt_stack")
+    print(f"  {cA.key()} -> 归属 {cA.owner}；{cB.key()} -> 归属 {cB.owner}")
+
+    rt = RuntimeState()
+    rt.approve("维修班长")
+    rt.open_claim(cA, Slot("foreground_stack", 420, 352))
+    rt.open_claim(cB, Slot("interrupt_stack", 0, 420))
+    print(f"\n运行端：已批准维修 {sorted(rt.approved_by)}；仍未关的读句柄 "
+          f"{len(rt.still_open())} 个")
+
+    rel = Relocator(ticket, rt)
+    print("\n停阅时一件件搬（搬到第二件时让机子停下）：")
+    for ev in rel.run(crash_at_move=2):
+        tag = "镜像" if ev["kind"] == "stage" else "落位"
+        print(f"  {tag} {ev['owner']} -> 地址 {ev['at']}")
+    print("  —— 掉电 ——")
+    info = rel.reboot()
+    print(f"  重启：刚搬完 {info['moved']}，还没搬 {info['pending']}，"
+          f"回条{'已落定' if info['committed'] else '尚未落定'}")
+    for j in info["journal"]:
+        print(f"    {j.owner}: {j.status} @ {j.location}")
+    print("  重启后持原领单分别认出本人那份：")
+    for c in (cA, cB):
+        out = rel.redeem(c)
+        print(f"    {out['claimant']} 持 {out['handle']} 取回 {out['report']!r} "
+              f"-> {out['slot']}（{out['location']}）")
+    print("  再次启动，把剩下的搬完：")
+    for ev in rel.run():
+        tag = "镜像" if ev["kind"] == "stage" else "落位"
+        print(f"    {tag} {ev['owner']} -> 地址 {ev['at']}")
+    print(f"  回条{'已落定' if rel.committed else '未落定'}；"
+          "最终两单各归各位：")
+    for c in (cA, cB):
+        out = rel.redeem(c)
+        print(f"    {out['claimant']} -> {out['slot']}")
+
+    print("\n板内空闲格图（交维修席）：")
+    print(render_slot_map(free_slot_map(new, peripheral=ticket.peripheral,
+                                        occupied=rt.occupancy)))
+    print("\n仅改程序（挪动开放中断点）后，旧凭条的迁位依据须延后失效：")
+    problems = ticket.basis_problems(parse_program_file(PROG_LATE), old, new)
+    for p in problems:
+        print(f"  ✗ {p}")
+
+
 if __name__ == "__main__":
     cfg = act_one()
     act_two(cfg)
     act_three()
+    act_four()
     hr("演示结束")

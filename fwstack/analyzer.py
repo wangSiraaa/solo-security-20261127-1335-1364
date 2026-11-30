@@ -353,27 +353,29 @@ def _search_placement(sizes: list[int], free: list[tuple[int, int]]):
     """返回每个 size 的 (空闲块序号, 起始地址)，不可行返回 None。"""
     n = len(sizes)
 
+    # 先放大区域，显著收缩搜索空间；递归必须按同一顺序取尺寸，
+    # 否则会把某个栈区的大小套到另一个栈区的位置上，造成归属错乱与重叠。
+    order = sorted(range(n), key=lambda i: sizes[i], reverse=True)
+    ordered_sizes = [sizes[i] for i in order]
+
     def recurse(i, block_used: list[int], chosen: list):
         if i == n:
             return chosen
-        order = sorted(range(len(free)), key=lambda k: free[k][1] - block_used[k],
-                       reverse=True)
-        for gap_idx in order:
+        blocks = sorted(range(len(free)), key=lambda k: free[k][1] - block_used[k],
+                        reverse=True)
+        for gap_idx in blocks:
             base, block_size = free[gap_idx]
             start = base + block_used[gap_idx]
-            if block_size - block_used[gap_idx] >= sizes[i]:
-                block_used[gap_idx] += sizes[i]
+            if block_size - block_used[gap_idx] >= ordered_sizes[i]:
+                block_used[gap_idx] += ordered_sizes[i]
                 chosen.append((gap_idx, start))
                 found = recurse(i + 1, block_used, chosen)
                 if found is not None:
                     return found
                 chosen.pop()
-                block_used[gap_idx] -= sizes[i]
+                block_used[gap_idx] -= ordered_sizes[i]
         return None
 
-    # 先放大区域，显著收缩搜索空间
-    order = sorted(range(n), key=lambda i: sizes[i], reverse=True)
-    ordered_sizes = [sizes[i] for i in order]
     found = recurse(0, [0] * len(free), [])
     if found is None:
         return None

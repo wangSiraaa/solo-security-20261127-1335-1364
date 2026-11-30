@@ -1,4 +1,4 @@
-"""命令行入口：analyze / deliver / replay / check，全程离线。"""
+"""命令行入口：analyze / deliver / replay / check / relocate / slotmap，全程离线。"""
 from __future__ import annotations
 
 import argparse
@@ -10,6 +10,18 @@ from .deliver import build_config, load_config, save_config, verify_fingerprints
 from .interpreter import ReplayError, replay
 from .model import ISOLATED, SHARED
 from .parser import parse_board_file, parse_program_file
+from .relocate import (
+    Claim,
+    RelocationError,
+    Relocator,
+    RuntimeState,
+    build_ticket,
+    free_slot_map,
+    load_ticket,
+    render_slot_map,
+    save_ticket,
+    Slot,
+)
 
 
 def _print_analysis(result) -> None:
@@ -144,6 +156,100 @@ def _cmd_check(args) -> int:
     return 0
 
 
+def _cmd_relocate(args) -> int:
+    prog = parse_program_file(args.program)
+    old_board = parse_board_file(*_split_board_ref(args.board_from))
+    new_board = parse_board_file(*_split_board_ref(args.board_to))
+    old_layout = None
+    if args.config:
+        old_layout = load_config(args.config)["memory_layout"]
+
+    if args.from_ticket:
+        # 沿用先前落定的搬迁凭条：只校验迁位依据是否仍有效（只改程序须延后）。
+        ticket = load_ticket(args.from_ticket)
+    else:
+        try:
+            ticket = build_ticket(prog, old_board, new_board, args.stack_model,
+                                  old_layout=old_layout)
+        except RelocationError as exc:
+            print(f"无法生成搬迁凭条: {exc}", file=sys.stderr)
+            return 2
+
+    problems = ticket.basis_problems(prog, old_board, new_board)
+    if problems:
+        for pr in problems:
+            print(f"✗ {pr}", file=sys.stderr)
+        if args.check_basis or args.from_ticket:
+            return 2
+    elif args.check_basis:
+        print("✓ 迁位依据（程序与两板指纹）仍有效")
+    print("搬迁凭条（停阅时一件件搬）：")
+    print(json.dumps(ticket.to_dict(), ensure_ascii=False, indent=2))
+
+    if args.save_ticket:
+        save_ticket(ticket, args.save_ticket)
+        print(f"\n已保存搬迁凭条 {args.save_ticket}")
+
+    if args.slotmap:
+        print("\n旧板空闲格图：")
+        print(render_slot_map(free_slot_map(old_board)))
+        print("\n新板空闲格图（含外设计划占位）：")
+        print(render_slot_map(free_slot_map(new_board, peripheral=ticket.peripheral)))
+
+    if not (args.run or args.redeem):
+        return 0
+
+    # 运行端：谁批准维修、各格实际占用、仍未关的读句柄
+    rt = RuntimeState()
+    for who in args.approve:
+        rt.approve(who)
+    if not rt.is_approved():
+        print("运行端未批准维修，不能搬迁（用 --approve 指定批准人）", file=sys.stderr)
+        return 2
+    relocator = Relocator(ticket, rt)
+    try:
+        events = relocator.run(crash_at_move=args.crash_at)
+    except RelocationError as exc:
+        print(f"搬迁中止: {exc}", file=sys.stderr)
+        return 2
+    for ev in events:
+        if ev["kind"] == "stage":
+            print(f"  镜像 {ev['owner']}: [{ev['from']},...) -> 过渡位 [{ev['at']},...)")
+        else:
+            print(f"  落位 {ev['owner']}: {ev['from']} -> [{ev['at']},...)")
+    if args.crash_at is not None:
+        info = relocator.reboot()
+        print(f"\n掉电重启：已搬完 {info['moved']}，未搬完 {info['pending']}，"
+              f"回条{'已落定' if info['committed'] else '尚未落定'}")
+        for j in info["journal"]:
+            print(f"  {j.owner}: {j.status}@{j.location} "
+                  f"[{j.address},...)")
+        print("重启后继续：")
+        for ev in relocator.run():
+            tag = "镜像" if ev["kind"] == "stage" else "落位"
+            print(f"  {tag} {ev['owner']} -> [{ev['at']},...)")
+    if args.redeem:
+        # 旧领单按归属兑付；报告内容可以完全相同
+        for spec in args.redeem:
+            claimant, handle, report, owner = spec.split(":", 3)
+            claim = Claim(claimant, handle, report, owner=owner)
+            try:
+                out = relocator.redeem(claim)
+            except RelocationError as exc:
+                print(f"  兑付失败: {exc}", file=sys.stderr)
+                return 2
+            print(f"  领取人 {out['claimant']} 持单 {out['handle']} 取回报告 "
+                  f"{out['report']!r}（归属 {out['owner']} -> {out['slot']}，"
+                  f"位置 {out['location']}）")
+    return 0
+
+
+def _cmd_slotmap(args) -> int:
+    board = parse_board_file(*_split_board_ref(args.board))
+    print(render_slot_map(free_slot_map(board)))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="fwstack",
@@ -176,6 +282,31 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("config")
     p.add_argument("--base-dir", default=".")
     p.set_defaults(func=_cmd_check)
+
+    p = sub.add_parser("relocate", help="给采集板加保留区后，生成并执行两格搬迁凭条")
+    p.add_argument("program")
+    p.add_argument("board_from", help="旧板卡（路径或 路径:板卡名）")
+    p.add_argument("board_to", help="新板卡（含外设计划占位）")
+    p.add_argument("--stack-model", choices=[SHARED, ISOLATED], default=ISOLATED)
+    p.add_argument("--config", help="已经装过的交付配置；用其 memory_layout 作旧格依据")
+    p.add_argument("--check-basis", action="store_true",
+                   help="只校验迁位依据（程序与两板指纹）是否仍有效")
+    p.add_argument("--save-ticket", metavar="PATH", help="把搬迁凭条落盘")
+    p.add_argument("--from-ticket", metavar="PATH",
+                   help="沿用已落定的搬迁凭条；只校验迁位依据")
+    p.add_argument("--approve", action="append", default=[], metavar="WHO",
+                   help="批准维修的人（运行端状态，可多次指定）")
+    p.add_argument("--run", action="store_true", help="按凭条执行搬迁")
+    p.add_argument("--crash-at", type=int, default=None, metavar="K",
+                   help="第 K 次落新格前停机，用于演示中途重启")
+    p.add_argument("--slotmap", action="store_true", help="同时打印新旧板空闲格图")
+    p.add_argument("--redeem", action="append", default=[], metavar="C:H:REPORT:OWNER",
+                   help="用旧领单兑付（领取人:单号:报告:归属格），可多次指定")
+    p.set_defaults(func=_cmd_relocate)
+
+    p = sub.add_parser("slotmap", help="绘出单块板卡的空闲格图")
+    p.add_argument("board")
+    p.set_defaults(func=_cmd_slotmap)
 
     args = parser.parse_args(argv)
     return args.func(args)

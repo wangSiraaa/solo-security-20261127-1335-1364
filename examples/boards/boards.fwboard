@@ -43,3 +43,28 @@ board MID {
     deadline high 600 us;
     deadline low  2000 us;
 }
+
+# 搬迁教学板（旧布局）：1.5KB RAM，前台栈与中断栈各占一个固定格段。
+# 隔离栈落位：interrupt_stack [0,420)、foreground_stack [420,772)；
+# 第 772..1408 字节是足够大的连续空闲块，可将来做过渡位。
+board NANO_RELOC {
+    ram 1536 bytes;
+    reserve vectors [1472, 1536);
+    reserve calib   [1408, 1472);
+    period 20000 us;
+    deadline high 1400 us;
+    deadline low  3000 us;
+}
+
+# 搬迁教学板（新外设落位）：给新外设 FIFO 在 [464,528) 占一段，
+# 正好压在两格之间的交界，逼得两件都得挪，且互为落点（需要过渡位中转）。
+# 新布局：interrupt_stack [528,948)、foreground_stack [0,352)。
+board NANO_RELOC_P {
+    ram 1536 bytes;
+    reserve vectors     [1472, 1536);
+    reserve calib       [1408, 1472);
+    reserve periph_fifo [464, 528);
+    period 20000 us;
+    deadline high 1400 us;
+    deadline low  3000 us;
+}
