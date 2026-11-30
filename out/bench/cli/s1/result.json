@@ -1,0 +1,105 @@
+{
+  "bench_id": "bench-01",
+  "evidence": {
+    "main_witnesses": [],
+    "scheme": "A",
+    "votes": [
+      [
+        "edition_mark_affine",
+        "front"
+      ]
+    ]
+  },
+  "order": {
+    "camera": {
+      "offset": [
+        0,
+        256
+      ],
+      "rotation_k": 0
+    },
+    "course": "材料课",
+    "head_hole": "H_inner",
+    "installation_id": "inst-09",
+    "layout": "c0_e0",
+    "slot": "S9"
+  },
+  "reasons": [],
+  "receipt": {
+    "bench_id": "bench-01",
+    "bench_pubkey": "d5c00511630350796a565e90e0d6361e56bb8856d1e0670e594cf4a7be45a97a",
+    "bench_signature": "9ef9c66b4a2dc5faf32598697b39e59f61d6b26c01d877866ed634336a9bbf27a41d0edeea239d8f4981c81c017ceac24a45138281d03b0f1f47436cf70b360e",
+    "comp": 0,
+    "course": "材料课",
+    "date": "2026-11-30",
+    "edge_locked_sites": [],
+    "edition": 0,
+    "evidence_hashes": {
+      "edge_image_sha256": null,
+      "field_image_sha256": "1606340dd4d6b0bbc7c4ce41143eaba706438d99c62edd3edca57e813da9a207",
+      "manifest_sha256": "40aa729b43bec5b5fd8a9f1838ad6eba8419edce782bd6fa6ef2bb694108436c",
+      "registration_sha256": "49aea4250276c015263683a1452d8ede8ae0670fbc965417479cc57b5a7f4006"
+    },
+    "face": "front",
+    "face_evidence": [
+      "edition_mark_affine"
+    ],
+    "format": "platedoc-receipt-v1",
+    "installation_id": "inst-09",
+    "installer": "课室安装员",
+    "layout": "c0_e0",
+    "receipt_id": "bbe9a1806c8ba788",
+    "seat": {
+      "camera": {
+        "offset": [
+          0,
+          256
+        ],
+        "rotation_k": 0
+      },
+      "max_residual_px": 0.707
+    },
+    "slot": "S9",
+    "virtual_head": {
+      "fixture_xy": [
+        144,
+        440
+      ],
+      "hole": "H_inner",
+      "map": "front",
+      "original_xy": [
+        144,
+        440
+      ],
+      "radius_px": 24
+    },
+    "zone": {
+      "column_from_binding": 2,
+      "frame": {
+        "handedness": 1,
+        "origin": [
+          96,
+          320
+        ],
+        "u": [
+          1,
+          0
+        ],
+        "v": [
+          0,
+          1
+        ]
+      },
+      "mirror_of": null,
+      "name": "blue",
+      "rect": [
+        96,
+        320,
+        192,
+        560
+      ],
+      "role": "measure"
+    }
+  },
+  "result": "confirmed"
+}

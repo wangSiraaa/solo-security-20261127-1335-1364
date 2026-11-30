@@ -11,6 +11,7 @@ from .content import (build_plate, DEFAULT_PROTECTED_RECTS,
                       DEFAULT_PROTECTED_COLOURS)
 from .layout import edition_mark_blocks
 from .mark import render_tile
+from . import witness as _witness
 
 MARK_PX = MARK_K * MARK_CELL
 
@@ -51,10 +52,15 @@ def render_edition(comp, edition, protected_rects=None,
 
 
 def issue(output_dir, comp, edition, protected_rects=None,
-          protected_colours=None, seed=20260101):
+          protected_colours=None, seed=20260101, witness_sites=None):
     os.makedirs(output_dir, exist_ok=True)
     img, placed, palette = render_edition(comp, edition, protected_rects,
                                           protected_colours, seed)
+    if witness_sites:
+        # 定向见证: orientation witnesses in the modifiable edge band
+        # (scheme A).  Sites are registered in the usage registration and
+        # never touch a protected patch.
+        _witness.plant_witnesses(img, witness_sites)
     png_path = os.path.join(output_dir, "plate_c%d_e%d.png" % (comp, edition))
     write_png(png_path, img)
     with open(png_path, "rb") as f:
@@ -66,4 +72,5 @@ def issue(output_dir, comp, edition, protected_rects=None,
         "sha256": digest,
         "palette": {k: list(v) for k, v in palette.items()},
         "mark_blocks": placed,
+        "witness_sites": witness_sites or [],
     }

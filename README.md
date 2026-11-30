@@ -1,12 +1,13 @@
 # PlateDoc — 画册来源凭单的发行制样与证据复核
 
 A self-contained, dependency-free toolkit for a fictional teaching-plate studio
-(教学纹样发行社). It provides **two local entry points** matching the brief:
+(教学纹样发行社). It provides **three local entry points**:
 
 | Entry point | Role | File |
 |---|---|---|
-| **发行制样** (issuance / sample production) | publisher issues signed editions and prints plates | `issued.py` |
+| **发行制样** (issuance / sample production) | publisher issues signed editions, prints plates, and registers permitted use | `issued.py` |
 | **证据复核** (evidence review) | commissioned inspector attributes loose pieces / reprints | `verify.py` |
+| **现场确认** (on-site confirmation) | classroom installer confirms experiment orders from live evidence | `field.py` |
 
 An additional helper, `framer.py`, plays the **装帧师** (framer) who cuts pieces
 with an ordinary image tool and assembles a *swap sheet* (换页清单).
@@ -19,7 +20,7 @@ libpng, browsers, etc.
 ## Quick start
 
 ```bash
-# 1) 发行制样: issue a run (signed manifest + plate PNGs)
+# 1) 发行制样: issue a run (signed manifest + plates + usage registration)
 python3 issued.py --out out/issuance --editions 0,1,2,3,4,5
 
 # 2) 装帧师: cut two pieces from two different editions into one swap sheet
@@ -30,8 +31,15 @@ python3 verify.py --issuance out/issuance \
                   --sheet out/swap/swap_sheet.json \
                   --out out/review --reprint
 
+# 4) 现场确认: confirm an experiment order at the bench
+python3 field.py --issuance out/issuance --bench bench.json \
+                 --order order.json --field field.png --out out/session
+
 # full end-to-end demo (issuance → framer → review → adversarial → reissue)
 python3 run_scenario.py
+
+# bench acceptance demo (正反面 / 测区 / 课时回单, 16 beats)
+python3 run_bench.py
 
 # self-checking test suite
 python3 test_platedoc.py
@@ -47,12 +55,15 @@ out/issuance/
   publisher_pubkey.hex     publisher public key
   plates/plate_c{c}_e{e}.png   approved-edition plates (plain RGB PNG)
   plates/plates.sha256     hashes of approved plates
+  usage_registration.json  permitted face / zone orientations / face evidence
+  usage_registration.sig   Ed25519 signature, bound to the manifest hash
   SAMPLE_INSTRUCTIONS.txt  where an inspector may cut (public text, NOT in PNG)
   ISSUE_REPORT.json        summary + checks
 ```
 
 A verifier needs only **(a) the public layout spec** and **(b) the signed
 edition manifest** — exactly the brief's "公开版式说明与发行方签过的版次清单".
+A bench needs the **signed usage registration** of every run it may see.
 
 ## Design
 
@@ -120,6 +131,85 @@ The verifier's verdicts are:
 * `ambiguous_multiple_editions` — marks from two editions in one piece; request
   a clean sample.
 
+## Bench use of transparent sheets (现场确认)
+
+The plates are transparent-backed practice sheets: a flippable fixture
+(可翻转夹具) accepts them **either face up**, and the design's left/right
+column pair is exactly mirror-identical (左右两列镜像相同).  The second column
+from the binding edge (装订边) is the blue *measurement* zone; its mirror
+twin is observation-only.  Edition marks are deliberately **dihedral
+invariant**: a photo of the back, even turned a right angle, still reads the
+edition (背面照片再转个直角仍可能读出版次) — but reading the edition right
+does **not** mean the head is connected right (版次认对却不等于测量头接对).
+
+### What the station registers after truly signing a layout
+
+`issued.py` now also emits a signed `usage_registration.json` (Ed25519,
+bound to the manifest hash) recording, per issued layout:
+
+* **允许从哪一面使用** — `allowed_face`: `front` | `back`
+  (`--face`, or `"usage": {"allowed_face": ...}` in the spec);
+* **各测区在原片的朝向** — the zone plan: each zone's rect, column from the
+  binding edge, and its local frame/handedness in the original plate
+  (mirror twins have handedness −1);
+* **供现场确认正反面的依据** — face evidence: registered orientation-witness
+  sites (scheme A, planted in the modifiable edge band 准改边), the
+  protected-patch chirality reference (read-only use of the 辨色块), and the
+  binding-clip reading convention (scheme B).
+
+The protected colour-discrimination patches are never modified
+(不得改动原有辨色块 — guarded by tests).
+
+### What the installer proves (and what he may not use)
+
+The classroom installer knows only today's bench, which hole holds the
+measurement head, the course bookings and the occupied positions.  An
+experiment order (实验开单) is confirmed only from **live pixel evidence**:
+
+* the field image must be a live *partial* view — an old whole plate is
+  refused (不得以旧整版替现场图);
+* the edition must verify against a signed manifest **and** a signed usage
+  registration the bench holds — a visually similar reissue (视图相似) that
+  only permits the back face cannot run under the old permission;
+* the face comes from the affine handedness of the decoded marks
+  (sign det A), cross-checked by registered witnesses / protected-patch
+  chirality / the binding clip — the publication's left/right notes or the
+  photo's own labels never testify on their own
+  (版面公布的左右关系或照片自身的标识不能独自替现场使用作证);
+* the measured seat must match the registered fixture seat (≤ 2 px), and
+  the head's fixture position, mapped through the *determined* face, must
+  land in a `measure` zone — the mirror position is the observation zone
+  and is refused (挡住误接);
+* a crop with no decidable evidence gets an explicit supplementary
+  observation request (明确的补观测请求: which mark blocks / witness sites /
+  protected patches to cut next).
+
+On success the installer signs a **class receipt (课时回单)** recording the
+operable virtual measurement head (fixture → original coordinates) and the
+original zone; `bench.run_measurement` then starts one synthetic
+measurement on exactly that mapping.
+
+### Two face-evidence schemes (定向见证)
+
+* **Scheme A — resident edge witness.**  A small red/green/blue triangle
+  (3-cell arms, so it never collides with the 7-cell edition marks) is
+  planted in the modifiable edge band and registered per layout.  Later
+  edge pieces are verified against the registered site **and** locked to
+  the same sheet and the same installation (后来拍到的边件锁在同一片同一次安装):
+  a different edition's witness, a shifted seat, or a stale installation id
+  all refuse.
+* **Scheme B — binding clip, no resident witness.**  At load time the
+  dual-side-readable binding clip (双面可读的装订夹) and the plate
+  registration independently provide this same original's front/back
+  relation; the fixture's orientation and the clip's open/close state must
+  be recorded and preserved (保住夹具的朝向和开合状态) — an open clip or a
+  reading that contradicts the mark handedness refuses.
+
+Both schemes feed the same verifiable front/back pieces; run the acceptance
+with `python3 run_bench.py` (16 beats: front load + measurement, back-only
+reissue refused, mirror position refused, rotated crop accepted,
+observation request, edge lock, clip scheme, stale plate, occupied slot).
+
 ## Reissue (只改保护范围)
 
 Change **only** the protected scope/values in a spec and re-issue. The layout
@@ -153,14 +243,21 @@ platedoc/
   detect.py      anchor detection, rotation/scale-invariant sampling, affine
   content.py     plate compositions + protected colour patches
   layout.py      mark lattice registry + signed manifest
-  issue.py       stamp marks, persist approved plates
+  issue.py       stamp marks (+ witnesses), persist approved plates
   verifylib.py   analysis engine (attribution / localisation / anti-guess)
-  transforms.py  crop / 90° rotate / nearest-neighbour scale / bit merge
+  transforms.py  crop / 90° rotate / mirror / nearest-neighbour scale / bit merge
+  zones.py       measurement-zone plan: binding edge, columns, mirror twins
+  witness.py     orientation witnesses (定向见证): plant + chirality read
+  faceproof.py   face from affine handedness / patch chirality / binding clip
+  usereg.py      signed usage registration (允许面/测区朝向/正反依据)
+  bench.py       installer confirmation, class receipt, synthetic measurement
   iohelp.py      JSON/dir helpers + protected-colour guard
 issued.py        ← 发行制样 entry point
 verify.py        ← 证据复核 entry point
+field.py         ← 现场确认 entry point
 framer.py          装帧师 helper (cuts pieces + swap sheet)
-run_scenario.py    full demonstrator
-test_platedoc.py   test suite (24 checks)
+run_scenario.py    full demonstrator (issuance → review → reissue)
+run_bench.py       bench acceptance demonstrator (16 beats)
+test_platedoc.py   test suite (43 checks)
 spec_default.json / spec_reissue.json   publication specs
 ```

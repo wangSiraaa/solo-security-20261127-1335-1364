@@ -1,0 +1,14 @@
+{
+  "camera": {
+    "offset": [
+      0,
+      256
+    ],
+    "rotation_k": 0
+  },
+  "course": "材料课",
+  "head_hole": "H_inner",
+  "installation_id": "inst-09",
+  "layout": "c0_e0",
+  "slot": "S9"
+}

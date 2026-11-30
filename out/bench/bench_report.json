@@ -1,0 +1,208 @@
+{
+  "beats": {
+    "1_front_load_measure": {
+      "expect": "confirmed + 课时回单 + 合成测量",
+      "measurement": {
+        "format": "platedoc-measurement-v1",
+        "head_original_xy": [
+          144,
+          440
+        ],
+        "layout": "c0_e0",
+        "mean_rgb": [
+          195.51,
+          207.11,
+          16.18
+        ],
+        "receipt_id": "1c922dc157d69ff4",
+        "samples": 1440,
+        "zone": "blue",
+        "zone_sha256": "6a502a25ba4a7f0d051f6047526295da6977a5716e3fa94f11fc5f813468657d"
+      },
+      "ok": true,
+      "result": "confirmed"
+    },
+    "2a_new_sheet_old_booking": {
+      "expect": "refused: 新片不是预约版面",
+      "ok": true,
+      "reasons": [
+        "booking_mismatch"
+      ],
+      "result": "refused"
+    },
+    "2b_backonly_loaded_front": {
+      "expect": "refused: 该版只许背面,当前正面",
+      "ok": true,
+      "reasons": [
+        "face_not_permitted"
+      ],
+      "result": "refused"
+    },
+    "3a_mirror_hole_front_load": {
+      "expect": "refused: 镜像孔位落在观察区",
+      "ok": true,
+      "reasons": [
+        "head_on_observe_zone"
+      ],
+      "result": "refused"
+    },
+    "3b_back_load_inner_hole": {
+      "expect": "refused: 背面装入时原孔位落在镜像观察区",
+      "ok": true,
+      "reasons": [
+        "head_on_observe_zone"
+      ],
+      "result": "refused"
+    },
+    "3c_back_load_mirror_hole": {
+      "expect": "confirmed: 背面装入+镜像孔位落在蓝区",
+      "ok": true,
+      "result": "confirmed"
+    },
+    "4_rotated_crop": {
+      "expect": "confirmed: 90° 旋转局部",
+      "ok": true,
+      "result": "confirmed"
+    },
+    "5_no_face_evidence": {
+      "expect": "needs_more_observation + 具体补观测清单",
+      "ok": true,
+      "request_kinds": [
+        "edition_mark",
+        "orientation_witness",
+        "protected_patch"
+      ],
+      "result": "needs_more_observation"
+    },
+    "6_edge_lock_ok": {
+      "expect": "confirmed: 边件见证锁定同一片同一次安装",
+      "locked": [
+        {
+          "error_px": 0.707,
+          "site": "W0"
+        }
+      ],
+      "ok": [
+        {
+          "error_px": 0.707,
+          "site": "W0"
+        }
+      ],
+      "result": "confirmed"
+    },
+    "6a_edge_other_sheet": {
+      "expect": "refused: 边件不是同一片(见证对不上)",
+      "ok": true,
+      "reasons": [
+        "edge_witness_missing"
+      ],
+      "result": "refused"
+    },
+    "6b_edge_stale_installation": {
+      "expect": "refused: 安装次别不符(非同一次安装)",
+      "ok": true,
+      "reasons": [
+        "stale_installation"
+      ],
+      "result": "refused"
+    },
+    "7_scheme_b_clip": {
+      "expect": "confirmed: 无常驻见证,装订夹读数+登记给出正反",
+      "ok": true,
+      "result": "confirmed"
+    },
+    "7a_clip_open": {
+      "expect": "refused: 夹具开合状态未保住",
+      "ok": true,
+      "reasons": [
+        "clip_not_closed"
+      ],
+      "result": "refused"
+    },
+    "7b_clip_conflicts_marks": {
+      "expect": "refused: 夹读数与印记手性矛盾",
+      "ok": true,
+      "reasons": [
+        "face_evidence_conflict"
+      ],
+      "result": "refused"
+    },
+    "8_stale_whole_plate": {
+      "expect": "refused: 旧整版不能当现场图",
+      "ok": true,
+      "reasons": [
+        "stale_whole_plate"
+      ],
+      "result": "refused"
+    },
+    "9_occupied_slot_cli": {
+      "expect": "首单确认并占位,同位再开被拒",
+      "first": "confirmed",
+      "ok": true,
+      "second": "refused",
+      "second_reasons": [
+        "slot_occupied"
+      ]
+    }
+  },
+  "protected_untouched": true,
+  "registered_witness_sites": [
+    {
+      "block": [
+        14,
+        0
+      ],
+      "edge": "top",
+      "front_sign": 1,
+      "id": "W0",
+      "r_anchor": [
+        450,
+        2
+      ],
+      "region": [
+        448,
+        0,
+        480,
+        32
+      ]
+    },
+    {
+      "block": [
+        38,
+        2
+      ],
+      "edge": "right",
+      "front_sign": 1,
+      "id": "W1",
+      "r_anchor": [
+        1218,
+        66
+      ],
+      "region": [
+        1216,
+        64,
+        1248,
+        96
+      ]
+    }
+  ],
+  "runs": {
+    "/workspace/out/bench/backonly": {
+      "manifest_ok": true,
+      "registration_ok": true
+    },
+    "/workspace/out/bench/clipb": {
+      "manifest_ok": true,
+      "registration_ok": true
+    },
+    "/workspace/out/bench/issuance": {
+      "manifest_ok": true,
+      "registration_ok": true
+    }
+  },
+  "summary": {
+    "beats_ok": 16,
+    "beats_total": 16,
+    "protected_untouched": true
+  }
+}

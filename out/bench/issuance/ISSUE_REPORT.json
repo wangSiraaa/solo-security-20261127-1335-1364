@@ -1,0 +1,73 @@
+{
+  "comps": [
+    0
+  ],
+  "editions": [
+    0,
+    1
+  ],
+  "entries": 2,
+  "manifest_verified": true,
+  "notes": [
+    "PNG: 8-bit RGB, non-interlaced, chunks IHDR/IDAT/IEND only.",
+    "No edition metadata is embedded in any PNG.",
+    "Within a composition every edition is identical except its marks.",
+    "Protected colour patches keep fixed values; marks avoid them.",
+    "Usage registration (允许面/测区朝向/正反依据) is signed after the layouts are issued and bound to the manifest hash."
+  ],
+  "plate_hashes": {
+    "plate_c0_e0.png": "bedabf47a92a9945f0f44b838c33c7d9882864698aacd8675c784d99a16f9119",
+    "plate_c0_e1.png": "98c5ed6af3170ebe863cf0cd0bb372928f5d61385084b14464f41ca636b084f6"
+  },
+  "protected_colours": [
+    [
+      196,
+      140,
+      92
+    ],
+    [
+      200,
+      144,
+      96
+    ],
+    [
+      72,
+      156,
+      180
+    ],
+    [
+      76,
+      160,
+      184
+    ]
+  ],
+  "protected_mark_safety_min_distance": 108,
+  "protected_rects": [
+    [
+      96,
+      96,
+      320,
+      256
+    ],
+    [
+      832,
+      576,
+      1120,
+      800
+    ],
+    [
+      448,
+      384,
+      672,
+      544
+    ]
+  ],
+  "public_key": "82996a7424f1e993fbb6da95ddb285cf079685f8b88b4bc3359c962e65983474",
+  "usage_registration": {
+    "allowed_face": "front",
+    "evidence_scheme": "A",
+    "file": "usage_registration.json",
+    "signed": true,
+    "witness_sites_planted": 4
+  }
+}

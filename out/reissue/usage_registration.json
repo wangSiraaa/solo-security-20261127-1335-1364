@@ -1,0 +1,1587 @@
+{
+  "binding_edge": "left",
+  "column_px": 96,
+  "fixture": {
+    "height": 992,
+    "slot_offset": [
+      0,
+      0
+    ],
+    "width": 1248
+  },
+  "format": "platedoc-usage-v1",
+  "issued": "2026-11-30",
+  "layouts": {
+    "c0_e0": {
+      "allowed_face": "front",
+      "comp": 0,
+      "edition": 0,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              14,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              450,
+              2
+            ],
+            "region": [
+              448,
+              0,
+              480,
+              32
+            ]
+          },
+          {
+            "block": [
+              38,
+              2
+            ],
+            "edge": "right",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              1218,
+              66
+            ],
+            "region": [
+              1216,
+              64,
+              1248,
+              96
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "c95902d6f1ecd3536d7ae8070006eb43d3e9d1ec28be686498339a64807bb8ca"
+    },
+    "c0_e1": {
+      "allowed_face": "front",
+      "comp": 0,
+      "edition": 1,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              27,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              866,
+              2
+            ],
+            "region": [
+              864,
+              0,
+              896,
+              32
+            ]
+          },
+          {
+            "block": [
+              38,
+              9
+            ],
+            "edge": "right",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              1218,
+              290
+            ],
+            "region": [
+              1216,
+              288,
+              1248,
+              320
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "b14d6ef04e2a3e1434f1487e704d0c871f74c011e9a854f43ae43de0e6ca40cc"
+    },
+    "c0_e2": {
+      "allowed_face": "front",
+      "comp": 0,
+      "edition": 2,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              13,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              418,
+              2
+            ],
+            "region": [
+              416,
+              0,
+              448,
+              32
+            ]
+          },
+          {
+            "block": [
+              0,
+              7
+            ],
+            "edge": "left",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              2,
+              226
+            ],
+            "region": [
+              0,
+              224,
+              32,
+              256
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "c9b90aeb8922fc71421c0d41d541c642e93e84278fbcd3a8d668dabc3c388d78"
+    },
+    "c0_e3": {
+      "allowed_face": "front",
+      "comp": 0,
+      "edition": 3,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              12,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              386,
+              2
+            ],
+            "region": [
+              384,
+              0,
+              416,
+              32
+            ]
+          },
+          {
+            "block": [
+              38,
+              1
+            ],
+            "edge": "right",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              1218,
+              34
+            ],
+            "region": [
+              1216,
+              32,
+              1248,
+              64
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "bf8358bd9a6176125dbad96eb4ff153215181e646a5a915a0fb2df001bc3a38e"
+    },
+    "c0_e4": {
+      "allowed_face": "front",
+      "comp": 0,
+      "edition": 4,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              11,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              354,
+              2
+            ],
+            "region": [
+              352,
+              0,
+              384,
+              32
+            ]
+          },
+          {
+            "block": [
+              0,
+              6
+            ],
+            "edge": "left",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              2,
+              194
+            ],
+            "region": [
+              0,
+              192,
+              32,
+              224
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "285996499b98cb68a1167cc18af4314d0f489b87626a1ccc1d20578518b8d8e5"
+    },
+    "c0_e5": {
+      "allowed_face": "front",
+      "comp": 0,
+      "edition": 5,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              38,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              1218,
+              2
+            ],
+            "region": [
+              1216,
+              0,
+              1248,
+              32
+            ]
+          },
+          {
+            "block": [
+              0,
+              13
+            ],
+            "edge": "left",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              2,
+              418
+            ],
+            "region": [
+              0,
+              416,
+              32,
+              448
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "158aec98457bde9a6452c030fdeb29daea44205b90eeb72c83fa58e0f205690b"
+    },
+    "c1_e0": {
+      "allowed_face": "front",
+      "comp": 1,
+      "edition": 0,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              27,
+              30
+            ],
+            "edge": "bottom",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              866,
+              962
+            ],
+            "region": [
+              864,
+              960,
+              896,
+              992
+            ]
+          },
+          {
+            "block": [
+              0,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              2,
+              2
+            ],
+            "region": [
+              0,
+              0,
+              32,
+              32
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "3162bcb84fc95ff98ce592993e435b4d10f50eb24c6b1831e3dc1f729c5bfa40"
+    },
+    "c1_e1": {
+      "allowed_face": "front",
+      "comp": 1,
+      "edition": 1,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              13,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              418,
+              2
+            ],
+            "region": [
+              416,
+              0,
+              448,
+              32
+            ]
+          },
+          {
+            "block": [
+              38,
+              9
+            ],
+            "edge": "right",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              1218,
+              290
+            ],
+            "region": [
+              1216,
+              288,
+              1248,
+              320
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "e9df20f0b9974995e51addf66cbf90fde1640be344499f92966db8d62a6af09e"
+    },
+    "c1_e2": {
+      "allowed_face": "front",
+      "comp": 1,
+      "edition": 2,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              12,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              386,
+              2
+            ],
+            "region": [
+              384,
+              0,
+              416,
+              32
+            ]
+          },
+          {
+            "block": [
+              38,
+              1
+            ],
+            "edge": "right",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              1218,
+              34
+            ],
+            "region": [
+              1216,
+              32,
+              1248,
+              64
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "7dd466bf1fd4f88f79f6638e3a9f2ecafdf86afd378d6eacd64da7e3476aa1d4"
+    },
+    "c1_e3": {
+      "allowed_face": "front",
+      "comp": 1,
+      "edition": 3,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              38,
+              8
+            ],
+            "edge": "right",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              1218,
+              258
+            ],
+            "region": [
+              1216,
+              256,
+              1248,
+              288
+            ]
+          },
+          {
+            "block": [
+              0,
+              21
+            ],
+            "edge": "left",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              2,
+              674
+            ],
+            "region": [
+              0,
+              672,
+              32,
+              704
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "24c3e916cfc1379fd9745b2aeb5c2cd34c6db0e797589b518fc7e6e2ee7230bf"
+    },
+    "c1_e4": {
+      "allowed_face": "front",
+      "comp": 1,
+      "edition": 4,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              38,
+              30
+            ],
+            "edge": "bottom",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              1218,
+              962
+            ],
+            "region": [
+              1216,
+              960,
+              1248,
+              992
+            ]
+          },
+          {
+            "block": [
+              11,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              354,
+              2
+            ],
+            "region": [
+              352,
+              0,
+              384,
+              32
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "bc1dea84f1d3ee8ff0351578b830ee9f70fac20dabd85b92b906775180689de7"
+    },
+    "c1_e5": {
+      "allowed_face": "front",
+      "comp": 1,
+      "edition": 5,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              10,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              322,
+              2
+            ],
+            "region": [
+              320,
+              0,
+              352,
+              32
+            ]
+          },
+          {
+            "block": [
+              0,
+              13
+            ],
+            "edge": "left",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              2,
+              418
+            ],
+            "region": [
+              0,
+              416,
+              32,
+              448
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "26fc3d2a2706d3ef840de537982b7df186fa6e4628143d9fb919d28cd8c43b2c"
+    },
+    "c2_e0": {
+      "allowed_face": "front",
+      "comp": 2,
+      "edition": 0,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              13,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              418,
+              2
+            ],
+            "region": [
+              416,
+              0,
+              448,
+              32
+            ]
+          },
+          {
+            "block": [
+              0,
+              7
+            ],
+            "edge": "left",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              2,
+              226
+            ],
+            "region": [
+              0,
+              224,
+              32,
+              256
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "cc26d89fc36c91f966799d77899d04611b883c0c3a051fc24e99bf18cd100adf"
+    },
+    "c2_e1": {
+      "allowed_face": "front",
+      "comp": 2,
+      "edition": 1,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              0,
+              29
+            ],
+            "edge": "left",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              2,
+              930
+            ],
+            "region": [
+              0,
+              928,
+              32,
+              960
+            ]
+          },
+          {
+            "block": [
+              12,
+              30
+            ],
+            "edge": "bottom",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              386,
+              962
+            ],
+            "region": [
+              384,
+              960,
+              416,
+              992
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "fbc4d20dc4f65ed71cc33f2f7b8f77667f9c0c5ccc59e0620e0a2a2dfcf74a13"
+    },
+    "c2_e2": {
+      "allowed_face": "front",
+      "comp": 2,
+      "edition": 2,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              12,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              386,
+              2
+            ],
+            "region": [
+              384,
+              0,
+              416,
+              32
+            ]
+          },
+          {
+            "block": [
+              38,
+              1
+            ],
+            "edge": "right",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              1218,
+              34
+            ],
+            "region": [
+              1216,
+              32,
+              1248,
+              64
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "6aae0e44ed4cb53bd274b5678f3060e9f3585065f3be6871f2fc00c24d865c5a"
+    },
+    "c2_e3": {
+      "allowed_face": "front",
+      "comp": 2,
+      "edition": 3,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              11,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              354,
+              2
+            ],
+            "region": [
+              352,
+              0,
+              384,
+              32
+            ]
+          },
+          {
+            "block": [
+              0,
+              6
+            ],
+            "edge": "left",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              2,
+              194
+            ],
+            "region": [
+              0,
+              192,
+              32,
+              224
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "34c2bf645d8b74a2869af4edfa7c8eaacc8cfc10b787c7a27b1aeafb7038a5f2"
+    },
+    "c2_e4": {
+      "allowed_face": "front",
+      "comp": 2,
+      "edition": 4,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              24,
+              0
+            ],
+            "edge": "top",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              770,
+              2
+            ],
+            "region": [
+              768,
+              0,
+              800,
+              32
+            ]
+          },
+          {
+            "block": [
+              0,
+              13
+            ],
+            "edge": "left",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              2,
+              418
+            ],
+            "region": [
+              0,
+              416,
+              32,
+              448
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "97edeb5a7e55b26eee4c1f31febdee7b1185e2f88888568c6a13855c4390a4a5"
+    },
+    "c2_e5": {
+      "allowed_face": "front",
+      "comp": 2,
+      "edition": 5,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              160,
+              128,
+              384,
+              288
+            ],
+            [
+              768,
+              608,
+              1056,
+              832
+            ],
+            [
+              416,
+              352,
+              640,
+              512
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              38,
+              7
+            ],
+            "edge": "right",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              1218,
+              226
+            ],
+            "region": [
+              1216,
+              224,
+              1248,
+              256
+            ]
+          },
+          {
+            "block": [
+              0,
+              20
+            ],
+            "edge": "left",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              2,
+              642
+            ],
+            "region": [
+              0,
+              640,
+              32,
+              672
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "3fa606366251a0c95349a52bb019007f1df5a738f162426360469a12ee3bd4ae"
+    }
+  },
+  "manifest_sha256": "77761f1307513de8858c1ed7ab7af6cdfde93005af1da6bb8a4bebae054cd993",
+  "public_key": "82996a7424f1e993fbb6da95ddb285cf079685f8b88b4bc3359c962e65983474",
+  "publisher": "教学纹样发行社 (fictional)",
+  "zones": [
+    {
+      "column_from_binding": 2,
+      "frame": {
+        "handedness": 1,
+        "origin": [
+          96,
+          320
+        ],
+        "u": [
+          1,
+          0
+        ],
+        "v": [
+          0,
+          1
+        ]
+      },
+      "mirror_of": null,
+      "name": "blue",
+      "rect": [
+        96,
+        320,
+        192,
+        560
+      ],
+      "role": "measure"
+    },
+    {
+      "column_from_binding": 12,
+      "frame": {
+        "handedness": -1,
+        "origin": [
+          1152,
+          320
+        ],
+        "u": [
+          -1,
+          0
+        ],
+        "v": [
+          0,
+          1
+        ]
+      },
+      "mirror_of": "blue",
+      "name": "blue",
+      "rect": [
+        1056,
+        320,
+        1152,
+        560
+      ],
+      "role": "observe"
+    }
+  ]
+}

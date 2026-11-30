@@ -1,0 +1,55 @@
+{
+  "bench_id": "bench-01",
+  "bench_pubkey": "d5c00511630350796a565e90e0d6361e56bb8856d1e0670e594cf4a7be45a97a",
+  "bookings": [
+    {
+      "course": "材料课",
+      "layout": "c0_e0",
+      "slot": "S1"
+    },
+    {
+      "course": "材料课",
+      "layout": "c0_e0",
+      "slot": "S2"
+    },
+    {
+      "course": "材料课",
+      "layout": "c0_e6",
+      "slot": "S3"
+    },
+    {
+      "course": "材料课",
+      "layout": "c0_e2",
+      "slot": "S4"
+    },
+    {
+      "course": "材料课",
+      "layout": "c0_e0",
+      "slot": "S5"
+    },
+    {
+      "course": "材料课",
+      "layout": "c0_e0",
+      "slot": "S6"
+    },
+    {
+      "course": "材料课",
+      "layout": "c0_e0",
+      "slot": "S9"
+    }
+  ],
+  "current_installation": "inst-09",
+  "date": "2026-11-30",
+  "format": "platedoc-bench-v1",
+  "holes": {
+    "H_inner": [
+      144,
+      440
+    ],
+    "H_mirror": [
+      1104,
+      440
+    ]
+  },
+  "occupied": []
+}

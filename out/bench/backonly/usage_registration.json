@@ -1,0 +1,159 @@
+{
+  "binding_edge": "left",
+  "column_px": 96,
+  "fixture": {
+    "height": 992,
+    "slot_offset": [
+      0,
+      0
+    ],
+    "width": 1248
+  },
+  "format": "platedoc-usage-v1",
+  "issued": "2026-11-30",
+  "layouts": {
+    "c0_e6": {
+      "allowed_face": "back",
+      "comp": 0,
+      "edition": 6,
+      "evidence_scheme": "A",
+      "face_evidence": {
+        "binding_clip": {
+          "back_reading": "notch-right",
+          "edge": "left",
+          "front_reading": "notch-left",
+          "requires_clip_state": "closed",
+          "requires_fixture_orientation": true
+        },
+        "protected_chirality": {
+          "quadrant_order_TL_TR_BL_BR": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "rects": [
+            [
+              96,
+              96,
+              320,
+              256
+            ],
+            [
+              832,
+              576,
+              1120,
+              800
+            ],
+            [
+              448,
+              384,
+              672,
+              544
+            ]
+          ]
+        },
+        "witnesses": [
+          {
+            "block": [
+              38,
+              22
+            ],
+            "edge": "right",
+            "front_sign": 1,
+            "id": "W0",
+            "r_anchor": [
+              1218,
+              706
+            ],
+            "region": [
+              1216,
+              704,
+              1248,
+              736
+            ]
+          },
+          {
+            "block": [
+              37,
+              30
+            ],
+            "edge": "bottom",
+            "front_sign": 1,
+            "id": "W1",
+            "r_anchor": [
+              1186,
+              962
+            ],
+            "region": [
+              1184,
+              960,
+              1216,
+              992
+            ]
+          }
+        ]
+      },
+      "plate_sha256": "ed103540d4b588176260d9abc6db961afb9e3e1869b26ea7e32d87ae26dce0a5"
+    }
+  },
+  "manifest_sha256": "e7400a7fd096969e4531080779e6ccde8b6af21e596ba67e193d01999ca9d8f5",
+  "public_key": "82996a7424f1e993fbb6da95ddb285cf079685f8b88b4bc3359c962e65983474",
+  "publisher": "教学纹样发行社 (fictional)",
+  "zones": [
+    {
+      "column_from_binding": 2,
+      "frame": {
+        "handedness": 1,
+        "origin": [
+          96,
+          320
+        ],
+        "u": [
+          1,
+          0
+        ],
+        "v": [
+          0,
+          1
+        ]
+      },
+      "mirror_of": null,
+      "name": "blue",
+      "rect": [
+        96,
+        320,
+        192,
+        560
+      ],
+      "role": "measure"
+    },
+    {
+      "column_from_binding": 12,
+      "frame": {
+        "handedness": -1,
+        "origin": [
+          1152,
+          320
+        ],
+        "u": [
+          -1,
+          0
+        ],
+        "v": [
+          0,
+          1
+        ]
+      },
+      "mirror_of": "blue",
+      "name": "blue",
+      "rect": [
+        1056,
+        320,
+        1152,
+        560
+      ],
+      "role": "observe"
+    }
+  ]
+}

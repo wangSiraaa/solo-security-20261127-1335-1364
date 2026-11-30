@@ -19,7 +19,7 @@ import argparse
 import os
 import sys
 
-from platedoc import issue, layout
+from platedoc import issue, layout, usereg, witness
 from platedoc.common import sha256_hex, BLOCK, MARK_CELL
 from platedoc.content import (PLATE_W, PLATE_H, DEFAULT_PROTECTED_RECTS,
                               DEFAULT_PROTECTED_COLOURS, validate_protected_colours)
@@ -30,15 +30,25 @@ PUBLISHER_SEED = bytes.fromhex(
 
 
 def load_spec(path):
-    """Return (protected_rects, protected_colours).  Defaults if path None."""
+    """Return (protected_rects, protected_colours, usage).  Defaults if None.
+
+    The optional "usage" section of a spec declares, for this run, which
+    face may be used and which face-evidence scheme the layouts carry:
+        {"usage": {"allowed_face": "front"|"back",
+                   "evidence_scheme": "A"|"B",
+                   "zones": [{"name","role","column"}, ...]}}
+    """
+    usage = {}
     if not path:
-        return list(DEFAULT_PROTECTED_RECTS), list(DEFAULT_PROTECTED_COLOURS)
+        return (list(DEFAULT_PROTECTED_RECTS),
+                list(DEFAULT_PROTECTED_COLOURS), usage)
     spec = __import__("json").load(open(path, encoding="utf-8"))
     rects = [tuple(r) for r in spec.get("protected_rects",
                                         DEFAULT_PROTECTED_RECTS)]
     cols = [tuple(c) for c in spec.get("protected_colours",
                                        DEFAULT_PROTECTED_COLOURS)]
-    return rects, cols
+    usage = spec.get("usage", {}) or {}
+    return rects, cols, usage
 
 
 def _sample_windows(comp, edition, rects, reg_blocks):
@@ -99,12 +109,22 @@ def main(argv=None):
     ap.add_argument("--editions", default="0,1,2,3,4,5")
     ap.add_argument("--seed", type=int, default=20260101)
     ap.add_argument("--spec", default=None,
-                    help="JSON spec overriding protected rects/colours")
+                    help="JSON spec overriding protected rects/colours"
+                         " (and optionally a 'usage' section)")
+    ap.add_argument("--face", default=None, choices=["front", "back"],
+                    help="allowed use face for every layout of this run"
+                         " (default: spec usage, else front)")
+    ap.add_argument("--scheme", default=None, choices=["A", "B"],
+                    help="face-evidence scheme: A = resident edge witnesses,"
+                         " B = binding clip at load time")
     args = ap.parse_args(argv)
 
     comps = [int(x) for x in args.comps.split(",") if x != ""]
     editions = [int(x) for x in args.editions.split(",") if x != ""]
-    rects, colours = load_spec(args.spec)
+    rects, colours, usage = load_spec(args.spec)
+    allowed_face = args.face or usage.get("allowed_face", "front")
+    evidence_scheme = args.scheme or usage.get("evidence_scheme", "A")
+    zone_plan = usage.get("zones")
     ok, bad, why = validate_protected_colours(colours)
     if not ok:
         print("SPEC ERROR: protected colours unsafe:", bad, why)
@@ -132,10 +152,18 @@ def main(argv=None):
 
     plate_hashes = {}
     sample_meta = {}
+    reg_layouts = []
     for e in entries:
+        mark_blocks = layout.edition_mark_blocks(e["comp"], e["edition"],
+                                                 rects)
+        if evidence_scheme == "A":
+            sites = witness.witness_sites(e["comp"], e["edition"],
+                                          mark_blocks, rects)
+        else:
+            sites = []          # scheme B: no resident printed witness
         meta = issue.issue(plates_dir, e["comp"], e["edition"],
                            protected_rects=rects, protected_colours=colours,
-                           seed=args.seed)
+                           seed=args.seed, witness_sites=sites)
         plate_hashes[meta["png"]] = meta["sha256"]
         key = "c%d_e%d" % (e["comp"], e["edition"])
         reg_blocks = [tuple(m["block"]) for m in meta["mark_blocks"]]
@@ -145,6 +173,36 @@ def main(argv=None):
             "marks": {str(i): list(b) for i, b in enumerate(reg_blocks)},
             "windows": windows,
         }
+        reg_layouts.append({
+            "comp": e["comp"], "edition": e["edition"],
+            "allowed_face": allowed_face,
+            "evidence_scheme": evidence_scheme,
+            "witness_sites": sites,
+            "protected_chirality": {
+                "quadrant_order_TL_TR_BL_BR": [0, 1, 2, 3],
+                "rects": [list(r) for r in rects],
+            },
+            "binding_clip": usereg.DEFAULT_CLIP,
+        })
+
+    # -- 使用登记: register permitted face / zone orientations / face
+    # evidence only AFTER the layouts are truly signed and printed.  Bound
+    # to the signed manifest by hash; never modifies the protected patches.
+    lid_hashes = {"c%d_e%d" % (e["comp"], e["edition"]):
+                  plate_hashes["plate_c%d_e%d.png" % (e["comp"], e["edition"])]
+                  for e in entries}
+    reg_built = usereg.build_usage_registration(
+        reg_layouts, manifest, lid_hashes, PUBLISHER_SEED,
+        zone_plan=zone_plan)
+    if not usereg.verify_usage_registration(reg_built["registration"],
+                                            reg_built["signature_hex"],
+                                            manifest):
+        print("FATAL: usage registration self-check failed")
+        return 3
+    save_json(os.path.join(out, "usage_registration.json"),
+              reg_built["registration"])
+    with open(os.path.join(out, "usage_registration.sig"), "w") as f:
+        f.write(reg_built["signature_hex"] + "\n")
 
     with open(os.path.join(out, "plates", "plates.sha256"), "w") as f:
         for name in sorted(plate_hashes):
@@ -192,11 +250,21 @@ def main(argv=None):
         "protected_rects": [list(r) for r in rects],
         "protected_colours": [list(c) for c in colours],
         "protected_mark_safety_min_distance": safety[0],
+        "usage_registration": {
+            "file": "usage_registration.json",
+            "signed": True,
+            "allowed_face": allowed_face,
+            "evidence_scheme": evidence_scheme,
+            "witness_sites_planted": sum(len(l["witness_sites"])
+                                         for l in reg_layouts),
+        },
         "notes": [
             "PNG: 8-bit RGB, non-interlaced, chunks IHDR/IDAT/IEND only.",
             "No edition metadata is embedded in any PNG.",
             "Within a composition every edition is identical except its marks.",
             "Protected colour patches keep fixed values; marks avoid them.",
+            "Usage registration (允许面/测区朝向/正反依据) is signed after"
+            " the layouts are issued and bound to the manifest hash.",
         ],
     }
     save_json(os.path.join(out, "ISSUE_REPORT.json"), report)

@@ -34,6 +34,13 @@ def rotate_k(img, k):
     return out
 
 
+def flip_lr(img):
+    """Mirror left-right (the view of a transparent sheet loaded back-up)."""
+    rows = [[row[x] for x in range(img.width - 1, -1, -1)]
+            for row in img.pixels]
+    return Image(img.width, img.height, rows)
+
+
 def scale_nn(img, factor):
     """Nearest-neighbour integer upscale."""
     factor = int(factor)
