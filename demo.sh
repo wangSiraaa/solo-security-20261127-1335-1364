@@ -17,9 +17,24 @@ if not r['ok']:
 PY
 
 echo
+echo "== Dual-audience theater demo =="
+python3 -m collab_editor theater-demo --root /workspace/theater-run >/workspace/theater-run-cli.json
+python3 - <<'PY'
+import json
+r = json.load(open('/workspace/theater-run-cli.json'))
+print(f"theater demo ok={r['ok']} checks={r['check_count']}")
+if not r['ok']:
+    raise SystemExit(1)
+PY
+
+echo
 echo "== Separate-process CLI scenario =="
 bash examples/scenario.sh /workspace/cli-run
 
 echo
+echo "== Separate-process theater CLI scenario =="
+bash examples/theater_scenario.sh /workspace/theater-cli-run
+
+echo
 echo "Privacy audit and all scenarios passed."
-echo "See /workspace/demo-run/DEMO-REPORT.md and /workspace/cli-run/audit.json"
+echo "See /workspace/demo-run/DEMO-REPORT.md, /workspace/theater-run/DEMO-REPORT.md and /workspace/cli-run/audit.json"

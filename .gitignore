@@ -3,3 +3,6 @@ __pycache__/
 /demo-run/
 /cli-run/
 /demo-run-cli.json
+/theater-run/
+/theater-cli-run/
+/theater-run-cli.json

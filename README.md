@@ -29,9 +29,10 @@ bash ./demo.sh
 
 它会运行：
 
-1. 11 个单元测试；
-2. 37 项内置端到端断言，生成在 `demo-run/`；
-3. 独立进程的 CLI 场景，生成在 `cli-run/`。
+1. 20 个单元测试；
+2. 原协作编辑器的 37 项内置端到端断言，生成在 `demo-run/`；
+3. 双受众剧场的 35 项端到端断言，生成在 `theater-run/`；
+4. 两套独立进程的 CLI 场景，生成在 `cli-run/` 与 `theater-cli-run/`。
 
 只运行内置场景：
 
@@ -199,8 +200,55 @@ museum.undo_mixed(result["internal_id"])
 - `collab_editor/merge.py`：只依赖公开 base/local/remote 的三方合并。
 - `collab_editor/workspace.py`：目录存储、undo/redo、交付、包、确认、冲突和混合事务策略。
 - `collab_editor/privacy.py`：白名单导出与泄漏扫描。
-- `collab_editor/demo.py`：题目场景的可执行断言。
+- `collab_editor/demo.py`：原协作场景的可执行断言。
+- `collab_editor/scopes.py`：公众/排练双受众的可见域与白名单过滤。
+- `collab_editor/theater.py`：双受众剧场（分域事件表、可独查修订单、发布切点、方案 A/B）。
+- `collab_editor/booth.py`：独立朗诵台（实收可播本、现场节目、切点核验）。
+- `collab_editor/theater_demo.py`：双受众剧场的可执行断言。
 - `tests/test_collab_editor.py`：回归测试。
+
+## 双受众剧场（公众版 vs 馆内排练组）
+
+原协作编辑器只有一条共享公开史；`theater` 子系统加上第二条**可见域**轴，用来回答
+"同一份社外公本，为什么公众版不应跟着多一条身份提示"。
+
+- **受众偏序**：公众版可用文本 ⊆ 排练组可用文本。排练组收到的角色身份提示属于它获准
+  使用的公共层，但对公众版保密。
+- **分域事件表**：所有 `splice`/`withdraw` 事件都带 `target`（`public` 两组合用，
+  `rehearsal` 仅排练组）。public 渲染只重放 public/all 事件；rehearsal 渲染再从同一底稿
+  叠加 rehearsal 事件——分流是白名单式的，公众渲染从不遍历排练事件。
+- **限定锚点**：两组都可有一个人类标签叫"序言"的锚点，存为 `public:序言` 与
+  `rehearsal:序言`；`authorize_anchor` 只认本组限定名，公众编号不会被错解为已授权
+  排练组，反过来也不会。
+- **可独查修订单（ticket）**：`theater.ticket(surface)` 只含该受众自己的锚点、事件（按
+  1 连续重编号）、结果文本与哈希。公众 ticket 里没有排练事件、没有编号空洞、没有跨域
+  引用——旁注/操作次序无法让公众读者猜到共同历史中隐藏了什么。`Theater.verify_ticket`
+  仅凭 ticket 自身即可复核。
+- **领稿 / 返修 / 会签**：`checkout`、`rework`（对上一个实际发行件求差）、`countersign`。
+- **局部撤回**：`withdraw` 只改一个组的副本，追加一笔**正向反向事件**，不删历史；它不会
+  自动扩散到另一组，过往发行件因此仍可独立核验。
+- **发布切点与朗诵台**：`release` 冻结不可变切点；`Booth` 只对自己**实收**（`receive`
+  并重新校验）的发行件开现场节目，`recite` 返回冻结文本、绝不暗中重切，`detect_drift`
+  只报告漂移，`check_previous` 用朗诵台自己的收据核验上一个实际发行件。
+- **两种方案**：方案 A 用一份私有主语义为两组独立出票；方案 B 让各组独立把握稿史，由
+  转交员对每个共享变更审批再对齐（组内撤回不天然扩散）。两路输出完全相同的合规可播
+  文本；`scorecard()` 显示下一班承接共有改词与独立反做所需资料代价不同，方案 B 因转交
+  记录而更贵。
+
+```bash
+./collab theater-init --root /tmp/t \
+  --anchor '序言:public:开场：潮水退回桥下。' \
+  --anchor '序言:rehearsal:排练序言：角色甲登场。'
+./collab theater-change --root /tmp/t --anchor 'public:序言' \
+  --removed '潮水退回桥下。' --inserted '潮水漫过桥下。' --target public
+./collab theater-role --root /tmp/t --anchor 'rehearsal:序言' \
+  --name '林小满' --removed '角色甲'
+./collab theater-ticket --root /tmp/t --target public --out /tmp/pub-ticket.json
+./collab theater-verify --ticket /tmp/pub-ticket.json
+./collab theater-schemes --root /tmp/t
+./collab theater-handover --root /tmp/t        # 交接进 public/ 与 rehearsal/ 日用目录
+./collab theater-audit --root /tmp/t --canary '林小满'
+```
 
 ## 非目标
 

@@ -224,5 +224,180 @@ class CollabEditorTests(unittest.TestCase):
         self.assertEqual(code, 4)
 
 
+NAME = "林小满"
+
+
+def _stage(root: Path):
+    from collab_editor.theater import Theater
+
+    return Theater.init(
+        root,
+        anchors=[
+            ("序言", "public", "开场：潮水退回桥下。"),
+            ("序言", "rehearsal", "排练序言：角色甲登场。"),
+            ("正文", "public", "第一幕：她走进来。"),
+        ],
+    )
+
+
+class TheaterTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp(prefix="theater-test-"))
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_qualified_apparition_anchors_do_not_cross_authorize(self) -> None:
+        from collab_editor.theater import Theater
+
+        t = _stage(self.root)
+        self.assertTrue(t.authorize_anchor("public", "public:序言"))
+        self.assertFalse(t.authorize_anchor("public", "rehearsal:序言"))
+        self.assertTrue(t.authorize_anchor("rehearsal", "rehearsal:序言"))
+        with self.assertRaises(PermissionError):
+            # A shared/public change may not name a rehearsal-only anchor.
+            t.change("rehearsal:序言", inserted="x", target="public")
+
+    def test_role_name_and_edit_sheet_never_reach_public(self) -> None:
+        import json
+
+        from collab_editor.theater import Theater
+
+        t = _stage(self.root)
+        t.assign_role("rehearsal:序言", NAME, removed="角色甲")
+        self.assertIn(NAME, t.surface_text("rehearsal"))
+        self.assertNotIn(NAME, t.surface_text("public"))
+        public_ticket = json.dumps(t.ticket("public"), ensure_ascii=False)
+        self.assertNotIn(NAME, public_ticket)
+        self.assertNotIn("role-identity", public_ticket)
+        self.assertNotIn("rehearsal:", public_ticket)
+        # The public ticket carries zero events because it hides the hint.
+        self.assertEqual(t.ticket("public")["events"], [])
+
+    def test_local_withdrawal_does_not_spread_and_past_verifies(self) -> None:
+        from collab_editor.theater import Theater
+
+        t = _stage(self.root)
+        shared = t.change("public:正文", removed="她走进来。", inserted="现在开场。", target="public")
+        t.withdraw(shared["id"], target="public")
+        self.assertIn("她走进来。", t.surface_text("public"))
+        self.assertIn("现在开场。", t.surface_text("rehearsal"))
+        self.assertTrue(Theater.verify_ticket(t.ticket("public"))["ok"])
+        self.assertTrue(Theater.verify_ticket(t.ticket("rehearsal"))["ok"])
+        # Withdrawal appears only in the public group's history.
+        import json
+
+        self.assertIn("withdraw", json.dumps(t._surface_history("public")))
+        self.assertNotIn("withdraw", json.dumps(t._surface_history("rehearsal")))
+
+    def test_withdrawing_rehearsal_only_event_as_public_is_refused(self) -> None:
+        t = _stage(self.root)
+        hint = t.assign_role("rehearsal:序言", NAME, removed="角色甲")
+        with self.assertRaises(PermissionError):
+            t.withdraw(hint["id"], target="public")
+
+    def test_interleaved_schedule_public_numbering_is_contiguous(self) -> None:
+        from collab_editor.theater import Theater
+
+        t = _stage(self.root)
+        t.change("public:正文", removed="她走进来。", inserted="现在开场。", target="public")
+        t.assign_role("rehearsal:序言", NAME, removed="角色甲")  # hidden from public numbering
+        t.change("public:正文", removed="现在开场。", inserted="现在正式开场。", target="public")
+        pub = t.ticket("public")
+        reh = t.ticket("rehearsal")
+        self.assertEqual(
+            pub["consecutive_ids"],
+            [f"T-PUB-{i:04d}" for i in range(1, len(pub["events"]) + 1)],
+        )
+        self.assertEqual(
+            reh["consecutive_ids"],
+            [f"T-REH-{i:04d}" for i in range(1, len(reh["events"]) + 1)],
+        )
+        # The public ticket has fewer events than rehearsal because of the hint,
+        # but no gap reveals how many are hidden.
+        self.assertEqual(len(pub["events"]), 2)
+        self.assertEqual(len(reh["events"]), 3)
+
+    def test_schemes_agree_text_but_b_costs_more(self) -> None:
+        t = _stage(self.root)
+        t.change("public:正文", removed="她走进来。", inserted="现在开场。", target="public")
+        t.assign_role("rehearsal:序言", NAME, removed="角色甲")
+        t.change("public:序言", removed="潮水退回桥下。", inserted="潮水漫过桥下。", target="public")
+        score = t.scorecard()
+        self.assertEqual(score["schemes_agree"], {"public": True, "rehearsal": True})
+        self.assertTrue(score["cost"]["carry_forward_differs_from_redo"])
+        self.assertTrue(score["cost"]["scheme_b_costs_more_to_resume"])
+        # Identical public playable text under both schemes.
+        self.assertEqual(score["playable_text"]["public"], t.surface_text("public"))
+
+    def test_booth_requires_receipt_and_never_silently_reslices(self) -> None:
+        from collab_editor.booth import Booth
+
+        t = _stage(self.root)
+        rel1 = t.release("public", cut_label="首演")
+        booth = Booth.init(self.root / "booth")
+        with self.assertRaises(PermissionError):
+            booth.program("早场", rel1["release_id"])
+        booth.receive(t, rel1["release_id"])
+        booth.program("早场", rel1["release_id"])
+        self.assertEqual(booth.recite("早场")["playable_text"], rel1["text"])
+
+        # Change the live surface: the booth keeps the frozen first release.
+        t.change("public:正文", removed="她走进来。", inserted="现在开场。", target="public")
+        self.assertTrue(booth.detect_drift("早场", t.surface_text("public"))["drifted"])
+        self.assertEqual(booth.recite("早场")["playable_text"], rel1["text"])
+
+        rel2 = t.release("public", cut_label="复审")
+        receipt = booth.receive(t, rel2["release_id"])
+        self.assertEqual(receipt["prev_release"], rel1["release_id"])
+        self.assertTrue(booth.check_previous(rel2["release_id"])["chain_ok"])
+
+    def test_handover_writes_public_dir_without_rehearsal_material(self) -> None:
+        t = _stage(self.root)
+        t.assign_role("rehearsal:序言", NAME, removed="角色甲")
+        t.add_anchor("新页", "public", "尾声：灯渐暗。")
+        t.hand_over()
+        pub_txt = (self.root / "public" / "public.txt").read_text(encoding="utf-8")
+        reh_txt = (self.root / "rehearsal" / "public.txt").read_text(encoding="utf-8")
+        self.assertIn("尾声：灯渐暗。", pub_txt)
+        self.assertNotIn(NAME, pub_txt)
+        self.assertIn(NAME, reh_txt)
+        self.assertEqual(t.audit([NAME]), [])
+
+    def test_theater_cli_roundtrip(self) -> None:
+        with redirect_stdout(io.StringIO()):
+            code = cli_main(
+                [
+                    "theater-init",
+                    "--root",
+                    str(self.root / "t"),
+                    "--anchor",
+                    "序言:public:开场。",
+                    "--anchor",
+                    "序言:rehearsal:排练。",
+                ]
+            )
+        self.assertEqual(code, 0)
+        ticket_path = self.root / "public-ticket.json"
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(
+                cli_main(
+                    [
+                        "theater-ticket",
+                        "--root",
+                        str(self.root / "t"),
+                        "--target",
+                        "public",
+                        "--out",
+                        str(ticket_path),
+                    ]
+                ),
+                0,
+            )
+            self.assertEqual(
+                cli_main(["theater-verify", "--ticket", str(ticket_path)]), 0
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
