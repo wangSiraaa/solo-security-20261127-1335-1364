@@ -175,6 +175,25 @@ def format_machine_report(state: Dict[str, Any], machine_id: str) -> str:
         for op in m["field_operations"]:
             lines.append(f"  - 班{op['shift']} {op['operator']}: {op['operation']}（{op['contract']}）")
 
+    active = state.get("dispatch_ledger", {}).get("active", {}).get(machine_id)
+    if active:
+        trays = {nid: n["room"] for nid, n in active["graph"]["nodes"].items() if n["kind"] == "tray"}
+        lines.append(
+            f"- 实际生效转送表: 第 {active['generation']} 代 @班{active.get('activated_shift')} "
+            f"（{active['graph_digest'][:16]}…），纸盒→房间: {trays}"
+        )
+    else:
+        lines.append("- 实际生效转送表: 无（没有随成功启动生效的表）")
+
+    jobs = [j for j in state.get("print_jobs", {}).values() if j.get("machine") == machine_id]
+    if jobs:
+        lines.append("- 已受理打印作业:")
+        for j in sorted(jobs, key=lambda x: x.get("job_id", "")):
+            lines.append(
+                f"  - {j['job_id']}（{j.get('ticket_kind')} {j.get('count')} 份）: "
+                f"{j.get('outcome')} 落点={j.get('reachable_trays')}"
+            )
+
     lines.append("")
     lines.append("## 历次试启动/恢复回执")
     if not m.get("receipts"):

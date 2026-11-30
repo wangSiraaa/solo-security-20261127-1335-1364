@@ -1,0 +1,45 @@
+{
+  "schema": "museum-update-approval/v1",
+  "order_id": "ORD-G6-002",
+  "generation": 6,
+  "manifest_digest": "sha256:1694f8686da845d714366746105e32614fb6eca46f316eb7d6211c324b5dfedf",
+  "file_digests": {
+    "system/core.bin": "sha256:80fe309275dffc67802278351a91e215fde72a3fe153e5294513f29f2f268c75",
+    "system/selftest.bin": "sha256:76818d6b838e73fdc82b3f1a4dc1f5350ff347180ff32477e4210ed6b7853380",
+    "components/reader.pack": "sha256:3cd4bbcf18c7155619a2eebd55db1f6692934ab1f338c01566dca803f982b329",
+    "components/index.pack": "sha256:c180f41fd896e3a72aa0c818be54d91eb65e7cd69be2e8e8b876e196f2370c7f",
+    "components/fonts.pack": "sha256:f0dba7aed75e0bb6f2829239dd2e8bd48668095cbd017d4b0eff039377899202",
+    "config/dispatch.json": "sha256:6fed56eb318541dca1471429ff31d6767be764693c58800c0aacffc26fae3bd7"
+  },
+  "components": [
+    {
+      "name": "core",
+      "path": "system/core.bin",
+      "role": "system"
+    },
+    {
+      "name": "selftest",
+      "path": "system/selftest.bin",
+      "role": "system"
+    },
+    {
+      "name": "reader",
+      "path": "components/reader.pack",
+      "role": "companion"
+    },
+    {
+      "name": "archive-index",
+      "path": "components/index.pack",
+      "role": "companion"
+    },
+    {
+      "name": "fonts",
+      "path": "components/fonts.pack",
+      "role": "companion"
+    }
+  ],
+  "component_set_digest": "sha256:544600e2281edbb612295ec0d3011d425e9d8b31f45b77fdbb240019970230bc",
+  "approved_set_digest": "sha256:be81f5ba6f0d269a42c5252e85965f35aaf89d36e72516ffc76b58fc4972335b",
+  "dispatch_graph_digest": "sha256:6fed56eb318541dca1471429ff31d6767be764693c58800c0aacffc26fae3bd7",
+  "note": "Fictional approval. Same generation 6, corrected table: even->P only."
+}

@@ -20,3 +20,14 @@
 只有第一次合格回执时，CLI 也允许维护员显式加 `--accept-early-risk` 提前烧桥并记录理由。
 若随后第二次自检失败，最低代次 6 会拒绝第五代，控制器不能再原地恢复，只能登记停用待修。
 若暂不烧桥且仍在第 3 班停用点前，失败会切回完好的第五代槽并做恢复自检，服务保留；到第 3 班后第五代同样被禁止。
+
+
+## 打印去向审查（[print-routing.md](./print-routing.md)）
+
+| 作业 | 票种 | 份数 | 结果 | 落点 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| JOB-BLUE-EVEN-2 | BLUE-6 | 2 | rejected_unapproved_room | ['P', 'Q'] | 存在落点房间未获准：Q∈back-office；拒绝并保留柜面记录，不清账。 |
+| JOB-BLUE-ODD-1 | BLUE-6 | 1 | printed | ['P'] | 全部落点均获准且命中签领点 signing-room；每盒出 1 存根，已扣纸并出具收条 PR-0001。 |
+| JOB-FIXED-EVEN-2 | BLUE-6 | 2 | printed | ['P'] | 全部落点均获准且命中签领点 signing-room；每盒出 1 存根，已扣纸并出具收条 PR-0002。 |
+| JOB-OU-1 | BLUE-6 | 1 | rejected_unapproved_room | ['P'] | 存在落点房间未获准：P∈outsource；拒绝并保留柜面记录，不清账。 |
+| JOB-OU-2 | BLUE-6 | 2 | rejected_unapproved_room | ['P', 'Q'] | 存在落点房间未获准：P∈outsource, Q∈back-office；拒绝并保留柜面记录，不清账。 |

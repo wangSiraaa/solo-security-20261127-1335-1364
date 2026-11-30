@@ -1,0 +1,8 @@
+{
+  "order_id": "TICKET-M1-G6-OU",
+  "package_order_id": "ORD-G6-003",
+  "machine": "M1",
+  "package": "packages/gen6-ou",
+  "target_slot": "b",
+  "note": "同代换包：保留组件，只把 P 交给外包室。"
+}

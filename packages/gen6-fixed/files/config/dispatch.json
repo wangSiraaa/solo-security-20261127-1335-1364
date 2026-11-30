@@ -1,0 +1,34 @@
+{
+  "schema": "museum-dispatch-graph/v1",
+  "buttons": {
+    "SEND": {
+      "id": "SEND",
+      "to": [
+        "PARITY"
+      ]
+    }
+  },
+  "queues": [
+    {
+      "id": "PARITY",
+      "mode": "parity",
+      "even": [
+        "P"
+      ],
+      "odd": [
+        "P"
+      ]
+    }
+  ],
+  "trays": [
+    {
+      "id": "P",
+      "room": "signing-room"
+    },
+    {
+      "id": "Q",
+      "room": "back-office"
+    }
+  ],
+  "note": "虚构样例：同代更正，偶数份也只去 P。"
+}

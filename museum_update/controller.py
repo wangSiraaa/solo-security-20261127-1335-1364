@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from .errors import PowerCut, StateError, VerificationError
 from .packages import VerifiedPackage, verify_package
+from .print_routing import activate_dispatch, default_desk_config
 from .security import sign_payload
 from .store import Store, add_event, new_device_secret, utc_now
 
@@ -166,8 +167,14 @@ def initialize_state(
         },
         "next_event_seq": 1,
         "next_receipt_seq": 1,
+        "next_print_receipt_seq": 1,
         "machines": {},
         "orders": {},
+        "print_desk": default_desk_config(),
+        "print_jobs": {},
+        "print_receipts": [],
+        "dispatch_ledger": {"active": {}, "history": []},
+        "approved_dispatch_graphs": {},
         "created_at_shift": 0,
     }
 
@@ -277,6 +284,24 @@ def initialize_state(
         receipt_id=receipt["receipt_id"],
         generation=6,
     )
+    # The dispatch table carried by this approved generation takes effect only
+    # because M1's generation 6 has actually booted successfully (the seed
+    # receipt above).  A merely-written table would not be honored.
+    if approved.dispatch_graph is not None:
+        state["approved_dispatch_graphs"][str(approved.generation)] = approved.dispatch_graph
+        state["approved_dispatch_graphs"].setdefault("_source", {})[str(approved.generation)] = {
+            "order_id": approved.order_id,
+            "package": str(package_dir),
+        }
+        activate_dispatch(
+            store,
+            state,
+            "M1",
+            order_id=approved.order_id,
+            generation=approved.generation,
+            slot="b",
+            booted_now=True,
+        )
     store.save(state)
     return state
 
@@ -393,6 +418,12 @@ def install_order(
         "written_shift": state["clock"]["shift"],
         "last_result": None,
     }
+    if approved.dispatch_graph is not None:
+        state.setdefault("approved_dispatch_graphs", {})[str(approved.generation)] = approved.dispatch_graph
+        state["approved_dispatch_graphs"].setdefault("_source", {})[str(approved.generation)] = {
+            "order_id": order_id,
+            "package": str(package_path),
+        }
     order_record["phase"] = "written"
     add_event(
         store,
@@ -615,6 +646,22 @@ def boot_machine(
             machine["state"] = "gen6_committed"
         else:
             machine["state"] = "gen6_active_uncommitted" if generation >= 6 else "gen5_active"
+        # A successful boot of the slot that was selected for trial clears the
+        # one-shot trial marker, even when it re-confirms the active slot.
+        if machine.get("trial_slot") == boot_slot:
+            machine["trial_slot"] = None
+        # A dispatch table takes effect only after this real successful boot.
+        # If the generation has no approved table, any prior one is dropped so
+        # a later rollback cannot keep using the old table (no stale背书).
+        activate_dispatch(
+            store,
+            state,
+            machine_id,
+            order_id=receipt.get("order_id"),
+            generation=generation,
+            slot=boot_slot,
+            booted_now=True,
+        )
         store.save(state)
         return {"blocked": False, "rolled_back": False, "receipt": receipt}
 
@@ -688,6 +735,18 @@ def boot_machine(
                     "resolved_shift": shift,
                 }
             )
+        # Rolling back to the old generation: its dispatch table only takes
+        # effect because this recovery boot actually succeeded.  If the old
+        # generation has no approved table, the failed generation's table is
+        # dropped rather than kept in force.
+        activate_dispatch(
+            store,
+            state,
+            machine_id,
+            generation=old_gen,
+            slot=old_slot,
+            booted_now=True,
+        )
         store.save(state)
         return {"blocked": False, "rolled_back": True, "receipt": receipt, "recovery": recovery_receipt}
 

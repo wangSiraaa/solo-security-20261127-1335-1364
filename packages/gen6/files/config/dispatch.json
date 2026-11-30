@@ -1,0 +1,35 @@
+{
+  "schema": "museum-dispatch-graph/v1",
+  "buttons": {
+    "SEND": {
+      "id": "SEND",
+      "to": [
+        "PARITY"
+      ]
+    }
+  },
+  "queues": [
+    {
+      "id": "PARITY",
+      "mode": "parity",
+      "even": [
+        "P",
+        "Q"
+      ],
+      "odd": [
+        "P"
+      ]
+    }
+  ],
+  "trays": [
+    {
+      "id": "P",
+      "room": "signing-room"
+    },
+    {
+      "id": "Q",
+      "room": "back-office"
+    }
+  ],
+  "note": "虚构样例：6 代蓝票奇数份只去 P，偶数份去 P 和 Q。"
+}

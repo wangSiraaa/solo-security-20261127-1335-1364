@@ -9,7 +9,9 @@
 - 掉电后从原子写入的持久 JSON / JSONL 日志继续；
 - 按机器号解释最后到底启动了第五代、第六代，还是已停用；
 - 三个逻辑班次后的第五代统一停用；
-- 同一起点的“一直健康”和“首次成功后又失败”回放。
+- 同一起点的“一直健康”和“首次成功后又失败”回放；
+- **更版后的打印去向审查**：虚拟转送表、奇偶分送、落点房间获准、签领点校验、
+  每盒一张存根、可达循环整单挂起，以及“尚未成功启动的新表不得提前背书”。
 
 ## 先给结论：什么时候可以烧掉回旧版的桥？
 
@@ -31,7 +33,8 @@
 - [`records/acceptance-demo.md`](records/acceptance-demo.md)：正确切换、篡改组件中止、试启失败不接班、掉电续跑；
 - [`records/replay-healthy.md`](records/replay-healthy.md)：以后一直健康；
 - [`records/replay-flaky-wait.md`](records/replay-flaky-wait.md)：首次成功后失败，但暂不提前烧桥；
-- [`records/whatif-flaky-burn-early.md`](records/whatif-flaky-burn-early.md)：同样失败未来中首次成功后立即烧桥的反事实。
+- [`records/whatif-flaky-burn-early.md`](records/whatif-flaky-burn-early.md)：同样失败未来中首次成功后立即烧桥的反事实；
+- [`records/print-routing.md`](records/print-routing.md)：打印去向审查（奇偶分送、落点获准、签领点、同代换包、运维复查）。
 
 ## 一键运行
 
@@ -189,6 +192,65 @@ python3 -m museum_update --state-dir /tmp/museum-lab operate M2 \
 
 机器已停用、最近开机失败/被阻止，或当前代次已被班点策略禁止时，操作会被拒绝。
 
+## 6. 打印去向审查（更版后）
+
+一张批准包除字节和组件外，还可以附一份**虚拟转送表**（`config/dispatch.json`），
+其内容摘要被 `approval.dispatch_graph_digest` 绑定。转送表的语义：
+
+- 只有一个入口按钮 `SEND`；它按份数分给队列。
+- 队列要么**分送**到多处，要么按**份数奇偶**选一支；末端只能是**具名本地模拟纸盒**。
+- 对一份已送的作业，**原份数沿路传递**：分送时两边都拿原份数，奇偶队列按原份数取整的奇偶选择。
+- 每个末端每次收到就只印**一个存根**（同一作业对同一纸盒幂等，不会把数量乘开）。
+- 同一作业的可达过程若回到走过的节点（**可达循环**），整单挂起、不出纸。
+
+**转送表只在“真正开机的那一份”生效。** 写槽或切到试启槽都不算；只有该代次实际
+试启自检 `pass`（或提供签名合格回执）后，控制器才把这份表设为该机的生效表。回退到
+没有表的旧代次时，原表随即失效，绝不让旧表继续背书。
+
+```bash
+# 查看某机当前实际生效的转送表（仅因成功启动而生效）
+python3 -m museum_update --state-dir /tmp/museum-lab dispatch M1
+
+# 接待员受理打印：按生效表审查落点、签领点，过关才扣纸并出收条
+python3 -m museum_update --state-dir /tmp/museum-lab print inputs/job-blue-odd-1.json
+python3 -m museum_update --state-dir /tmp/museum-lab print \
+  --machine M1 --job-id JOB-BLUE-2 --ticket-kind BLUE-6 --count 2
+```
+
+**受理前接待员知道**：每个纸盒由哪一间室保管（转送表 `trays[].room`）、票种获准
+出现的室（`print_desk.ticket_rooms`，如 `BLUE-6` 仅限签领室）、以及此次必须至少到达
+的一处签领点（`required_signature_room`）。只有**全部落点均获准且签领点确实在其中**，
+才会扣纸并出具带设备签名的收条（`PR-xxxx`）。任何落点未获准、或签领点缺席，都拒绝并
+**保留柜面记录**，禁止未获准分送后再清账。
+
+### 同代换包
+
+示例用三个同为第 6 代的批准包演示“同一代次换表”：
+
+| 包 | 转送表 | 蓝票偶数份 |
+| --- | --- | --- |
+| `packages/gen6` | 奇数→P；偶数→P 和 Q | 落 Q（后台未获准）→ 暂存 |
+| `packages/gen6-fixed` | 偶数也只→P | 可办（只到 P） |
+| `packages/gen6-ou` | 保留组件，把 P 交外包室 | 任何正数份→P（外包未获准）→ 暂存 |
+
+```bash
+python3 -m museum_update --state-dir /tmp/museum-lab install orders/M1-gen6-fixed.json
+python3 -m museum_update --state-dir /tmp/museum-lab boot M1 --result pass
+python3 -m museum_update --state-dir /tmp/museum-lab install orders/M1-gen6-ou.json
+python3 -m museum_update --state-dir /tmp/museum-lab boot M1 --result pass
+```
+
+### 运维复查
+
+运维岗可复查旧切槽记录，并从自己导入的新表与已受理作业中，查出**影响签结的那一处落点**：
+
+```bash
+python3 -m museum_update --state-dir /tmp/museum-lab audit M1 \
+  --job-id JOB-OU-2 --graph packages/gen6-ou/files/config/dispatch.json
+```
+
+完整实际输出见 [`records/print-routing.md`](records/print-routing.md)。
+
 ## 掉电恢复
 
 状态在每个关键阶段后原子写入：
@@ -241,13 +303,19 @@ python3 -m museum_update show M3
 ## 发布包结构
 
 ```text
-packages/gen6/
-├── approval.json    # 发布方批准的 manifest/文件/组件/整套摘要
-├── manifest.json    # 代次、单号、组件清单、文件摘要
+packages/gen6/            # 6 代原版（奇数→P；偶数→P和Q）
+├── approval.json    # 发布方批准：manifest/文件/组件/整套/转送表内容摘要
+├── manifest.json    # 代次、单号、组件清单、文件摘要、dispatch_graph 指针
 └── files/
     ├── system/
-    └── components/
+    ├── components/
+    └── config/dispatch.json   # 虚拟转送表（受 dispatch_graph_digest 绑定）
+packages/gen6-fixed/      # 同代更正：偶数也只→P
+packages/gen6-ou/         # 同代换包：保留组件，把 P 交外包室
 ```
+
+`approval.dispatch_graph_digest` 绑定的是转送表**内容**（不是文件名）。只改
+`config/dispatch.json` 而不重签 `approval.json`，`verify` 会以摘要不符拒绝。
 
 可用下面的命令重新生成示例小文件和摘要：
 

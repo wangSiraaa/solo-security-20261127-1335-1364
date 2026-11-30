@@ -1,0 +1,35 @@
+{
+  "schema": "museum-dispatch-graph/v1",
+  "buttons": {
+    "SEND": {
+      "id": "SEND",
+      "to": [
+        "PARITY"
+      ]
+    }
+  },
+  "queues": [
+    {
+      "id": "PARITY",
+      "mode": "parity",
+      "even": [
+        "P",
+        "Q"
+      ],
+      "odd": [
+        "P"
+      ]
+    }
+  ],
+  "trays": [
+    {
+      "id": "P",
+      "room": "outsource"
+    },
+    {
+      "id": "Q",
+      "room": "back-office"
+    }
+  ],
+  "note": "虚构样例：同一组件仅把 P 归外包室；任何正数份都会落 P。"
+}

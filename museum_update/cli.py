@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from . import controller
+from . import print_routing
 from .errors import CtlError, PowerCut
 from .packages import verify_package
 from .report import (
@@ -239,6 +240,80 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_print(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    request = _load_json_file(args.job) if args.job else {}
+    if args.machine:
+        request["machine"] = args.machine
+    if args.ticket_kind:
+        request["ticket_kind"] = args.ticket_kind
+    if args.count is not None:
+        request["count"] = args.count
+    if args.job_id:
+        request["job_id"] = args.job_id
+    audit = print_routing.submit_print_job(store, state, request, machine_id=args.machine)
+    if args.json:
+        _print_json(audit)
+    else:
+        mark = "✅" if audit["passed"] else "🚫"
+        print(f"{mark} 作业 {audit['job_id']}（{audit['ticket_kind']} {audit['count']} 份）: {audit['outcome']}")
+        print(f"   生效转送表代次={audit['graph_generation']} 落点={audit['reachable_trays']}")
+        print(f"   {audit['reason']}")
+    return 0
+
+
+def cmd_dispatch(args: argparse.Namespace) -> int:
+    state = _load_state(_store(args))
+    active = print_routing.active_dispatch(state, args.machine)
+    if active is None:
+        if args.json:
+            _print_json({"machine": args.machine, "active": None})
+        else:
+            print(f"{args.machine} 当前没有已随成功启动生效的虚拟转送表。")
+        return 0
+    view = {
+        "machine": args.machine,
+        "generation": active["generation"],
+        "graph_digest": active["graph_digest"],
+        "activated_shift": active["activated_shift"],
+        "trays": print_routing._tray_rooms(active["graph"]),
+        "graph": active["graph_raw"],
+    }
+    if args.json:
+        _print_json(view)
+    else:
+        print(f"{args.machine} 生效转送表：第 {active['generation']} 代 @班{active['activated_shift']}")
+        print(f"   摘要={active['graph_digest']}")
+        for tray, room in view["trays"].items():
+            print(f"   - {tray} → {room}")
+    return 0
+
+
+def cmd_audit(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    imported = _load_json_file(args.graph) if args.graph else None
+    review = print_routing.cutover_review(
+        store, state, args.machine, imported_graph=imported, job_id=args.job_id
+    )
+    if args.json:
+        _print_json(review)
+    else:
+        print(f"{args.machine} 切槽/转送表审查：")
+        print(f"   生效转送表代次={review['active_graph_generation']} 摘要={review['active_graph_digest']}")
+        for h in review["history"]:
+            print(f"   - 历史: {h}")
+        if "job" in review:
+            j = review["job"]
+            print(f"   作业 {j['job_id']}: {j['outcome']}（{j['ticket_kind']} {j['count']} 份）")
+            print(f"   决定签结的落点: {j['decisive_landing']}")
+        if "imported_audit" in review:
+            a = review["imported_audit"]
+            print(f"   导入表复核: {a['outcome']} / 决定落点 {a['decisive_landing']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="museum_update",
@@ -335,6 +410,27 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("report", help="输出全部 Markdown 记录")
     p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("print", help="接待员受理打印作业，按实际生效的转送表审查落点并出收条")
+    p.add_argument("job", nargs="?", help="打印作业 JSON 文件（也可只用下面参数）")
+    p.add_argument("--machine", default=None, help="受理机器号")
+    p.add_argument("--job-id", default=None)
+    p.add_argument("--ticket-kind", default=None, help="票种，如 BLUE-6 / GENERIC")
+    p.add_argument("--count", type=int, default=None, help="份数")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_print)
+
+    p = sub.add_parser("dispatch", help="显示某台机器当前实际生效的虚拟转送表")
+    p.add_argument("machine", nargs="?", default="M1")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_dispatch)
+
+    p = sub.add_parser("audit", help="运维复查旧切槽记录，并按导入的新表与作业找出影响签结的落点")
+    p.add_argument("machine", nargs="?", default="M1")
+    p.add_argument("--job-id", default=None, help="要复查的已受理作业号")
+    p.add_argument("--graph", default=None, help="运维导入的转送表 JSON 文件")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_audit)
     return parser
 
 

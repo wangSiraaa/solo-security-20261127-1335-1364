@@ -1,0 +1,8 @@
+{
+  "order_id": "TICKET-M1-G6-FIXED",
+  "package_order_id": "ORD-G6-002",
+  "machine": "M1",
+  "package": "packages/gen6-fixed",
+  "target_slot": "b",
+  "note": "同代更正包：偶数份也只去 P。"
+}

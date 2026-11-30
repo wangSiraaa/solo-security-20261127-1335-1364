@@ -4,10 +4,10 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from .errors import VerificationError
-from .security import canonical_json, set_digest, sha256_file
+from .security import canonical_json, set_digest, sha256_bytes, sha256_file
 
 
 @dataclass(frozen=True)
@@ -21,6 +21,63 @@ class VerifiedPackage:
     set_digest: str
     manifest: Dict[str, Any]
     approval: Dict[str, Any]
+    dispatch_graph: Optional[Dict[str, Any]] = None
+
+
+def _verify_dispatch_graph(
+    manifest: Dict[str, Any],
+    approval: Dict[str, Any],
+    payload_root: Path,
+    listed_files: Dict[str, str],
+    actual_digests: Dict[str, str],
+) -> Optional[Dict[str, Any]]:
+    """Verify an optional virtual dispatch table shipped inside the payload.
+
+    The table lives at ``manifest.dispatch_graph.path`` (already covered by
+    the approved file digests).  ``approval.dispatch_graph_digest`` must bind
+    to the *content* of that approved file, so a swap of table content
+    without a fresh approval is rejected.  The declared node graph is then
+    structurally validated.
+    """
+    spec = manifest.get("dispatch_graph")
+    if spec is None:
+        if approval.get("dispatch_graph_digest") is not None:
+            raise VerificationError("批准书声明了转送表摘要，但清单未提供 dispatch_graph")
+        return None
+    if not isinstance(spec, dict):
+        raise VerificationError("manifest.dispatch_graph 必须是对象")
+    rel_path = _safe_rel_path(spec.get("path"), payload_root)
+    if rel_path not in listed_files:
+        raise VerificationError("转送表文件未出现在获准文件摘要表中")
+
+    file_path = payload_root / rel_path
+    try:
+        raw_bytes = file_path.read_bytes()
+    except FileNotFoundError as exc:
+        raise VerificationError(f"缺少转送表文件: {rel_path}") from exc
+
+    approved_content_digest = approval.get("dispatch_graph_digest")
+    if not approved_content_digest:
+        raise VerificationError("批准书缺少 dispatch_graph_digest，不能背书转送表内容")
+    actual_content_digest = sha256_bytes(raw_bytes)
+    if actual_content_digest != approved_content_digest:
+        raise VerificationError(
+            "转送表内容摘要未获准: "
+            f"expected={approved_content_digest} actual={actual_content_digest}"
+        )
+
+    try:
+        raw = json.loads(raw_bytes.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise VerificationError(f"转送表 JSON 无效 {rel_path}: {exc}") from exc
+
+    from .print_routing import validate_dispatch_graph
+
+    validate_dispatch_graph(raw)  # structural check; raises VerificationError
+    declared_digest = spec.get("digest")
+    if declared_digest is not None and declared_digest != actual_content_digest:
+        raise VerificationError("manifest 中声明的转送表摘要与获准内容不一致")
+    return raw
 
 
 def _load_json(path: Path) -> Dict[str, Any]:
@@ -164,6 +221,10 @@ def verify_package(root: str | Path) -> VerifiedPackage:
         if expected_component_set != actual_component_set_digest:
             raise VerificationError("配套组件集合摘要未获准")
 
+    dispatch_graph = _verify_dispatch_graph(
+        manifest, approval, payload_root, listed_files, actual_digests
+    )
+
     return VerifiedPackage(
         root=root,
         order_id=order_id,
@@ -174,4 +235,5 @@ def verify_package(root: str | Path) -> VerifiedPackage:
         set_digest=set_digest(actual_digests),
         manifest=manifest,
         approval=approval,
+        dispatch_graph=dispatch_graph,
     )

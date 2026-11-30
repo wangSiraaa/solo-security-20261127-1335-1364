@@ -54,9 +54,35 @@ def main() -> int:
         ]
     )
     out = ROOT / "records" / "summary.md"
+    append_print_routing(lines)
     out.write_text("\n".join(lines), encoding="utf-8")
     print(out)
     return 0
+
+
+def append_print_routing(lines: list[str]) -> None:
+    """Summarize the print-destination audit scenario from its persisted state."""
+    state_dir = ROOT / "state" / "print-routing"
+    if not (state_dir / "controller-state.json").is_file():
+        return
+    state = json.loads((state_dir / "controller-state.json").read_text(encoding="utf-8"))
+    jobs = state.get("print_jobs", {})
+    lines.extend(
+        [
+            "",
+            "## 打印去向审查（[print-routing.md](./print-routing.md)）",
+            "",
+            "| 作业 | 票种 | 份数 | 结果 | 落点 | 说明 |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+    )
+    for job_id in sorted(jobs):
+        j = jobs[job_id]
+        lines.append(
+            f"| {job_id} | {j.get('ticket_kind')} | {j.get('count')} | {j.get('outcome')} | "
+            f"{j.get('reachable_trays')} | {j.get('reason', '')} |"
+        )
+    lines.append("")
 
 
 if __name__ == "__main__":

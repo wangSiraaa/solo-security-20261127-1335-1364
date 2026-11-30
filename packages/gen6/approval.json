@@ -2,13 +2,14 @@
   "schema": "museum-update-approval/v1",
   "order_id": "ORD-G6-001",
   "generation": 6,
-  "manifest_digest": "sha256:f8c2d76925cd08e49831e7b4bc4388f6e9543d48e54148bcb80f8ed2a7a7c0b9",
+  "manifest_digest": "sha256:56e42e28a87d2fffb5fcb42b5d9bd54d20057c969d1b14a5c5be862831dbf4cd",
   "file_digests": {
     "system/core.bin": "sha256:80fe309275dffc67802278351a91e215fde72a3fe153e5294513f29f2f268c75",
     "system/selftest.bin": "sha256:76818d6b838e73fdc82b3f1a4dc1f5350ff347180ff32477e4210ed6b7853380",
     "components/reader.pack": "sha256:3cd4bbcf18c7155619a2eebd55db1f6692934ab1f338c01566dca803f982b329",
     "components/index.pack": "sha256:c180f41fd896e3a72aa0c818be54d91eb65e7cd69be2e8e8b876e196f2370c7f",
-    "components/fonts.pack": "sha256:f0dba7aed75e0bb6f2829239dd2e8bd48668095cbd017d4b0eff039377899202"
+    "components/fonts.pack": "sha256:f0dba7aed75e0bb6f2829239dd2e8bd48668095cbd017d4b0eff039377899202",
+    "config/dispatch.json": "sha256:3ffbbde9594ea6dd0755e92e9231f085b177a2a15973e851b4903bbfb5a3d9b5"
   },
   "components": [
     {
@@ -38,6 +39,7 @@
     }
   ],
   "component_set_digest": "sha256:544600e2281edbb612295ec0d3011d425e9d8b31f45b77fdbb240019970230bc",
-  "approved_set_digest": "sha256:c168f6d09fc1ba24326da1b000bb264f02204193d784e0d68d77e3b29436e0eb",
-  "note": "Fictional publisher approval. Digests, not filenames alone, authorize bytes."
+  "approved_set_digest": "sha256:6951aadb073fa6c2923307f60b14311aa7609dcf806430adcf14ae9f248161f6",
+  "dispatch_graph_digest": "sha256:3ffbbde9594ea6dd0755e92e9231f085b177a2a15973e851b4903bbfb5a3d9b5",
+  "note": "Fictional approval. Dispatch table v2: odd->P, even->P and Q."
 }
