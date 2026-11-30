@@ -106,6 +106,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("demo", help="run the built-in end-to-end scenario")
     p.add_argument("--root", default="demo-run")
 
+    p = sub.add_parser("capacity-demo", help="run the 12-unit capacity model scenario")
+    p.add_argument("--root", default="capacity-run")
+
     return parser
 
 
@@ -128,6 +131,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         from .demo import run_demo
 
         report = run_demo(Path(args.root))
+        _print_json(report)
+        return 0 if report.get("ok") else 1
+
+    if args.command == "capacity-demo":
+        from .capacity_demo import run_capacity_demo
+
+        report = run_capacity_demo(Path(args.root))
         _print_json(report)
         return 0 if report.get("ok") else 1
 

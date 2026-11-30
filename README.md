@@ -29,9 +29,10 @@ bash ./demo.sh
 
 它会运行：
 
-1. 11 个单元测试；
+1. 11 个协作编辑测试和 13 个容量模型测试（由 `unittest` 自动发现，共 24 个）；
 2. 37 项内置端到端断言，生成在 `demo-run/`；
-3. 独立进程的 CLI 场景，生成在 `cli-run/`。
+3. 15 项小整数容量模型断言，生成在 `capacity-run/`；
+4. 独立进程的 CLI 场景，生成在 `cli-run/`。
 
 只运行内置场景：
 
@@ -193,14 +194,42 @@ museum.undo_mixed(result["internal_id"])
 
 公开编号只数公开变化；纯私有注不占用、不断开公开编号。
 
+## 十二单位公共容量模型
+
+`collab_editor/capacity.py` 用小整数模拟同一工作盘的容量边界：
+
+- 总容量固定为 12 个单位；
+- 4 个单位是受保护的公用承诺；
+- 2 个单位是公用峰值时的过渡/清理空间；
+- 6 个单位是稳定私注空间；在“可收回”实现中，公用空闲时还可把 2 个过渡单位临时借给未提交私注。
+
+制件岗通过 `issue_capacity_ticket()` 计算容量票，输入只允许是公开事件：真实公开合并、保留历史、已寄未妥投公件和校验回条。纯私注、私注全文、内部序号都不进入容量票；已寄但未收到回条的公件仍占用公用预留，不能当临时垃圾回收。
+
+两种物理实现遵守相同的公用承诺和接稿需求：
+
+1. **固定保护**：物理保留 4 个公用单位，再固定保留 2 个公用过渡单位；私注只能使用 6 个稳定单位。
+2. **可收回**：登记 2 个可收回暂存位和受保护的已签使用；公用空闲时私注可借用这 2 位，真实公用承诺到来时只能放弃其中尚未提交的私注。
+
+可执行场景：
+
+```bash
+python3 -m collab_editor capacity-demo --root ./capacity-run
+cat ./capacity-run/CAPACITY-REPORT.md
+```
+
+场景验证：两个相同“静音”词用不同锚点区分；正常端只改第二处；在私注不存在和私注达到内部满额两个世界中，公共答复的状态、单位数和公开摘要一致。它还覆盖公开寄件未妥投导致的 `public-reservation-insufficient`、有效容量票遇到已公告接稿故障、断电前无公共结算、晚到 public 回条、馆内批注轮换，以及必须放弃一笔借用过渡位的未提交私注才能兑现公用峰值的状态。
+
 ## 主要模块
 
 - `collab_editor/document.py`：稳定锚点公开文档和 span 编辑。
 - `collab_editor/merge.py`：只依赖公开 base/local/remote 的三方合并。
 - `collab_editor/workspace.py`：目录存储、undo/redo、交付、包、确认、冲突和混合事务策略。
+- `collab_editor/capacity.py`：12 单位公用容量票、在途公件、两种物理布局和持久接稿。
+- `collab_editor/capacity_demo.py`：容量模型的可执行断言和在途窗口报告。
 - `collab_editor/privacy.py`：白名单导出与泄漏扫描。
 - `collab_editor/demo.py`：题目场景的可执行断言。
-- `tests/test_collab_editor.py`：回归测试。
+- `tests/test_collab_editor.py`：协作编辑回归测试。
+- `tests/test_capacity.py`：容量模型回归测试。
 
 ## 非目标
 
