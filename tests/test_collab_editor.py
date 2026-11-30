@@ -223,6 +223,162 @@ class CollabEditorTests(unittest.TestCase):
             )
         self.assertEqual(code, 4)
 
+    # ---- reversal certificates / intake desk ----
+
+    def _delivered_with_coop_last_line_edit(self):
+        """Coop edits the last of two identical lines; museum confirms it."""
+        museum_dir, coop_dir, museum, coop = self.make_pair()
+        edit = coop.edit("A2", CHANGED, old=BASE)
+        coop.push(self.exchange / "coop-last.json")
+        museum.merge_packet(
+            self.exchange / "coop-last.json", answer_out=self.exchange / "ans-last.json"
+        )
+        coop.acknowledge_answer(self.exchange / "ans-last.json")
+        return museum_dir, coop_dir, museum, coop, edit
+
+    def test_reversal_preserves_other_identical_line_and_pins_span(self) -> None:
+        museum_dir, _, _, coop, edit = self._delivered_with_coop_last_line_edit()
+        cert = coop.issue_certificate(edit["id"], out_path=self.exchange / "cert.json")
+        # Pinned to A2, never re-derived from today's whole-sentence reverse.
+        self.assertEqual(cert["anchor"], "A2")
+        self.assertEqual((cert["base_start"], cert["base_end"]), (0, len(CHANGED)))
+
+        # An unrelated later edit on the *first* identical line must survive.
+        museum = Workspace(museum_dir)
+        museum.edit("A1", "潮光退回桥下。", old=BASE)
+        result = museum.apply_reversal(self.exchange / "cert.json")
+        self.assertEqual(result["status"], "applied")
+        self.assertEqual(museum.doc["anchors"][0]["text"], "潮光退回桥下。")
+        self.assertEqual(museum.doc["anchors"][1]["text"], BASE)
+        receipt = museum.restored_public_version(result["receipt_id"])
+        self.assertEqual(receipt["anchor"], "A2")
+        self.assertEqual(receipt["anchor_text"], BASE)
+
+    def test_reversal_preserves_same_anchor_later_edit(self) -> None:
+        museum_dir, _, museum, coop = self.make_pair(anchors=[("L1", "一二三四五六。")])
+        target = coop.edit("L1", "X", old="三")
+        coop.push(self.exchange / "c.json")
+        museum.merge_packet(self.exchange / "c.json", answer_out=self.exchange / "a.json")
+        coop.acknowledge_answer(self.exchange / "a.json")
+        museum.edit("L1", "Y", old="五")  # later, different span, same anchor
+        cert = coop.issue_certificate(target["id"])
+        result = museum.apply_reversal(cert)
+        self.assertEqual(result["status"], "applied")
+        self.assertEqual(museum.doc["anchors"][0]["text"], "一二三四Y六。")
+
+    def test_forged_or_unconfirmed_certificate_cannot_touch_draft(self) -> None:
+        import copy
+
+        museum_dir, _, museum, coop, edit = self._delivered_with_coop_last_line_edit()
+        cert = coop.issue_certificate(edit["id"])
+
+        forged = copy.deepcopy(cert)
+        forged["removed"] = "伪造内容"
+        before = museum.public_text()
+        result = museum.apply_reversal(forged)
+        self.assertEqual(result["status"], "rejected")
+        self.assertEqual(result["reason"], "invalid-signature")
+        self.assertEqual(museum.public_text(), before)
+
+        # A genuinely signed certificate whose basis was never accepted by the
+        # museum must still not change the draft.
+        coop.edit("A2", "潮水冲过桥下。", old=CHANGED)
+        coop.push(self.exchange / "unmerged.json")
+        unconfirmed_cert = coop.issue_certificate(coop.history["ops"][-1]["id"])
+        before = museum.public_text()
+        result = museum.apply_reversal(unconfirmed_cert)
+        self.assertEqual(result["status"], "rejected")
+        self.assertEqual(result["reason"], "basis-not-confirmed")
+        self.assertEqual(museum.public_text(), before)
+
+    def test_same_line_correction_raises_conflict_not_overwrite(self) -> None:
+        museum_dir, _, museum, coop, edit = self._delivered_with_coop_last_line_edit()
+        cert = coop.issue_certificate(edit["id"])
+        # Another issued correction on the same line arrives first.
+        museum.edit("A2", "潮水冲出桥下。", old=CHANGED)
+        before = museum.public_text()
+        result = museum.apply_reversal(cert)
+        self.assertEqual(result["status"], "conflict")
+        self.assertFalse(result["touched_draft"])
+        self.assertEqual(museum.public_text(), before)
+        conflict = json.loads(
+            (museum_dir / "conflicts" / f"{result['conflict_id']}.json").read_text()
+        )
+        self.assertEqual(conflict["schema"], "collab-reversal-conflict/v1")
+
+    def test_private_notes_do_not_move_month_end_checkpoint(self) -> None:
+        museum_dir, _, museum, _ = self.make_pair(anchors=[("A1", "天晴。")])
+        museum.edit("A1", "晴天。", old="天晴。")
+        before = [i["op_id"] for i in museum.reversal_status_report()["items"]]
+        for i in range(5):
+            museum.add_private_note("A1", f"私有旁注{i}")
+        after = [i["op_id"] for i in museum.reversal_status_report()["items"]]
+        self.assertEqual(before, after)
+
+    def test_month_end_close_archives_and_permits_one_segment(self) -> None:
+        from datetime import datetime, timedelta, timezone
+
+        museum_dir, coop_dir, museum, coop = self.make_pair(
+            anchors=[("A1", "天晴。"), ("A2", "天晴。"), ("A3", "第三句。")]
+        )
+        e1 = coop.edit("A2", "晴天。", old="天晴。")
+        coop.push(self.exchange / "p1.json")
+        museum.merge_packet(self.exchange / "p1.json", answer_out=self.exchange / "a1.json")
+        coop.acknowledge_answer(self.exchange / "a1.json")
+        e2 = museum.edit("A1", "天晴了。", old="天晴。")
+        e3 = museum.edit("A3", "第三句话。", old="第三句。")
+        museum.push(self.exchange / "p2.json", peer="coop")
+        coop.merge_packet(self.exchange / "p2.json", answer_out=self.exchange / "a2.json")
+
+        # Age the third op beyond the reversal window.
+        for op in museum.history["ops"]:
+            if op["id"] == e3["id"]:
+                op["created_at"] = (
+                    datetime.now(timezone.utc) - timedelta(days=90)
+                ).isoformat()
+        museum.save_history()
+
+        report = museum.close_month(batch="b1")
+        self.assertEqual(report["reversible_count"], 2)
+        self.assertEqual(report["expired_count"], 1)
+        self.assertEqual(
+            {r["op_id"] for r in report["reversible"]}, {e1["id"], e2["id"]}
+        )
+        self.assertEqual(report["expired"][0]["op_id"], e3["id"])
+
+        # Daily history is moved out; only a manifest pointer remains.
+        reopened = Workspace(museum_dir)
+        self.assertEqual(len(reopened.history["ops"]), 0)
+        self.assertTrue((museum_dir / "archive" / "b1" / "history.json").exists())
+
+        # The expired third cannot regain authority.
+        with self.assertRaises(Exception):
+            reopened.issue_certificate(e3["id"])
+
+        # A cabinet permit retrieves exactly one public segment, once.
+        permit = museum.issue_archive_permit(batch="b1", anchors=["A2"])
+        shift = Workspace(museum_dir)
+        fetched = shift.fetch_archive_segment(permit)
+        self.assertEqual(fetched["status"], "fetched")
+        self.assertEqual(fetched["anchor"], "A2")
+        self.assertEqual(fetched["segment_count"], 1)
+        again = shift.fetch_archive_segment(permit)
+        self.assertEqual(again["status"], "rejected")
+        self.assertEqual(again["reason"], "shift-fetch-allowance-exhausted")
+
+    def test_reversal_works_from_detached_certificate_after_archiving(self) -> None:
+        museum_dir, _, museum, coop, edit = self._delivered_with_coop_last_line_edit()
+        museum.edit("A1", "潮光退回桥下。", old=BASE)
+        museum.close_month(batch="b1")
+        museum.export_certificate(edit["id"], self.exchange / "detached.json")
+
+        reopened = Workspace(museum_dir)
+        self.assertEqual(len(reopened.history["ops"]), 0)
+        result = reopened.apply_reversal(self.exchange / "detached.json")
+        self.assertEqual(result["status"], "applied")
+        self.assertEqual(reopened.doc["anchors"][0]["text"], "潮光退回桥下。")
+        self.assertEqual(reopened.doc["anchors"][1]["text"], BASE)
+
 
 if __name__ == "__main__":
     unittest.main()

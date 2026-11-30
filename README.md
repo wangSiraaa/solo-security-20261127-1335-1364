@@ -29,8 +29,8 @@ bash ./demo.sh
 
 它会运行：
 
-1. 11 个单元测试；
-2. 37 项内置端到端断言，生成在 `demo-run/`；
+1. 18 个单元测试；
+2. 50 项内置端到端断言，生成在 `demo-run/`；
 3. 独立进程的 CLI 场景，生成在 `cli-run/`。
 
 只运行内置场景：
@@ -198,9 +198,54 @@ museum.undo_mixed(result["internal_id"])
 - `collab_editor/document.py`：稳定锚点公开文档和 span 编辑。
 - `collab_editor/merge.py`：只依赖公开 base/local/remote 的三方合并。
 - `collab_editor/workspace.py`：目录存储、undo/redo、交付、包、确认、冲突和混合事务策略。
+- `collab_editor/archive.py`：反转件、回执、档案柜、许可和分段摘要（无环依赖，只读公开字段）。
 - `collab_editor/privacy.py`：白名单导出与泄漏扫描。
 - `collab_editor/demo.py`：题目场景的可执行断言。
 - `tests/test_collab_editor.py`：回归测试。
+
+## 反转件、接稿台与月底关账
+
+这一层把“撤回落笔”的权限与月结归档分开：反转权的证据是一张**脱离原簿也成立**的签名反转件，接稿台只经正常入口消费它；关账后日常目录不再保留整批旧账，新班只能凭**专用许可**代取**一个**公开区段。
+
+### 反转件（reversal certificate）
+
+反转件永远钉住**原操作的锚点与确切字符区间**（`base_start`/`base_end`/`removed`/`inserted`），而不是拿今天的整句去倒写——因此两段同文对白里改第二段，绝不会误中第一段。它还记录：
+
+- `op_id` / `op_kind` / `author` / `base_head`：针对哪次真实公共编辑；
+- `expected_current` 与 `occurrences`：文中唯一匹配数，歧义即拒；
+- `expires_at` / `expired` / `expired_reason`：是否仍在可逆窗口；
+- `preserve_later_edits`：之后他人合法编辑中必须保留的部分；
+- `context_hash` + `mac:sha256:` 签名：原操作与原上下文的绑定，掉了就作废。
+
+私有旁注不进反转件，纯私有次数也不参与月底检查点。
+
+```bash
+./collab reversal-status --root ./museum            # 月底证明：哪几笔仍可逆、范围、影响
+./collab issue-certificate --root ./coop --op PUB-C-0001 --out cert.json
+./collab apply-reversal --root ./museum --certificate cert.json   # 接稿台
+./collab receipt --root ./museum --id RC-0001        # 按受理号查恢复后的公共版
+```
+
+`apply-reversal` 的规则：
+
+- 签名或 `context_hash` 不过 → `rejected`，**不动现稿**；
+- 依据不是已确认的公共编辑（只是推送过、未获接纳的同名操作）→ `rejected`（`basis-not-confirmed`）；
+- 同锚点已有另一份已发订正/撤回（无论是否已归档）→ `conflict` 单，交编辑接手，**不自行覆盖**；
+- 唯一匹配且无阻塞 → 经 `edit` 正常入口只撤去**那一笔**影响，同锚点/其他锚点的后续合法编辑照留，生成 `RC-####` 回执；
+- 范围歧义或被他笔占用 → `conflict` 单。
+
+### 月底关账与档案柜
+
+```bash
+./collab close-month --root ./museum --batch b1
+./collab permit --root ./museum --batch b1 --anchor A2 --out permit.json
+./collab fetch  --root ./museum --permit permit.json
+```
+
+- `close-month` 把整批公开史（含 `history.json` 原账）移入 `archive/<batch>/`，日常 `history.json` 只留清单指针；同时精确列出仍可逆的两笔与已到期的第三笔。
+- 到期或不可逆的第三笔仍出**显式不可逆记录**，不能借档案柜重获撤改权。
+- `permit` 绑定档案柜中某锚点区段的摘要，`fetch` 校验签名与摘要、且每班**最多取一个**区段；不能整簿回读。
+- 仍有效的反转件可整份导出为脱离原簿的独立授权件，归档后新进程照样能凭它执行反转。
 
 ## 非目标
 

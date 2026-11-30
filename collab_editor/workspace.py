@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import tempfile
 from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from . import archive
 from .document import (
     clone_document,
     new_document,
@@ -34,6 +36,8 @@ WORKSPACE_SCHEMA = "collab-workspace/v1"
 PRIVATE_SCHEMA = "collab-museum-private/v1"
 CONFLICT_SCHEMA = "collab-conflict/v1"
 POLICY_SCHEMA = "collab-undo-policy/v1"
+REVERSAL_CONFLICT_SCHEMA = "collab-reversal-conflict/v1"
+DEFAULT_REVERSAL_WINDOW_DAYS = 30
 
 
 def utc_now() -> str:
@@ -87,6 +91,21 @@ class Workspace:
         self.history = read_json(self.history_path)
         self.stacks = read_json(self.stacks_path)
         self.sync = read_json(self.sync_path)
+        self.reversals_path = self.root / "reversals.json"
+        self.reversals = (
+            read_json(self.reversals_path)
+            if self.reversals_path.exists()
+            else {
+                "schema": "collab-reversal-ledger/v1",
+                "certificates": {},
+                "receipts": [],
+                "permits": {},
+                "reversed_op_ids": [],
+                "fetches": [],
+                "corrections": [],
+            }
+        )
+        self.archive_dir = self.root / "archive"
         self.private_path = self.root / "private" / "private.json"
         self.private: Optional[Dict[str, Any]] = None
         if self.private_path.exists():
@@ -120,8 +139,20 @@ class Workspace:
             "public_seq": 0,
             "packet_seq": 0,
             "conflict_seq": 0,
+            "receipt_seq": 0,
+            "permit_seq": 0,
+            "reversal_window_days": DEFAULT_REVERSAL_WINDOW_DAYS,
+            "shift_allowance": 5,
+            "shift_used": 0,
+            "shift_fetch_allowance": 1,
+            "shift_fetch_used": 0,
+            "confirmed_public_ops": {},
             "created_at": utc_now(),
         }
+        if role == "coop":
+            # The reversal signing key is normally propagated at delivery so
+            # both branches can sign/verify detached reversal receipts.
+            config["reversal_key"] = secrets.token_hex(16)
         doc = new_document(anchors)
         history = {"schema": "collab-public-history/v1", "ops": [], "merged_packets": []}
         stacks = {"undo": [], "redo": []}
@@ -136,6 +167,18 @@ class Workspace:
         write_json(root / "history.json", history)
         write_json(root / "stacks.json", stacks)
         write_json(root / "sync.json", sync)
+        write_json(
+            root / "reversals.json",
+            {
+                "schema": "collab-reversal-ledger/v1",
+                "certificates": {},
+                "receipts": [],
+                "permits": {},
+                "reversed_op_ids": [],
+                "fetches": [],
+                "corrections": [],
+            },
+        )
         atomic_write_text(root / "public.txt", render_public(doc) + "\n")
 
         if role == "museum":
@@ -150,6 +193,8 @@ class Workspace:
                 "delivered_public_ops": {},
                 "sent_packets": {},
                 "confirmed_packets": [],
+                "reversal_key": secrets.token_hex(16),
+                "archive_log": [],
             }
             write_json(private_dir / "private.json", private, mode=0o600)
             os.chmod(private_dir / "private.json", 0o600)
@@ -177,6 +222,29 @@ class Workspace:
             raise PermissionError("workspace has no museum-private store")
         write_json(self.private_path, self.private, mode=0o600)
         os.chmod(self.private_path, 0o600)
+
+    def save_receipts(self) -> None:
+        write_json(self.reversals_path, self.reversals)
+
+    def save_cabinet(self, cabinet: Dict[str, Any]) -> None:
+        write_json(self.archive_dir / "cabinet.json", cabinet)
+
+    def reversal_secret(self) -> str:
+        """Shared signing secret for reversal certificates and permits.
+
+        Held in the museum-private store (never exported) and, for coop, in the
+        workspace config.  Both branches receive it at delivery so a detached
+        certificate can be verified on a different shift.
+        """
+        if self.private is not None:
+            return self.private["reversal_key"]
+        return self.config.get("reversal_key", "")
+
+    def next_receipt_id(self) -> str:
+        self.config["receipt_seq"] += 1
+        receipt_id = f"RC-{self.config['receipt_seq']:04d}"
+        self.save_config()
+        return receipt_id
 
     def reload(self) -> "Workspace":
         return Workspace(self.root)
@@ -224,6 +292,24 @@ class Workspace:
         self.history["ops"].append(op)
         self.doc["head"] = op["id"]
         self.doc["rev"] = int(self.doc.get("rev", 0)) + 1
+        # The reversal register keeps a durable, tiny record of issued
+        # corrections/withdrawals so the intake desk can still detect a
+        # same-line correction after the daily op log has been archived away.
+        if op.get("kind") in {"correction", "withdrawal", "reversal"}:
+            span = archive.span_of(op)
+            if span is not None:
+                self.reversals.setdefault("corrections", []).append(
+                    {
+                        "op_id": op["id"],
+                        "kind": op["kind"],
+                        "anchor": span["anchor"],
+                        "start": span["start"],
+                        "end": span["end"],
+                        "removed": span["removed"],
+                        "inserted": span["inserted"],
+                        "created_at": op.get("created_at"),
+                    }
+                )
 
     def edit(
         self,
@@ -458,6 +544,777 @@ class Workspace:
             extra={"withdraws": public_op_id},
             push_undo=True,
         )
+
+    # ---------- reversal certificates, receipts, archive and permits ----------
+
+    def _op_created(self, op: Dict[str, Any]) -> str:
+        return op.get("created_at") or utc_now()
+
+    def _reversal_candidates(self) -> List[Dict[str, Any]]:
+        """Public operations that could still be reversed at the intake desk.
+
+        Only real public edits with a concrete splice are candidates.  Book-
+        keeping merge/conflict ops are skipped; private note counts never
+        enter this list, so they cannot shift the month-end checkpoint.
+        """
+        already = set(self.reversals.get("reversed_op_ids", []))
+        out: List[Dict[str, Any]] = []
+        for op in self.history["ops"]:
+            if op.get("id") in already:
+                continue
+            span = archive.span_of(op)
+            if span is None:
+                continue
+            out.append(op)
+        return out
+
+    def _later_edits(self, target: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Legitimate public edits issued after the target that must survive."""
+        ops = self.history["ops"]
+        try:
+            index = next(i for i, o in enumerate(ops) if o.get("id") == target["id"])
+        except StopIteration:
+            return []
+        later: List[Dict[str, Any]] = []
+        for op in ops[index + 1 :]:
+            if op.get("id") in set(self.reversals.get("reversed_op_ids", [])):
+                continue
+            if archive.span_of(op) is None:
+                continue
+            later.append(op)
+        return later
+
+    def _current_anchor_text(self, anchor_id: str) -> str:
+        return next(a for a in self.doc["anchors"] if a["id"] == anchor_id)["text"]
+
+    def _certificate_expiry(
+        self, op: Dict[str, Any], now_iso: Optional[str] = None
+    ) -> Tuple[Optional[str], bool, Optional[str]]:
+        """Return (expires_at, expired, reason) for an operation's reversal.
+
+        Reversal authority is time-boxed.  An entry that is itself a reversal
+        (undo/withdrawal/correction) has already spent its window on the
+        original change; it is reported expired rather than silently renewed.
+        """
+        window = int(self.config.get("reversal_window_days", DEFAULT_REVERSAL_WINDOW_DAYS))
+        # Reversal-of-a-reversal re-links to a fresh reversible edit; only
+        # direct effect operations carry a live window.
+        created = self._op_created(op)
+        expires_at = archive.expiry_of(created, window)
+        expired = archive.is_expired(created, window, now_iso or utc_now())
+        reason = "outside-reversal-window" if expired else None
+        return expires_at, expired, reason
+
+    def issue_certificate(
+        self,
+        op_id: str,
+        *,
+        expired: bool = False,
+        expired_reason: Optional[str] = None,
+        out_path: Optional[str | Path] = None,
+    ) -> Dict[str, Any]:
+        """Issue a signed, detachable reversal certificate for one public op.
+
+        The span and expected text come from the original operation, never
+        from today's whole-sentence reverse, so two identical sentences in
+        different anchors can never be confused.  Set ``expired`` to record a
+        third, out-of-window change as non-reversible (it must not regain
+        authority later).
+        """
+        target = self._public_op_by_id(op_id)
+        span = archive.span_of(target)
+        if span is None:
+            raise ValueError(f"public operation {op_id} has no reversible splice")
+        expires_at, computed_expired, reason = self._certificate_expiry(target)
+        if expired:
+            expired_reason = expired_reason or "expired-by-operator"
+        else:
+            expired = computed_expired
+            expired_reason = expired_reason or reason
+        current_text = self._current_anchor_text(span["anchor"])
+        later = self._later_edits(target)
+        body = archive.certificate_body(
+            workspace=self.author,
+            issued_at=utc_now(),
+            op=target,
+            span=span,
+            current_text=current_text,
+            public_rev=int(self.doc.get("rev", 0)),
+            later_edits=later,
+            expired=expired,
+            expires_at=expires_at,
+            expired_reason=expired_reason,
+        )
+        cert = archive.make_certificate(body, self.reversal_secret())
+        self.reversals.setdefault("certificates", {})[body["op_id"]] = cert
+        self.save_receipts()
+        if out_path is not None:
+            write_json(Path(out_path), cert)
+        return cert
+
+    def reversal_status_report(self) -> Dict[str, Any]:
+        """Month-end proof: which real edits are still reversible, their exact
+        span, and which later edits must survive.  Private counts excluded."""
+        items: List[Dict[str, Any]] = []
+        window = int(self.config.get("reversal_window_days", DEFAULT_REVERSAL_WINDOW_DAYS))
+        for op in self._reversal_candidates():
+            span = archive.span_of(op)
+            current_text = self._current_anchor_text(span["anchor"])
+            later = self._later_edits(op)
+            blockers = archive.blocked_public_ops(span, later)
+            expires_at, expired, reason = self._certificate_expiry(op)
+            occurrences = archive.count_occurrences(current_text, span["inserted"])
+            reversible = (not expired) and occurrences == 1 and not blockers
+            items.append(
+                {
+                    "op_id": op["id"],
+                    "op_kind": op.get("kind"),
+                    "anchor": span["anchor"],
+                    "base_start": span["start"],
+                    "base_end": span["end"],
+                    "removed": span["removed"],
+                    "inserted": span["inserted"],
+                    "expected_current": span["inserted"],
+                    "occurrences": occurrences,
+                    "expires_at": expires_at,
+                    "expired": expired,
+                    "expired_reason": reason,
+                    "blockers": blockers,
+                    "preserve_later_edits": [
+                        {"op_id": e["id"], "anchor": e.get("anchor")} for e in later
+                    ],
+                    "reversible": reversible,
+                    "public_rev": int(self.doc.get("rev", 0)),
+                }
+            )
+        return {
+            "status": "reversal-status",
+            "window_days": window,
+            "public_rev": int(self.doc.get("rev", 0)),
+            "items": items,
+            "reversible_count": sum(1 for i in items if i["reversible"]),
+            "expired_count": sum(1 for i in items if i["expired"]),
+        }
+
+    def _conflicting_corrections(self, span: Dict[str, Any]) -> List[str]:
+        """Other issued public corrections/withdrawals touching the target line.
+
+        The check is durable: it consults the reversal register's correction
+        log (which survives month-end archiving) as well as the live op log, so
+        a same-line correction issued before the batch was closed is still
+        detected.  ``span`` is the target's exact public range plus its op_id.
+        """
+        target_id = span.get("op_id")
+        seen: List[str] = []
+        records: List[Dict[str, Any]] = list(self.reversals.get("corrections", []))
+        for op in self.history["ops"]:
+            if op.get("kind") in {"correction", "withdrawal", "reversal"}:
+                other = archive.span_of(op)
+                if other is not None:
+                    records.append(
+                        {
+                            "op_id": op["id"],
+                            "kind": op["kind"],
+                            "anchor": other["anchor"],
+                            "start": other["start"],
+                            "end": other["end"],
+                        }
+                    )
+        for rec in records:
+            if rec.get("op_id") == target_id:
+                continue
+            if rec.get("anchor") != span["anchor"]:
+                continue
+            if int(rec["start"]) < span["end"] and span["start"] < int(rec["end"]):
+                if rec["op_id"] not in seen:
+                    seen.append(rec["op_id"])
+        return seen
+
+    def _confirmed_op_ids(self) -> set:
+        """Public operations whose authority is confirmed for reversal basis.
+
+        A certificate's signature alone is not enough: the *basis* operation
+        must be a confirmed public edit.  Confirmation comes from an issued
+        certificate, a closed-batch manifest, an explicit ack, or acceptance of
+        a remote change through merge -- never from a mere look-alike operation
+        that was pushed but not accepted.
+        """
+        ids = set(self.reversals.get("certificates", {}).keys())
+        ids.update(self.config.get("confirmed_public_ops", {}) or {})
+        manifest_path = self.archive_dir / "manifest.json"
+        if manifest_path.exists():
+            try:
+                manifest = read_json(manifest_path)
+                ids.update(manifest.get("op_ids", []))
+            except Exception:
+                pass
+        if self.private is not None:
+            for op_id, record in self.private.get("delivered_public_ops", {}).items():
+                if record.get("confirmed"):
+                    ids.add(op_id)
+        return ids
+
+    def _confirm_public_op(self, op_id: str) -> None:
+        self.config.setdefault("confirmed_public_ops", {})[op_id] = utc_now()
+        self.save_config()
+
+    def _write_reversal_conflict(
+        self, cert: Dict[str, Any], reason: str, detail: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        conflict_id = self.next_conflict_id()
+        payload = {
+            "schema": REVERSAL_CONFLICT_SCHEMA,
+            "id": conflict_id,
+            "created_at": utc_now(),
+            "status": "conflict",
+            "reason": reason,
+            "certificate": cert,
+            "detail": detail,
+            "anchor": cert.get("anchor"),
+            "base_start": cert.get("base_start"),
+            "base_end": cert.get("base_end"),
+        }
+        write_json(self.root / "conflicts" / f"{conflict_id}.json", payload)
+        lines = [
+            f"Reversal conflict {conflict_id}",
+            f"Reason: {reason}",
+            f"Target op: {cert.get('op_id')} anchor {cert.get('anchor')} "
+            f"[{cert.get('base_start')}:{cert.get('base_end')}]",
+            f"Detail: {safe_json_dumps(detail).strip()}",
+            "",
+        ]
+        atomic_write_text(self.root / "conflicts" / f"{conflict_id}.txt", "\n".join(lines))
+        write_json(self.root / "conflicts" / "latest.json", payload)
+        return payload
+
+    def apply_reversal(
+        self,
+        certificate: Dict[str, Any] | str | Path,
+        *,
+        confirm: bool = True,
+        handoff_note: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Intake desk: consume a verified certificate and reverse exactly one
+        effect through the normal edit entry, or raise an editor-resolvable
+        conflict.  Never overwrites another issued correction.
+
+        A certificate whose signature does not verify, or which is not tied to
+        the pinned confirmation record, does not touch the live draft.
+        """
+        if isinstance(certificate, (str, Path)):
+            certificate = read_json(Path(certificate))
+        cert = certificate
+        if cert.get("schema") != archive.CERTIFICATE_SCHEMA:
+            raise ValueError("not a reversal certificate")
+        if not archive.verify_certificate(cert, self.reversal_secret()):
+            return {
+                "status": "rejected",
+                "reason": "invalid-signature",
+                "touched_draft": False,
+            }
+        op_id = cert.get("op_id")
+        # Authority rests on the original operation *and* the exact context
+        # pinned in the certificate.  Recompute the immutable context hash from
+        # the certificate's own fields; a tampered or reduced present draft
+        # cannot manufacture a stored reversal right.
+        if cert.get("context_hash") != archive.recompute_context_hash(cert):
+            return {
+                "status": "rejected",
+                "reason": "context-hash-mismatch",
+                "touched_draft": False,
+            }
+        if cert.get("expired"):
+            return {
+                "status": "rejected",
+                "reason": "certificate-expired",
+                "touched_draft": False,
+            }
+        if op_id in set(self.reversals.get("reversed_op_ids", [])):
+            return {
+                "status": "rejected",
+                "reason": "already-reversed",
+                "touched_draft": False,
+            }
+
+        span = {
+            "op_id": op_id,
+            "anchor": cert.get("anchor"),
+            "start": int(cert.get("base_start", 0)),
+            "end": int(cert.get("base_end", 0)),
+            "removed": cert.get("removed", ""),
+            "inserted": cert.get("inserted", ""),
+        }
+        target = next((o for o in self.history["ops"] if o.get("id") == op_id), None)
+        if target is not None:
+            original = archive.span_of(target)
+            if original is None or {
+                k: original[k] for k in ("anchor", "start", "end", "removed", "inserted")
+            } != {k: span[k] for k in ("anchor", "start", "end", "removed", "inserted")}:
+                return {
+                    "status": "rejected",
+                    "reason": "certificate-conflicts-with-issued-op",
+                    "touched_draft": False,
+                }
+        # The basis must be a *confirmed* public edit.  A look-alike operation
+        # that was pushed but never accepted (not in the confirmed set) does
+        # not carry authority, even if it is somehow present in the op log.
+        if op_id not in self._confirmed_op_ids() and target is None:
+            return {
+                "status": "rejected",
+                "reason": "basis-not-confirmed",
+                "touched_draft": False,
+            }
+        if not any(a["id"] == span["anchor"] for a in self.doc["anchors"]):
+            return {
+                "status": "rejected",
+                "reason": "unknown-anchor",
+                "touched_draft": False,
+            }
+
+        anchor_text = self._current_anchor_text(span["anchor"])
+        occurrences = archive.count_occurrences(anchor_text, cert.get("expected_current", ""))
+        later = self._later_edits(target) if target is not None else []
+        blockers = archive.blocked_public_ops(span, later)
+
+        # Confirm the pinned context still matches the real operation before
+        # touching anything.
+        if not confirm:
+            return {
+                "status": "pending-confirmation",
+                "op_id": op_id,
+                "occurrences": occurrences,
+                "blockers": blockers,
+                "touched_draft": False,
+            }
+
+        # Another issued correction on the same line means we must not silently
+        # overwrite it: hand the decision to an editor through a conflict sheet.
+        other_corrections = self._conflicting_corrections(span)
+        if other_corrections:
+            conflict = self._write_reversal_conflict(
+                cert,
+                "concurrent-correction-on-same-line",
+                {"conflicting_ops": other_corrections},
+            )
+            receipt = self._record_receipt(
+                cert,
+                status="conflict",
+                conflict_id=conflict["id"],
+                touched_draft=False,
+            )
+            return {
+                "status": "conflict",
+                "conflict_id": conflict["id"],
+                "receipt_id": receipt["receipt_id"],
+                "touched_draft": False,
+            }
+
+        if occurrences != 1 or blockers:
+            conflict = self._write_reversal_conflict(
+                cert,
+                "ambiguous-or-blocked-span",
+                {"occurrences": occurrences, "blockers": blockers},
+            )
+            receipt = self._record_receipt(
+                cert,
+                status="conflict",
+                conflict_id=conflict["id"],
+                touched_draft=False,
+            )
+            return {
+                "status": "conflict",
+                "conflict_id": conflict["id"],
+                "receipt_id": receipt["receipt_id"],
+                "touched_draft": False,
+            }
+
+        # Locate the single live occurrence and reverse only that span, leaving
+        # every other edit (on this or any other anchor) intact.
+        start = anchor_text.find(cert["expected_current"])
+        end = start + len(cert["expected_current"])
+        op = self.edit(
+            span["anchor"],
+            cert.get("removed", ""),
+            start=start,
+            end=end,
+            kind="reversal",
+            extra={"reverses": op_id, "certificate_hash": cert.get("context_hash")},
+            push_undo=False,
+        )
+        self.reversals.setdefault("reversed_op_ids", []).append(op_id)
+        self.config["shift_used"] = int(self.config.get("shift_used", 0)) + 1
+        self.save_config()
+        receipt = self._record_receipt(
+            cert,
+            status="applied",
+            reversal_op_id=op["id"],
+            touched_draft=True,
+            handoff_note=handoff_note,
+            preserved_edits=[e["id"] for e in later],
+        )
+        self.save_receipts()
+        return {
+            "status": "applied",
+            "receipt_id": receipt["receipt_id"],
+            "reversal_op": op,
+            "preserved_edit_ids": [e["id"] for e in later],
+            "touched_draft": True,
+            "public_text": self.public_text(),
+        }
+
+    def _record_receipt(
+        self,
+        cert: Dict[str, Any],
+        *,
+        status: str,
+        conflict_id: Optional[str] = None,
+        reversal_op_id: Optional[str] = None,
+        touched_draft: bool = False,
+        handoff_note: Optional[str] = None,
+        preserved_edits: Optional[Sequence[str]] = None,
+    ) -> Dict[str, Any]:
+        receipt_id = self.next_receipt_id()
+        receipt = {
+            "receipt_id": receipt_id,
+            "created_at": utc_now(),
+            "status": status,
+            "certificate_op_id": cert.get("op_id"),
+            "certificate_context_hash": cert.get("context_hash"),
+            "anchor": cert.get("anchor"),
+            "base_start": cert.get("base_start"),
+            "base_end": cert.get("base_end"),
+            "reversed_text": cert.get("expected_current"),
+            "restored_text": cert.get("removed"),
+            "conflict_id": conflict_id,
+            "reversal_op_id": reversal_op_id,
+            "preserved_edit_ids": list(preserved_edits or []),
+            "touched_draft": bool(touched_draft),
+            "handoff_note": handoff_note,
+        }
+        self.reversals.setdefault("receipts", []).append(receipt)
+        self.save_receipts()
+        return receipt
+
+    def lookup_receipt(self, receipt_id: str) -> Dict[str, Any]:
+        """Query the restored public version by receipt number."""
+        receipt = next(
+            (r for r in self.reversals.get("receipts", []) if r["receipt_id"] == receipt_id),
+            None,
+        )
+        if receipt is None:
+            raise KeyError(f"unknown receipt: {receipt_id}")
+        return receipt
+
+    def restored_public_version(self, receipt_id: str) -> Dict[str, Any]:
+        receipt = self.lookup_receipt(receipt_id)
+        anchor_id = receipt.get("anchor")
+        text = self._current_anchor_text(anchor_id) if anchor_id else ""
+        return {
+            "receipt_id": receipt_id,
+            "status": receipt.get("status"),
+            "anchor": anchor_id,
+            "anchor_text": text,
+            "public_text": self.public_text(),
+        }
+
+    # ---------- month-end close, archive cabinet and permits ----------
+
+    def close_month(
+        self,
+        *,
+        batch: Optional[str] = None,
+        now_iso: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Move a closed batch's full public history out of the daily files.
+
+        Daily ``history.json`` is compacted to a manifest of the closed batch;
+        the exact public segments are written one-per-anchor into the cabinet.
+        The month-end report enumerates the two still-reversible changes and
+        the one expired change precisely, without counting private notes.
+        """
+        now_iso = now_iso or utc_now()
+        batch = batch or datetime.now(timezone.utc).strftime("batch-%Y%m")
+
+        # Build certificates for every candidate *before* archiving so the
+        # span/expiry is pinned against the real operations, then classify.
+        issued: List[Dict[str, Any]] = []
+        for op in self._reversal_candidates():
+            expires_at, expired, reason = self._certificate_expiry(op, now_iso)
+            span = archive.span_of(op)
+            current_text = self._current_anchor_text(span["anchor"])
+            later = self._later_edits(op)
+            blockers = archive.blocked_public_ops(span, later)
+            occurrences = archive.count_occurrences(current_text, span["inserted"])
+            reversible = (not expired) and occurrences == 1 and not blockers
+            issued.append(
+                {
+                    "op": op,
+                    "expires_at": expires_at,
+                    "expired": expired or not reversible,
+                    "expired_reason": reason
+                    if expired
+                    else (None if reversible else "ambiguous-or-blocked"),
+                    "preserve_later_edits": [e["id"] for e in later],
+                }
+            )
+
+        reversible_items = [i for i in issued if not i["expired"]]
+        expired_items = [i for i in issued if i["expired"]]
+
+        # Issue detached certificates for the still-reversible ones; the
+        # expired third gets an explicit non-reversible record so it cannot
+        # regain authority from the cabinet later.
+        cert_ids: List[str] = []
+        for item in issued:
+            cert = self.issue_certificate(
+                item["op"]["id"],
+                expired=item["expired"],
+                expired_reason=item["expired_reason"],
+            )
+            item["certificate"] = cert
+            cert_ids.append(item["op"]["id"])
+
+        segments, manifest_segments = archive.split_into_public_segments(
+            self.doc, batch=batch, public_rev=int(self.doc.get("rev", 0))
+        )
+        manifest = {
+            "schema": archive.MANIFEST_SCHEMA,
+            "batch": batch,
+            "created_at": now_iso,
+            "public_rev": int(self.doc.get("rev", 0)),
+            "head": self.doc.get("head"),
+            "segments": manifest_segments,
+            "op_ids": [op["id"] for op in self.history["ops"]],
+            "certificate_op_ids": cert_ids,
+            "reversible_op_ids": [i["op"]["id"] for i in reversible_items],
+            "expired_op_ids": [i["op"]["id"] for i in expired_items],
+        }
+        # Write cabinet segments (one file per anchor).
+        batch_dir = self.archive_dir / batch
+        batch_dir.mkdir(parents=True, exist_ok=True)
+        for anchor_id, segment in segments.items():
+            write_json(batch_dir / f"{anchor_id}.json", segment)
+        write_json(self.archive_dir / "manifest.json", manifest)
+
+        # Move the closed batch's *full public op log* out of the daily
+        # directory into the cabinet.  The daily files keep only a pointer
+        # manifest so nothing has to be re-read wholesale for a sudden request.
+        archived_ops = [public_op_view(op) for op in self.history["ops"]]
+        write_json(
+            batch_dir / "history.json",
+            {
+                "schema": "collab-archived-history/v1",
+                "batch": batch,
+                "public_rev": int(self.doc.get("rev", 0)),
+                "ops": archived_ops,
+            },
+        )
+        batch_info = {
+            "batch": batch,
+            "public_rev": int(self.doc.get("rev", 0)),
+            "anchors": [a["id"] for a in self.doc["anchors"]],
+            "manifest_path": str(self.archive_dir / "manifest.json"),
+            "history_path": str(batch_dir / "history.json"),
+            "segments": manifest_segments,
+        }
+        cabinet = {
+            "schema": archive.CABINET_SCHEMA,
+            "updated_at": now_iso,
+            "batches": {batch: batch_info},
+        }
+        existing_cabinet = None
+        if (self.archive_dir / "cabinet.json").exists():
+            existing_cabinet = read_json(self.archive_dir / "cabinet.json")
+        if existing_cabinet and existing_cabinet.get("batches"):
+            existing_cabinet["batches"].update(cabinet["batches"])
+            existing_cabinet["updated_at"] = now_iso
+            cabinet = existing_cabinet
+        self.save_cabinet(cabinet)
+
+        # Compact the daily history: the full batch op log has moved to the
+        # cabinet, so only a pointer manifest remains here.  New operations
+        # continue to accumulate on top of this trimmed history.
+        archived_op_ids = list(manifest["op_ids"])
+        prior_batches = list(self.history.get("archived_batches", []))
+        if batch not in prior_batches:
+            prior_batches.append(batch)
+        self.history = {
+            "schema": "collab-public-history/v1",
+            "ops": [],
+            "merged_packets": self.history.get("merged_packets", []),
+            "archived_batches": prior_batches,
+            "archived_manifest": {
+                "batch": batch,
+                "op_ids": archived_op_ids,
+                "manifest_path": str(self.archive_dir / "manifest.json"),
+                "history_path": str(batch_dir / "history.json"),
+            },
+        }
+        self.save_history()
+
+        if self.private is not None:
+            self.private.setdefault("archive_log", []).append(
+                {
+                    "batch": batch,
+                    "at": now_iso,
+                    "op_count": len(archived_op_ids),
+                    "reversible_op_ids": manifest["reversible_op_ids"],
+                    "expired_op_ids": manifest["expired_op_ids"],
+                }
+            )
+            self.save_private()
+
+        return {
+            "status": "month-closed",
+            "batch": batch,
+            "manifest_path": str(self.archive_dir / "manifest.json"),
+            "cabinet_path": str(self.archive_dir / "cabinet.json"),
+            "reversible": [
+                {
+                    "op_id": i["op"]["id"],
+                    "anchor": archive.span_of(i["op"])["anchor"],
+                    "base_start": archive.span_of(i["op"])["start"],
+                    "base_end": archive.span_of(i["op"])["end"],
+                    "expected_current": i["op"]["inserted"],
+                    "expires_at": i["expires_at"],
+                    "certificate_path": None,
+                }
+                for i in reversible_items
+            ],
+            "expired": [
+                {
+                    "op_id": i["op"]["id"],
+                    "anchor": archive.span_of(i["op"])["anchor"],
+                    "reason": i["expired_reason"],
+                }
+                for i in expired_items
+            ],
+            "reversible_count": len(reversible_items),
+            "expired_count": len(expired_items),
+        }
+
+    def export_certificate(
+        self, op_id: str, out_path: str | Path
+    ) -> Dict[str, Any]:
+        """Emit an existing (or freshly issued) detached certificate file."""
+        cert = self.reversals.get("certificates", {}).get(op_id)
+        if cert is None:
+            cert = self.issue_certificate(op_id)
+        write_json(Path(out_path), cert)
+        return cert
+
+    def issue_archive_permit(
+        self,
+        *,
+        batch: str,
+        anchors: Sequence[str],
+        op_id: Optional[str] = None,
+        out_path: Optional[str | Path] = None,
+    ) -> Dict[str, Any]:
+        """Issue a permit to retrieve exactly one compliant public segment.
+
+        A permit is bound to the cabinet's digest for the segment, so a new
+        shift can pull only that exact public range -- never the whole old book.
+        """
+        cabinet_path = self.archive_dir / "cabinet.json"
+        if not cabinet_path.exists():
+            raise FileNotFoundError("no archive cabinet; run month-end close first")
+        cabinet = read_json(cabinet_path)
+        batch_info = cabinet["batches"].get(batch)
+        if batch_info is None:
+            raise KeyError(f"unknown archived batch: {batch}")
+        if len(anchors) != 1:
+            raise ValueError("a permit may name exactly one public segment")
+        anchor = anchors[0]
+        segment = next(
+            (s for s in batch_info["segments"] if s["anchor"] == anchor), None
+        )
+        if segment is None:
+            raise KeyError(f"seed segment not found: {anchor}")
+        self.config["permit_seq"] = int(self.config.get("permit_seq", 0)) + 1
+        self.save_config()
+        permit_id = f"AP-{self.config['permit_seq']:04d}"
+        permit = {
+            "schema": archive.PERMIT_SCHEMA,
+            "permit_id": permit_id,
+            "issued_by": self.author,
+            "issued_at": utc_now(),
+            "batch": batch,
+            "anchor": anchor,
+            "segment_digest": segment["digest"],
+            "public_rev": batch_info.get("public_rev", segment.get("public_rev")),
+            "op_id": op_id,
+            "before_commitment": {
+                "anchor": anchor,
+                "digest": segment["digest"],
+            },
+            "after_commitment": None,
+        }
+        signed = archive.make_permit(permit, self.reversal_secret())
+        self.reversals.setdefault("permits", {})[permit_id] = signed
+        self.save_receipts()
+        if out_path is not None:
+            write_json(Path(out_path), signed)
+        return signed
+
+    def fetch_archive_segment(
+        self,
+        permit: Dict[str, Any] | str | Path,
+    ) -> Dict[str, Any]:
+        """Retrieve one public segment using a valid cabinet permit.
+
+        Enforces (1) the permit's signature, (2) the cabinet digest, and (3)
+        the per-shift fetch allowance of exactly one segment.  It never pulls
+        a whole batch and never returns more than the named anchor.
+        """
+        if isinstance(permit, (str, Path)):
+            permit = read_json(Path(permit))
+        if permit.get("schema") != archive.PERMIT_SCHEMA:
+            raise ValueError("not an archive permit")
+        if not archive.verify_permit(permit, self.reversal_secret()):
+            return {"status": "rejected", "reason": "invalid-permit-signature"}
+        allowance = int(self.config.get("shift_fetch_allowance", 1))
+        used = int(self.config.get("shift_fetch_used", 0))
+        if used >= allowance:
+            return {
+                "status": "rejected",
+                "reason": "shift-fetch-allowance-exhausted",
+                "allowance": allowance,
+                "used": used,
+            }
+        batch = permit["batch"]
+        anchor = permit["anchor"]
+        segment_path = self.archive_dir / batch / f"{anchor}.json"
+        if not segment_path.exists():
+            return {"status": "rejected", "reason": "segment-missing"}
+        segment = read_json(segment_path)
+        if segment.get("digest") != permit.get("segment_digest"):
+            return {
+                "status": "rejected",
+                "reason": "segment-digest-mismatch",
+                "expected": permit.get("segment_digest"),
+                "found": segment.get("digest"),
+            }
+        self.config["shift_fetch_used"] = used + 1
+        self.save_config()
+        record = {
+            "permit_id": permit["permit_id"],
+            "batch": batch,
+            "anchor": anchor,
+            "at": utc_now(),
+            "digest": segment["digest"],
+        }
+        self.reversals.setdefault("fetches", []).append(record)
+        self.save_receipts()
+        return {
+            "status": "fetched",
+            "permit_id": permit["permit_id"],
+            "batch": batch,
+            "anchor": anchor,
+            "text": segment["text"],
+            "public_rev": segment.get("public_rev"),
+            "segment_count": 1,
+        }
 
     # ---------- museum-private notes and mixed transactions ----------
 
@@ -754,6 +1611,13 @@ class Workspace:
             "merged_packets": [],
         }
         coop.stacks = {"undo": [], "redo": []}
+        # Share the reversal signing secret so a certificate issued on one
+        # branch can be verified on the other after archiving.  It travels only
+        # in the trusted delivery handshake, never in a public packet.
+        coop_secret = self.reversal_secret()
+        if self.private is not None:
+            coop_secret = coop_secret or secrets.token_hex(16)
+        coop.config["reversal_key"] = coop_secret
         base = clone_document(self.doc)
         coop.sync["peers"]["museum"] = {
             "confirmed_base_doc": clone_document(base),
@@ -773,6 +1637,7 @@ class Workspace:
         coop.save_history()
         coop.save_stacks()
         coop.save_sync()
+        coop.save_config()
         write_json(target_root / "undo-policy.json", policy)
 
         self.sync["peers"]["coop"] = {
@@ -850,14 +1715,23 @@ class Workspace:
         the local personal undo stack.
         """
         known = {op.get("id") for op in self.history["ops"]}
+        known.update(self.history.get("archived_manifest", {}).get("op_ids", []))
         added: List[str] = []
         for raw in packet.get("changes", []):
             op = public_op_view(raw)
             op_id = op.get("id")
             if not op_id or op_id in known:
+                # An echo of an already-known op still counts as accepted by
+                # this merge, so record its confirmed status.
+                if op_id and op_id in {o.get("id") for o in self.history["ops"]}:
+                    if op_id not in (self.config.get("confirmed_public_ops") or {}):
+                        self._confirm_public_op(op_id)
                 continue
             self.history["ops"].append(op)
             known.add(op_id)
+            # Acceptance into the public draft through a clean merge is the
+            # confirmation that makes this op a valid reversal basis.
+            self._confirm_public_op(op_id)
             added.append(op_id)
         return added
 

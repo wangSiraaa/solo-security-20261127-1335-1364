@@ -103,6 +103,40 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--external", action="append", required=True)
     p.add_argument("--canary", action="append", default=[])
 
+    p = sub.add_parser("reversal-status", help="month-end: list still-reversible and expired edits")
+    p.add_argument("--root", required=True)
+
+    p = sub.add_parser("issue-certificate", help="issue a detached reversal certificate")
+    p.add_argument("--root", required=True)
+    p.add_argument("--op", required=True)
+    p.add_argument("--out", required=True)
+
+    p = sub.add_parser("apply-reversal", help="intake desk: consume a reversal certificate")
+    p.add_argument("--root", required=True)
+    p.add_argument("--certificate", required=True)
+    p.add_argument("--no-confirm", action="store_true", dest="no_confirm")
+    p.add_argument("--handoff-note")
+
+    p = sub.add_parser("receipt", help="query a reversal receipt / restored public version")
+    p.add_argument("--root", required=True)
+    p.add_argument("--id", required=True)
+
+    p = sub.add_parser("close-month", help="move a closed batch into the archive cabinet")
+    p.add_argument("--root", required=True)
+    p.add_argument("--batch")
+    p.add_argument("--now")
+
+    p = sub.add_parser("permit", help="issue an archive permit for one public segment")
+    p.add_argument("--root", required=True)
+    p.add_argument("--batch", required=True)
+    p.add_argument("--anchor", action="append", required=True)
+    p.add_argument("--op")
+    p.add_argument("--out", required=True)
+
+    p = sub.add_parser("fetch", help="new shift pulls back one permitted archive segment")
+    p.add_argument("--root", required=True)
+    p.add_argument("--permit", required=True)
+
     p = sub.add_parser("demo", help="run the built-in end-to-end scenario")
     p.add_argument("--root", default="demo-run")
 
@@ -135,6 +169,49 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         findings = scan_for_leaks(args.external, args.canary)
         _print_json({"clean": not findings, "findings": findings})
         return 0 if not findings else 4
+
+    if args.command == "reversal-status":
+        _print_json(Workspace(args.root).reversal_status_report())
+        return 0
+
+    if args.command == "issue-certificate":
+        ws = Workspace(args.root)
+        _print_json(ws.issue_certificate(args.op, out_path=args.out))
+        return 0
+
+    if args.command == "apply-reversal":
+        ws = Workspace(args.root)
+        report = ws.apply_reversal(
+            args.certificate,
+            confirm=not args.no_confirm,
+            handoff_note=args.handoff_note,
+        )
+        _print_json(report)
+        return 3 if report.get("status") == "conflict" else 0
+
+    if args.command == "receipt":
+        ws = Workspace(args.root)
+        _print_json(ws.restored_public_version(args.id))
+        return 0
+
+    if args.command == "close-month":
+        ws = Workspace(args.root)
+        _print_json(ws.close_month(batch=args.batch, now_iso=args.now))
+        return 0
+
+    if args.command == "permit":
+        ws = Workspace(args.root)
+        _print_json(
+            ws.issue_archive_permit(
+                batch=args.batch, anchors=args.anchor, op_id=args.op, out_path=args.out
+            )
+        )
+        return 0
+
+    if args.command == "fetch":
+        ws = Workspace(args.root)
+        _print_json(ws.fetch_archive_segment(args.permit))
+        return 0
 
     if args.command == "deliver":
         source = Workspace(args.source)

@@ -260,6 +260,131 @@ def run_demo(root: Path) -> Dict[str, Any]:
     authority_findings = scan_for_leaks([ac_dir, authority_exchange, am_dir / "outbox"], [CANARY, MIXED_CANARY])
     check("authority workflow has no privacy leak", authority_findings == [], authority_findings)
 
+    # 11. Reversal certificates, month-end close and the archive cabinet.
+    #     Two changes stay reversible, a third has expired; the closed batch is
+    #     moved into the cabinet and a new shift may fetch exactly one segment.
+    from datetime import datetime, timedelta, timezone
+
+    rev_root = root / "reversal-archive"
+    rev_exchange = rev_root / "exchange"
+    rev_exchange.mkdir(parents=True)
+    rm2 = Workspace.init(
+        rev_root / "museum",
+        role="museum",
+        author="museum",
+        anchors=[("A1", BASE_SENTENCE), ("A2", BASE_SENTENCE), ("A3", "第三句。")],
+    )
+    rm2.deliver_to(rev_root / "coop", exchange_packet=rev_exchange / "delivery.json")
+    rc2 = Workspace(rev_root / "coop")
+    rev_last = rc2.edit("A2", SECOND_EDIT, old=BASE_SENTENCE)  # last line, first confirmed
+    rc2.push(rev_exchange / "coop-last.json")
+    rm2.merge_packet(rev_exchange / "coop-last.json", answer_out=rev_exchange / "ans-last.json")
+    rc2.acknowledge_answer(rev_exchange / "ans-last.json")
+    rev_first = rm2.edit("A1", "潮光退回桥下。", old=BASE_SENTENCE)  # first line, later
+    rev_third = rm2.edit("A3", "第三句话。", old="第三句。")
+    rm2.push(rev_exchange / "museum-rest.json", peer="coop")
+    rc2.merge_packet(rev_exchange / "museum-rest.json", answer_out=rev_exchange / "ans-rest.json")
+    for op in rm2.history["ops"]:
+        if op["id"] == rev_third["id"]:
+            op["created_at"] = (
+                datetime.now(timezone.utc) - timedelta(days=90)
+            ).isoformat()
+    rm2.save_history()
+
+    rev_status = rm2.reversal_status_report()
+    by_id = {i["op_id"]: i for i in rev_status["items"]}
+    check(
+        "reversal pins the last identical line, not today's whole reverse",
+        by_id[rev_last["id"]]["anchor"] == "A2"
+        and by_id[rev_last["id"]]["base_start"] == 0
+        and by_id[rev_last["id"]]["base_end"] == len(SECOND_EDIT),
+        by_id[rev_last["id"]],
+    )
+    check(
+        "month-end lists exactly two reversible and one expired",
+        rev_status["reversible_count"] == 2 and rev_status["expired_count"] == 1,
+        rev_status,
+    )
+
+    # Issue the detached certificate before closing, then archive the batch.
+    detached = rc2.issue_certificate(rev_last["id"], out_path=rev_exchange / "cert-A2.json")
+    close_report = rm2.close_month(batch="batch-2026-11")
+    check(
+        "month-end close enumerates the two reversible and the expired third",
+        close_report["reversible_count"] == 2
+        and close_report["expired_count"] == 1
+        and {r["op_id"] for r in close_report["reversible"]} == {rev_last["id"], rev_first["id"]}
+        and close_report["expired"][0]["op_id"] == rev_third["id"],
+        close_report,
+    )
+    reopened = Workspace(rm2.root)
+    check("daily history is moved out of the daily directory", len(reopened.history["ops"]) == 0)
+    check(
+        "closed batch history lives in the cabinet",
+        (rm2.root / "archive" / "batch-2026-11" / "history.json").exists(),
+    )
+    try:
+        reopened.issue_certificate(rev_third["id"])
+        expired_regained = True
+    except Exception:
+        expired_regained = False
+    check("expired third cannot regain reversal authority", not expired_regained)
+
+    # A permit retrieves exactly one public segment; a second fetch is refused.
+    permit = rm2.issue_archive_permit(batch="batch-2026-11", anchors=["A2"])
+    fetched = Workspace(rm2.root).fetch_archive_segment(permit)
+    check(
+        "permit retrieves exactly one public segment",
+        fetched["status"] == "fetched" and fetched["segment_count"] == 1,
+        fetched,
+    )
+    again = Workspace(rm2.root).fetch_archive_segment(permit)
+    check(
+        "shift may not fetch a second segment from the old book",
+        again["status"] == "rejected"
+        and again["reason"] == "shift-fetch-allowance-exhausted",
+        again,
+    )
+
+    # New shift reopens and applies the detached certificate through the normal
+    # entry: the last line is reversed while the first line's later edit stays.
+    intake = Workspace(rm2.root)
+    applied = intake.apply_reversal(rev_exchange / "cert-A2.json")
+    check("intake applies verified detached certificate after archiving", applied["status"] == "applied", applied)
+    check(
+        "reversal keeps the first-place later edit and reverts only the last line",
+        intake.doc["anchors"][0]["text"] == "潮光退回桥下。"
+        and intake.doc["anchors"][1]["text"] == BASE_SENTENCE,
+        intake.doc["anchors"],
+    )
+    receipt = intake.restored_public_version(applied["receipt_id"])
+    check(
+        "receipt number returns the restored public version",
+        receipt["anchor"] == "A2" and receipt["anchor_text"] == BASE_SENTENCE,
+        receipt,
+    )
+
+    # Forged certificate must not touch the draft.
+    import copy as _copy
+
+    forged = _copy.deepcopy(detached)
+    forged["removed"] = "伪造"
+    before = intake.public_text()
+    forged_result = Workspace(rm2.root).apply_reversal(forged)
+    check(
+        "forged certificate cannot touch the live draft",
+        forged_result["status"] == "rejected"
+        and forged_result["reason"] == "invalid-signature"
+        and Workspace(rm2.root).public_text() == before,
+        forged_result,
+    )
+
+    rev_findings = scan_for_leaks(
+        [rev_root / "coop", rev_exchange, rm2.root / "outbox", rm2.root / "reports"],
+        [CANARY, MIXED_CANARY],
+    )
+    check("reversal/archive workflow has no privacy leak", rev_findings == [], rev_findings)
+
     report: Dict[str, Any] = {
         "ok": all(c["ok"] for c in checks),
         "root": str(root),
