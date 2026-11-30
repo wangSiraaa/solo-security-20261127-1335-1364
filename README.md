@@ -10,8 +10,9 @@
 ## 快速开始
 
 ```bash
-python3 demo.py          # 逐条演示下面每个场景
-python3 -m tests.run_tests   # 35 项自检（无 pytest 也可运行）
+python3 demo.py          # 逐条演示下面每个场景（探头认槽 + 读数单）
+python3 demo_frame.py    # 标定架合格证明：正单/换环/撤夹具自持/合成机位/两组织/现场会话
+python3 -m tests.run_tests   # 63 项自检（无 pytest 也可运行）
 ```
 
 ## 总体结构
@@ -25,8 +26,12 @@ probestation/
   plan.py       两路询问：预编并行计划 preplan / 在场点名器 rollcall
   calibrate.py  每支自己的分段标定曲线 + 读数单（未定名槽只留原始读数）
   scenarios.py  各演练场景的装配与“答案单”
-tests/          自检
-demo.py         端到端演示
+  frame.py      标定架域模型：探头+联接环+夹台装配、两档合格、替换史、防拼证覆盖查询
+  lab.py        收货试验室：本地夹具/工单必需档/领用资格三查，放行或挂账
+  session_bridge.py 在真实探头台会话中装夹、独立认槽、标定，签出获准装夹关系
+  frame_scenarios.py 四段叙述 + 整架重测 / 只测受影响 两种开发组织 + 现场流水线
+tests/          自检（test_suite.py 原有 37 项 + test_frame.py 新增 26 项）
+demo.py / demo_frame.py  端到端演示
 ```
 
 ## 安全/物理模型（要点）
@@ -117,3 +122,101 @@ P-D4 10101   P-E5 11010   P-F6 11111
 - 承诺仅在“每槽整轮至多缺 1 格”内成立；越界时输出可查歧义而非猜测，且
   **任何已写出的名字在穷举 720 种插入下都正确**（`test_beyond_guarantee_never_wrong_on_exhaustive_scan`）。
 - 这是演练模拟：密钥、随机数与设备均为虚构，不作真实安全用途。
+
+---
+
+# 标定架合格证明（探头 + 联接环 + 夹台）
+
+探头认槽/读数回答的是“哪支在哪槽、读数是多少”；本层回答更前面的问题：
+**这套标定架（探头 + 可拆联接环 + 夹台）在哪些量程上可以合法使用，
+旧的合格章修好以后还能保住哪些工位。** 见 `frame.py` / `lab.py` /
+`frame_scenarios.py`，演示 `demo_frame.py`，自检 `tests/test_frame.py`。
+
+## 两档、组合与“防拼证”不变量
+
+每个合格证明只针对 **一档**：`low`(低档) / `high`(高档)。可用的“组合”是
+**同一套装配上同时成立的档位子集**。核心不变量：
+
+> 低档来自一架、高档来自另一架——**永远不能**拼成“两档都过”。
+> “两档都已通过”只对**同一架、同一次合格**成立。
+
+实现上 `Qualification` 携带唯一 `assembly_id`，任何跨档查询（`cover` /
+`is_covered`）要求所有参与档共享该 `assembly_id`；`no_stitch` 是可执行的守卫，
+`run_both_orgs()["stitched_dual_accepted"]` 必须为 `False`。
+
+## 装配与替换史
+
+- `Assembly.build(probe, ring, clamp)` 由三者**接口指纹**导出 `assembly_id`；
+  外观相同的 R2 联接环因接口指纹不同 -> 新 `assembly_id`，绝不可能冒充旧架。
+- `ReplacementLog` 记录有序替换；`classify_replacement` 区分“真实改变”与
+  “同值复位”（`real_change=False`）。接口依赖：
+  - `low` 只依赖 **探头座**（seat），换环不影响低档旧证据；
+  - `high` 依赖 **探头座 + 联接环**，联接环一旦真实改变，高档必须重测。
+
+## 核架席的逐档结论与两条来源
+
+`review_desk(prior, assembly, replacements, measured_ranges, failed_ranges)`
+对每一档给出结论，并标注证据来源：
+
+| 状态 | 含义 |
+|---|---|
+| `retested` | 本架**现场实际重测**通过（用 `demo_frame.py` 的“现场见证/复用依据”区分） |
+| `retained` | 实际未变接口（`low`:座；`high`:座+环）可证兼容，**保留旧有效测试** |
+| `not_qualified` | 本架重测失败，或无可用旧证据 |
+
+- 本架**实测失败**的档永远不能被旧纸面覆盖（`failed_ranges`）。
+- 保留的证据仍可被接收者核对：`verify_retained` 检查该档确实存在于所引旧证明、
+  且依赖指纹（座/环）与旧证明相符。
+
+## 收货试验室：实际模拟用架 or 带原因挂账
+
+`ReceivingLab.receive` 独立核对三件本地事，再加合格覆盖：
+
+1. 本地夹具确实存在（`install_clamp` / `withdraw_clamp`）；
+2. 单份合格证明覆盖工单**全部必需档**（型号门/ `required_model` 也检查）；
+3. 若工单含高档，**本地夹具必须高档自持**（`stably_holds_high`）；
+4. 领用人员资格覆盖所需档（`StaffCredential`）。
+
+全部满足 -> 发出 `SimulatedUseFrame`（实际模拟用架）；否则以明确原因 `hung`
+（挂账）。注意第 3 条是**独立本地闸门**：纸面两档都成立，但收货所装夹具高档
+不自持时，双档仍不能兑现（只可交低档单）。
+
+## 四段指定叙述（`frame_scenarios.py`）
+
+1. **正单**：原型号探头已认证，新架低/高**实测均过** -> 双档工单获得可查验收章
+   （`main_order_dual_pass`，两档均 `retested`）。
+2. **换同款 R2**：已支持低档，**实测高档不合格** -> 窗口可接低档工单、挡双档
+   （`swap_identical_ring_high_fails`；旧高档仍在档但不得拼到新架）。
+3. **撤高档自持**：还原两档证明，但只撤掉收货所装夹具的高档自持 -> 双档同样
+   不能兑现，低档可交（`withdraw_installed_clamp_high_hold`）。
+4. **合成机位**：验收员把原证明与后续修订并排，逐版回答“各覆盖哪些可交工单”
+   （`synthetic_bench`，按“实际可交”而非“纸面覆盖”给出）。
+
+## 两种开发组织，同一变动历史
+
+`run_both_orgs()` 在同一 R2 换环、高档实际不过的历史上比较：
+
+- **整架重测** `org_whole_rig_retest`：换后整架重测，把所有用档 + 一次真实装配
+  **锁为一个整体**（`whole-unit lock` 绑定 `assembly_id` + 两轮标准样
+  `std-1/std-2`）；中途拆换会改变 `assembly_id`，锁无法跨架成立 -> 防拼证。
+- **只测受影响** `org_impact_only_retest`：只测受影响的联接环与直接依赖的档，
+  对其余已测部分签发**独立复用依据**（`retained`，附旧证明 id 与指纹），
+  条件是未变接口可证兼容且旧事实可被接收者核对（`verify_retained == []`）。
+
+两者交付结论一致（本历史下均只得低档），且都拒绝把“修前过一档 + 修后过另一档”
+拼成从未在任何一架上成立的两档证明；`run_work_orders_both_orgs()` 进一步把两组
+工作单（双档 / 仅低档）分别走完，两组织结果相同。
+
+## 在真实探头台会话中完成（`session_bridge.py`）
+
+`qualify_in_session()` 把装夹、**独立探头认槽**与标定放回原探头台的真实会话里：
+
+1. 跑既有 `run_preplan` 会话，由**响应位 + 单槽单支 + 回单认证**认出 `slot` 上
+   实际是哪支探头（绝不靠零件名或槽序推断）；
+2. 用该身份**自己的分段曲线**对当天原始读数换算（复用 `calibrate`）；
+3. 识别出的身份必须等于本架探头 -> 才签出**获准装夹关系** `ApprovedClamp`；
+4. 把获准装夹关系、有效档位、替换记录一并交给核架席，生成收货可用合格范围。
+
+`review_desk(..., approved_clamp=...)` 是硬闸门：现场未在预期工位认回本架探头时，
+即便某档自称“实测通过”也一档不发（`test_review_desk_ignores_measured_pass_without_session_approval`）。
+这正对应任务要求：**新证明不能靠导入旧的整机报告或仅看零件名续号**。

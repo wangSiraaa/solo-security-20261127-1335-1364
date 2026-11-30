@@ -36,4 +36,11 @@ Security model (all local, fictional hardware):
 Nothing here talks to real hardware; everything is deterministic given a
 seed and uses only the standard library (HMAC-SHA256 as the message
 authentication primitive).
+
+Frame qualification layer (``frame`` / ``lab`` / ``frame_scenarios``) builds on
+the above to model a probe + connecting-ring + clamp assembly, its two-range
+(``low`` / ``high``) qualifications and replacement history, and answers which
+work orders a repaired frame may legitimately cover -- refusing to stitch a
+low pass from one frame with a high pass from another into a two-range proof
+that never held on any single frame.
 """
