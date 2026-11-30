@@ -21,5 +21,9 @@ echo "== Separate-process CLI scenario =="
 bash examples/scenario.sh /workspace/cli-run
 
 echo
+echo "== Consent-excerpt CLI scenario (frozen + reissue) =="
+bash examples/consent_scenario.sh /workspace/consent-run
+
+echo
 echo "Privacy audit and all scenarios passed."
 echo "See /workspace/demo-run/DEMO-REPORT.md and /workspace/cli-run/audit.json"

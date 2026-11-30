@@ -22,6 +22,15 @@ from .document import (
     resolve_span,
     splice,
 )
+from .consent import (
+    RECEIPT_SCHEMA,
+    REGISTRY_SCHEMA,
+    authorization_matches,
+    build_excerpt,
+    registry_entry,
+    render_attribution,
+    validate_excerpt,
+)
 from .merge import merge_documents
 from .privacy import (
     ANSWER_SCHEMA,
@@ -34,6 +43,7 @@ WORKSPACE_SCHEMA = "collab-workspace/v1"
 PRIVATE_SCHEMA = "collab-museum-private/v1"
 CONFLICT_SCHEMA = "collab-conflict/v1"
 POLICY_SCHEMA = "collab-undo-policy/v1"
+CONSENT_POLICIES = ("frozen", "reissue")
 
 
 def utc_now() -> str:
@@ -120,6 +130,8 @@ class Workspace:
             "public_seq": 0,
             "packet_seq": 0,
             "conflict_seq": 0,
+            "consent_seq": 0,
+            "receipt_seq": 0,
             "created_at": utc_now(),
         }
         doc = new_document(anchors)
@@ -150,6 +162,8 @@ class Workspace:
                 "delivered_public_ops": {},
                 "sent_packets": {},
                 "confirmed_packets": [],
+                "consents": {},
+                "print_frames": {},
             }
             write_json(private_dir / "private.json", private, mode=0o600)
             os.chmod(private_dir / "private.json", 0o600)
@@ -218,7 +232,479 @@ class Workspace:
     def public_text(self) -> str:
         return self.public_txt.read_text(encoding="utf-8")
 
-    # ---------- public editing, undo and redo ----------
+    def next_consent_id(self) -> str:
+        self.config["consent_seq"] = int(self.config.get("consent_seq", 0)) + 1
+        consent_id = f"CN-{self.config['consent_seq']:04d}"
+        self.save_config()
+        return consent_id
+
+    def next_receipt_id(self) -> str:
+        self.config["receipt_seq"] = int(self.config.get("receipt_seq", 0)) + 1
+        receipt_id = f"RCPT-{self.config['receipt_seq']:04d}"
+        self.save_config()
+        return receipt_id
+
+    # ---------- print frames, consent excerpts and print receipts ----------
+    #
+    # The printing desk owns the concrete frames, its own published anchors and
+    # which session each frame may print in.  The museum/consent desk owns the
+    # private annotation and the author's exact-segment approval.  They meet
+    # only through a narrow excerpt plus a real outgoing authorization.
+
+    def register_print_frame(
+        self, frame: str, *, anchor: str, session: str
+    ) -> Dict[str, Any]:
+        """Printing desk: record a frame's reserved anchor and its one session."""
+        if not frame or not anchor or not session:
+            raise ValueError("frame, anchor and session are required")
+        if not any(a["id"] == anchor for a in self.doc["anchors"]):
+            raise KeyError(f"unknown public anchor: {anchor}")
+        frames = self.private["print_frames"]
+        if frame in frames:
+            raise ValueError(f"print frame already registered: {frame}")
+        record = {"anchor": anchor, "session": session, "created_at": utc_now()}
+        frames[frame] = record
+        self.save_private()
+        return {"frame": frame, **record}
+
+    def _set_frame(self, frame: str, *, anchor: str, session: str) -> None:
+        if not frame or not anchor or not session:
+            raise ValueError("frame, anchor and session are required")
+        if not any(a["id"] == anchor for a in self.doc["anchors"]):
+            raise KeyError(f"unknown public anchor: {anchor}")
+        self.private["print_frames"][frame] = {
+            "anchor": anchor,
+            "session": session,
+            "created_at": utc_now(),
+        }
+        self.save_private()
+
+    def _note_by_id(self, note_id: str) -> Dict[str, Any]:
+        if self.private is None:
+            raise PermissionError("private annotations exist only in museum store")
+        note = next(
+            (n for n in self.private["annotations"] if n["id"] == note_id), None
+        )
+        if note is None:
+            raise KeyError(f"private annotation not found: {note_id}")
+        return note
+
+    def _frame_or_register(
+        self, *, frame: str, anchor: str, session: str
+    ) -> Dict[str, Any]:
+        frames = self.private["print_frames"]
+        if frame not in frames:
+            return self.register_print_frame(frame, anchor=anchor, session=session)
+        return {"frame": frame, **frames[frame]}
+
+    def issue_consent(
+        self,
+        note_id: str,
+        *,
+        segment: str,
+        frame: str,
+        session: str,
+        attribution: str = "",
+        attribution_mode: str = "suffix",
+        deadline: Optional[str] = None,
+        policy: str = "frozen",
+        anchor: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Consent desk: approve exactly one contiguous segment of a note.
+
+        ``policy='frozen'`` freezes a minimal excerpt plus deadline at signature.
+        ``policy='reissue'`` pins the current annotation version and segment now
+        and mints a fresh certificate before each real print grant.
+        """
+        if self.private is None:
+            raise PermissionError("consent excerpts require museum-private storage")
+        if policy not in CONSENT_POLICIES:
+            raise ValueError(f"unknown consent policy: {policy}")
+        if not segment:
+            raise ValueError("must approve at least one character")
+        note = self._note_by_id(note_id)
+        if note.get("withdrawn"):
+            raise PermissionError("cannot consent to a withdrawn annotation")
+        if segment not in note["text"]:
+            raise ValueError("approved segment is not an exact substring of the note")
+
+        anchor_id = anchor or note["anchor"]
+        frame_anchor = (
+            self.private["print_frames"].get(frame, {}).get("anchor", anchor_id)
+        )
+        if frame_anchor != anchor_id:
+            raise ValueError(
+                f"frame {frame} is reserved at {frame_anchor}, not {anchor_id}"
+            )
+        self._frame_or_register(frame=frame, anchor=frame_anchor, session=session)
+
+        consent_id = self.next_consent_id()
+        base_fields = dict(
+            consent_id=consent_id,
+            frame=frame,
+            frame_anchor=frame_anchor,
+            session=session,
+            segment=segment,
+            attribution=attribution,
+            attribution_mode=attribution_mode,
+            created_at=utc_now(),
+            policy=policy,
+        )
+        record: Dict[str, Any] = {
+            "consent_id": consent_id,
+            "note_id": note_id,
+            "anchor": anchor_id,
+            "policy": policy,
+            "segment": segment,
+            "attribution": attribution,
+            "attribution_mode": attribution_mode,
+            "frame": frame,
+            "frame_anchor": frame_anchor,
+            "session": session,
+            "created_at": base_fields["created_at"],
+            "deadline": deadline,
+            "revoked": False,
+            "revocation": None,
+            "amendments": [],
+            "reissues": [],
+            "printed": [],
+        }
+        record["source_snapshot"] = {
+            "version": int(note.get("revision", 0)),
+            "text": note["text"],
+            "anchor": note["anchor"],
+            "note_revision": int(note.get("revision", 0)),
+            "snapshot_at": utc_now(),
+        }
+        if policy == "frozen":
+            # The excerpt is a frozen manuscript; later note edits do not touch
+            # it.  Retain the source snapshot anyway as accessible evidence.
+            record["source_evidence"] = record["source_snapshot"]
+            excerpt_id = f"{consent_id}-X1"
+            excerpt = build_excerpt(
+                excerpt_id=excerpt_id,
+                deadline=deadline,
+                **base_fields,
+            )
+            record["frozen_excerpt"] = excerpt
+            record["current_excerpt"] = excerpt
+            self.private["consents"][consent_id] = record
+            self.private["journal"].append(
+                {
+                    "id": self.next_internal_id("CN"),
+                    "kind": "consent-frozen",
+                    "created_at": utc_now(),
+                    "consent_id": consent_id,
+                    "excerpt_id": excerpt_id,
+                    "note_id": note_id,
+                }
+            )
+            self.save_private()
+            return {
+                "consent_id": consent_id,
+                "policy": policy,
+                "excerpt": excerpt,
+                "note_id": note_id,
+                "segment": segment,
+                "frame": frame,
+                "frame_anchor": frame_anchor,
+                "session": session,
+                "deadline": deadline,
+            }
+
+        # Re-issue policy: no excerpt yet; the certificate is minted at issuance
+        # time from the pinned snapshot.
+        self.private["consents"][consent_id] = record
+        self.private["journal"].append(
+            {
+                "id": self.next_internal_id("CN"),
+                "kind": "consent-pinned",
+                "created_at": utc_now(),
+                "consent_id": consent_id,
+                "note_id": note_id,
+                "note_revision": record["source_snapshot"]["note_revision"],
+                "segment": segment,
+            }
+        )
+        self.save_private()
+        return {
+            "consent_id": consent_id,
+            "policy": policy,
+            "note_id": note_id,
+            "segment": segment,
+            "frame": frame,
+            "frame_anchor": frame_anchor,
+            "session": session,
+            "source": {
+                "version": record["source_snapshot"]["note_revision"],
+                "anchor": anchor_id,
+                "segment": segment,
+            },
+        }
+
+    def _mint_excerpt(self, record: Dict[str, Any], *, purpose: str) -> Dict[str, Any]:
+        consent_id = record["consent_id"]
+        excerpt_id = f"{consent_id}-X{len(record.get('reissues', [])) + 2}"
+        excerpt = build_excerpt(
+            excerpt_id=excerpt_id,
+            consent_id=consent_id,
+            frame=record["frame"],
+            frame_anchor=record["frame_anchor"],
+            session=record["session"],
+            segment=record["segment"],
+            attribution=record["attribution"],
+            attribution_mode=record["attribution_mode"],
+            created_at=utc_now(),
+            deadline=record.get("deadline"),
+            policy=purpose,
+        )
+        return excerpt
+
+    def render_excerpt(
+        self,
+        consent_id: str,
+        *,
+        for_delivery: bool = False,
+        anchor: Optional[str] = None,
+        session: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Mint or hand back a narrow excerpt for a consent.
+
+        For ``frozen`` consents the first excerpt is reused verbatim.  For
+        ``reissue`` consents a fresh certificate is built here, again containing
+        only the approved segment.  ``for_delivery`` additionally returns the
+        allowlisted registry entry to attach to a real packet.
+        """
+        if self.private is None:
+            raise PermissionError("consent excerpts require museum-private storage")
+        record = self.private["consents"].get(consent_id)
+        if record is None:
+            raise KeyError(f"unknown consent: {consent_id}")
+        if record.get("revoked"):
+            raise PermissionError(
+                f"consent {consent_id} was revoked by {record['revocation']}"
+            )
+        if anchor is not None and anchor != record["frame_anchor"]:
+            raise ValueError(
+                f"frame {record['frame']} is reserved at {record['frame_anchor']}, not {anchor}"
+            )
+        if session is not None and session != record["session"]:
+            raise ValueError(
+                f"consent {consent_id} is valid only in session {record['session']}"
+            )
+        if self._expired(record):
+            raise PermissionError(f"consent {consent_id} is past its deadline")
+        if record.get("current_public") is None:
+            record["current_public"] = next(
+                (a["text"] for a in self.doc["anchors"] if a["id"] == record["frame_anchor"]),
+                None,
+            )
+
+        if record["policy"] == "frozen":
+            excerpt = record["frozen_excerpt"]
+        else:
+            excerpt = self._mint_excerpt(record, purpose="exact-segment-only")
+            record["reissues"].append({"excerpt_id": excerpt["excerpt_id"], "at": utc_now()})
+            record["current_excerpt"] = excerpt
+            self.save_private()
+
+        result: Dict[str, Any] = {"consent_id": consent_id, "excerpt": excerpt}
+        if for_delivery:
+            result["registry_entry"] = registry_entry(excerpt)
+        return result
+
+    def _expired(self, record: Dict[str, Any]) -> bool:
+        deadline = record.get("deadline")
+        if not deadline:
+            return False
+        return utc_now() > str(deadline)
+
+    def amend_consent(self, consent_id: str, *, segment: str) -> Dict[str, Any]:
+        """Further approval tied to the first issued excerpt id."""
+        record = self.private["consents"].get(consent_id)
+        if record is None:
+            raise KeyError(f"unknown consent: {consent_id}")
+        if record.get("revoked"):
+            raise PermissionError(f"consent {consent_id} is already revoked")
+        first = (record.get("frozen_excerpt") or {}).get("excerpt_id")
+        record["amendments"].append(
+            {
+                "to_excerpt": first,
+                "segment": segment,
+                "at": utc_now(),
+            }
+        )
+        self.private["journal"].append(
+            {
+                "id": self.next_internal_id("CN"),
+                "kind": "consent-amended",
+                "created_at": utc_now(),
+                "consent_id": consent_id,
+                "refers_to": first,
+                "segment": segment,
+            }
+        )
+        self.save_private()
+        return {"consent_id": consent_id, "refers_to": first, "segment": segment}
+
+    def revoke_consent(
+        self, consent_id: str, *, deadline_reached: bool = False, deadline: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Withdrawal must name the first issued excerpt; only blocks later use.
+
+        Readers who already received a copy are not rewritten by this act.
+        """
+        record = self.private["consents"].get(consent_id)
+        if record is None:
+            raise KeyError(f"unknown consent: {consent_id}")
+        first = (record.get("frozen_excerpt") or {}).get("excerpt_id")
+        if deadline_reached:
+            record["deadline_reached"] = True
+            if deadline is not None:
+                record["deadline"] = deadline
+        if not record.get("printed"):
+            raise PermissionError(
+                f"consent {consent_id} has no subsequent contact; nothing to revoke"
+            )
+        record["revoked"] = True
+        record["revocation"] = "by-consent-author"
+        record["revocation_refers_to"] = first
+        record["revoked_at"] = utc_now()
+        record["already_printed"] = [p["receipt_id"] for p in record["printed"]]
+        self.private["journal"].append(
+            {
+                "id": self.next_internal_id("CN"),
+                "kind": "consent-revoked",
+                "created_at": utc_now(),
+                "consent_id": consent_id,
+                "refers_to": first,
+                "already_printed": record["already_printed"],
+            }
+        )
+        self.save_private()
+        return {
+            "consent_id": consent_id,
+            "refers_to": first,
+            "revoked": True,
+            "already_printed": record["already_printed"],
+            "note": "already delivered copies are not rewritten by revocation",
+        }
+
+    def print_excerpt(
+        self,
+        consent_id: str,
+        excerpt: Dict[str, Any],
+        *,
+        packet_path: str | Path,
+        frame: str,
+        anchor: str,
+        session: str,
+    ) -> Dict[str, Any]:
+        """Printing desk: replace only the public span for this session.
+
+        Requires (1) the narrow excerpt, (2) a real outgoing packet that
+        authorizes exactly this excerpt, (3) the frame's reserved anchor and
+        session.  A coincidental identical substring with no authorization is
+        rejected rather than attributed by guessing.
+        """
+        if self.private is None:
+            raise PermissionError("printing verification requires museum store")
+        validate_excerpt(excerpt)
+        record = self.private["consents"].get(consent_id)
+        if record is None:
+            raise KeyError(f"unknown consent: {consent_id}")
+        if excerpt.get("consent_id") != consent_id:
+            raise ValueError("excerpt does not match the named consent")
+        if record.get("revoked"):
+            raise PermissionError(
+                f"consent {consent_id} was revoked by {record['revocation']}"
+            )
+        if self._expired(record):
+            raise PermissionError(f"consent {consent_id} is past its deadline")
+
+        frame_record = self.private["print_frames"].get(frame)
+        if frame_record is None:
+            raise ValueError(f"unknown print frame: {frame}")
+        if frame_record["anchor"] != anchor or record["frame_anchor"] != anchor:
+            raise PermissionError(
+                f"frame {frame} must print at its reserved anchor {frame_record['anchor']}"
+            )
+        if excerpt.get("frame") != frame or excerpt.get("frame_anchor") != anchor:
+            raise PermissionError("excerpt was not issued for this frame and anchor")
+        if frame_record["session"] != session or excerpt.get("session") != session:
+            raise PermissionError(
+                f"frame {frame} may print only in session {frame_record['session']}"
+            )
+
+        packet = read_json(Path(packet_path))
+        if not authorization_matches(excerpt, packet.get("consent_authorizations")):
+            raise PermissionError(
+                "no matching consent authorization in the outgoing packet; "
+                "an identical substring cannot be attributed by guessing"
+            )
+
+        anchor_text = next(a for a in self.doc["anchors"] if a["id"] == anchor)["text"]
+        segment = excerpt["segment"]
+        matches: List[int] = []
+        at = anchor_text.find(segment)
+        while at != -1:
+            matches.append(at)
+            at = anchor_text.find(segment, at + max(1, len(segment)))
+        if len(matches) != 1:
+            raise ValueError(
+                f"approved segment is not unique in anchor {anchor}: "
+                f"{len(matches)} match(es)"
+            )
+        start = matches[0]
+        end = start + len(segment)
+
+        printed = render_attribution(
+            segment, excerpt.get("attribution", ""), excerpt.get("attribution_mode", "suffix")
+        )
+        receipt_id = self.next_receipt_id()
+        op = self.edit(
+            anchor,
+            printed,
+            start=start,
+            end=end,
+            kind="print-excerpt",
+            extra={
+                "receipt_id": receipt_id,
+                "consent_id": consent_id,
+                "excerpt_id": excerpt["excerpt_id"],
+            },
+        )
+        receipt = {
+            "schema": RECEIPT_SCHEMA,
+            "receipt_id": receipt_id,
+            "consent_id": consent_id,
+            "excerpt_id": excerpt["excerpt_id"],
+            "excerpt_digest": excerpt["digest"],
+            "frame": frame,
+            "frame_anchor": anchor,
+            "session": session,
+            "printed_text": printed,
+            "consent_deadline": record.get("deadline"),
+            "published_span": {"anchor": anchor, "start": start, "end": start + len(printed)},
+            "public_op_id": op["id"],
+            "created_at": utc_now(),
+            "status": "printed",
+        }
+        path = self.root / "reports" / f"{receipt_id}-receipt.json"
+        write_json(path, receipt)
+        record["printed"].append(
+            {
+                "receipt_id": receipt_id,
+                "excerpt_id": excerpt["excerpt_id"],
+                "session": session,
+                "anchor": anchor,
+                "at": receipt["created_at"],
+            }
+        )
+        self.save_private()
+        return receipt
+
+
 
     def _append_public_op(self, op: Dict[str, Any]) -> None:
         self.history["ops"].append(op)
@@ -532,6 +1018,7 @@ class Workspace:
             "anchor": anchor_id,
             "placement": placement,
             "text": text,
+            "revision": 1,
             "created_at": utc_now(),
             "full_text_start": None,
             "full_text_end": None,
@@ -589,6 +1076,7 @@ class Workspace:
             note_action = "updated"
             note_before = deepcopy(note)
             note["text"] = note_text
+            note["revision"] = int(note.get("revision", 0)) + 1
             note["mixed_op_id"] = internal_id
             note["updated_at"] = utc_now()
         else:
@@ -599,6 +1087,7 @@ class Workspace:
                 "anchor": anchor_id,
                 "placement": placement,
                 "text": note_text,
+                "revision": 1,
                 "created_at": utc_now(),
                 "full_text_start": None,
                 "full_text_end": None,
@@ -822,6 +1311,17 @@ class Workspace:
             kind=kind,
         )
         out_path = Path(out_path)
+        authorizations: List[Dict[str, Any]] = []
+        for consent_id, record in self.private["consents"].items() if self.private else []:
+            if record.get("revoked"):
+                continue
+            excerpt = record.get("current_excerpt")
+            if excerpt is None:
+                continue
+            authorizations.append(registry_entry(excerpt))
+        if authorizations:
+            packet["consent_authorizations"] = authorizations
+            packet["consent_schema"] = REGISTRY_SCHEMA
         write_json(out_path, packet)
         write_json(self.root / "outbox" / f"{packet_id}.json", packet)
 

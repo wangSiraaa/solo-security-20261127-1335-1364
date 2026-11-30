@@ -193,6 +193,44 @@ museum.undo_mixed(result["internal_id"])
 
 公开编号只数公开变化；纯私有注不占用、不断开公开编号。
 
+## 局部摘编授权与刊印（同意摘件）
+
+馆内旁注全在 `private/`，一条旁注里可能只有几个字获准进入某一期节目。为此增加了一条旁路：作者按**确切连续摘段**、**指定场次**和**指定刊印框**授权；细窄的「同意摘件」才可外发，刊印岗凭真实外发包校验后只替换该场公开段。
+
+关键约束：
+
+- 授权必须与旁注中一段**确切文字**匹配；摘件只含该段、署名方式、框/场次和同意编号，**不含**完整旁注、相邻文字、全文绝对偏移或改稿次数。
+- 同字片段若外发包里没有对应的同意登记（`consent_authorizations`），刊印校验直接拒绝，**不靠猜测**冒领署名。
+- 摘件漂移即失效：改了一字、前后文变动或摘要不匹配都会使摘件无效。
+
+两种同意生命周期，共用同一拍次与同意边界：
+
+- **frozen**：签字时冻结一个最小摘件与期限；后续旁注改词/移位不影响已冻结件。修改与撤回必须对到**首发的摘件编号**。
+- **reissue**：签字钉住当时的旁注版本与精确选段；每次真实授予排印前再签发只含获准部分的凭件，旧源与旧凭件保留为可访问证据，减少无用副本。
+
+刊印岗自己维护 `frame → (锚点, 场次)` 映射（`frame-set`），并据此拒绝换场或改动原预留框的排印。撤回只阻止后续使用，**已送出的读者不会被重写**；仅有后续联系、从未刊出的未授权稿则不可撤回。
+
+```bash
+# 刊印岗预留框
+./collab frame-set --root museum --frame F1 --anchor N1 --session S-A
+
+# 作者按确切摘段授权（frozen 或 reissue）
+./collab consent --root museum --note NT-0001 --segment '北窗可留半扇' \
+  --frame F1 --session S-A --policy frozen --deadline '2030-01-01T00:00:00+00:00'
+
+# 取窄摘件，并让真实外发包携带对应同意登记
+./collab excerpt --root museum --consent CN-0001 --for-delivery --out excerpt.json
+./collab push --root museum --peer coop --out exchange/packet.json
+
+# 刊印岗校验摘件 + 外发包，只替换该场公开段
+./collab print --root museum --consent CN-0001 --excerpt excerpt.json \
+  --packet exchange/packet.json --frame F1 --anchor N1 --session S-A
+```
+
+若管理员只把准备付印的前半句换成「北窗须留半扇」而同意仍是原字，`print` 会因公开段不再包含确切获准段而拒绝；仍用原摘件、恢复公开段后才能刊出。若另排别场或改了原预留框，同样拒绝。
+
+核对流程见 `examples/consent_scenario.sh`（真实的多进程 CLI：一笔已刊出、一笔仅联系未刊出的草稿），以及 `collab_editor/demo.py` 第 11 组断言。
+
 ## 主要模块
 
 - `collab_editor/document.py`：稳定锚点公开文档和 span 编辑。

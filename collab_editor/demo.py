@@ -14,6 +14,10 @@ SECOND_EDIT = "潮水漫过桥下。"
 REOPEN_EDIT = "潮水涌过桥下。"
 CANARY = "CANARY-PRIVATE-NOTE-7F3A：第一句的双关旁注，绝不能出门。"
 MIXED_CANARY = "CANARY-MIXED-NOTE-9C21：混合笔中的私有原句考证。"
+SEGMENT = "北窗可留半扇"
+PREPARED = "今夜北窗可留半扇。"
+TAINTED = "今夜北窗须留半扇。"
+CONSENT_FOOTNOTE = "CONSENT-CANARY：未经批准的说明旁注，不得进入同意摘件。"
 
 
 def _anchor_ids(report: Dict[str, Any]) -> List[str]:
@@ -259,6 +263,69 @@ def run_demo(root: Path) -> Dict[str, Any]:
     check("coop can redo its withdrawal", ac.public_text().strip() == "甲乙")
     authority_findings = scan_for_leaks([ac_dir, authority_exchange, am_dir / "outbox"], [CANARY, MIXED_CANARY])
     check("authority workflow has no privacy leak", authority_findings == [], authority_findings)
+
+    # 11. Consent excerpt -> printing desk.  Exactly one approved segment may
+    #     cross the boundary; the printing desk checks a real outgoing packet
+    #     before replacing only the public span, and a tampered prepared half
+    #     with an unchanged consent must not print.
+    consent_root = root / "consent-print"
+    consent_exchange = consent_root / "exchange"
+    consent_exchange.mkdir(parents=True)
+    cn_dir = consent_root / "museum"
+    cn = Workspace.init(
+        cn_dir,
+        role="museum",
+        author="museum",
+        anchors=[("N1", "待定台词。"), ("N2", "另一句底稿。")],
+    )
+    seg_note = cn.add_private_note("N1", "北窗可留半扇，值夜人从楼后进")
+    cn.add_private_note("N1", CONSENT_FOOTNOTE)  # unauthorized neighbouring note
+    consent = cn.issue_consent(
+        seg_note["id"], segment=SEGMENT, frame="F1", session="S-A", policy="frozen"
+    )
+    check("consent is frozen to the exact approved segment", consent["excerpt"]["segment"] == SEGMENT)
+    prepared = cn.edit("N1", PREPARED, old="待定台词。")
+    cn.render_excerpt(consent["consent_id"], for_delivery=True)
+    cn.push(consent_exchange / "consent-packet.json", peer="coop")
+    excerpt = cn.render_excerpt(consent["consent_id"])["excerpt"]
+    packet_text = (consent_exchange / "consent-packet.json").read_text(encoding="utf-8")
+    check("outgoing packet carries no neighbour text", "值夜人" not in packet_text)
+    check("outgoing packet carries no unauthorized footnote", CONSENT_FOOTNOTE not in packet_text)
+    receipt = cn.print_excerpt(
+        consent["consent_id"], excerpt,
+        packet_path=consent_exchange / "consent-packet.json",
+        frame="F1", anchor="N1", session="S-A",
+    )
+    check("approved segment is printed", SEGMENT in cn.public_text())
+    check("only the exact segment is printed", receipt["printed_text"] == SEGMENT)
+    check("neighbouring note text never reaches the page", "值夜人从楼后进" not in cn.public_text())
+
+    # Tamper trap: admin swaps 可->须 in the prepared half; consent unchanged.
+    cn.edit("N1", TAINTED, old=PREPARED)
+    with_raises = False
+    try:
+        cn.print_excerpt(
+            consent["consent_id"], excerpt,
+            packet_path=consent_exchange / "consent-packet.json",
+            frame="F1", anchor="N1", session="S-A",
+        )
+    except ValueError:
+        with_raises = True
+    check("tampered prepared half with unchanged consent cannot print", with_raises)
+    # Restore and print with the original excerpt.
+    cn.edit("N1", PREPARED, old=TAINTED)
+    receipt2 = cn.print_excerpt(
+        consent["consent_id"], excerpt,
+        packet_path=consent_exchange / "consent-packet.json",
+        frame="F1", anchor="N1", session="S-A",
+    )
+    check("original excerpt still prints once the half is restored", receipt2["printed_text"] == SEGMENT)
+
+    consent_findings = scan_for_leaks(
+        [cn_dir / "outbox", cn_dir / "reports", consent_exchange],
+        [CONSENT_FOOTNOTE, "值夜人从楼后进", CANARY],
+    )
+    check("consent print workflow has no privacy leak", consent_findings == [], consent_findings)
 
     report: Dict[str, Any] = {
         "ok": all(c["ok"] for c in checks),

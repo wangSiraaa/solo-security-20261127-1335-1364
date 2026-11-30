@@ -64,6 +64,69 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--text", required=True)
     p.add_argument("--placement", choices=["before", "after"], default="before")
 
+    p = sub.add_parser("frame-set", help="printing desk: reserve a frame's anchor and session")
+    p.add_argument("--root", required=True)
+    p.add_argument("--frame", required=True)
+    p.add_argument("--anchor", required=True)
+    p.add_argument("--session", required=True)
+
+    p = sub.add_parser(
+        "consent",
+        help="consent desk: approve an exact segment of a private note for one frame/session",
+    )
+    p.add_argument("--root", required=True)
+    p.add_argument("--note", required=True)
+    p.add_argument("--segment", required=True, help="exact approved substring")
+    p.add_argument("--frame", required=True)
+    p.add_argument("--anchor", help="defaults to the note's anchor")
+    p.add_argument("--session", required=True)
+    p.add_argument("--attribution", default="")
+    p.add_argument(
+        "--attribution-mode", choices=["suffix", "prefix", "byline"], default="suffix"
+    )
+    p.add_argument("--deadline")
+    p.add_argument("--policy", choices=["frozen", "reissue"], default="frozen")
+
+    p = sub.add_parser(
+        "excerpt",
+        help="mint or fetch a narrow excerpt; --for-delivery adds a registry entry",
+    )
+    p.add_argument("--root", required=True)
+    p.add_argument("--consent", required=True)
+    p.add_argument("--anchor")
+    p.add_argument("--session")
+    p.add_argument("--for-delivery", action="store_true")
+    p.add_argument("--out", help="also write the excerpt artifact here")
+
+    p = sub.add_parser(
+        "consent-amend",
+        help="further approval, tied to the first issued excerpt (frozen policy)",
+    )
+    p.add_argument("--root", required=True)
+    p.add_argument("--consent", required=True)
+    p.add_argument("--segment", required=True)
+
+    p = sub.add_parser(
+        "consent-revoke",
+        help="withdraw consent; only blocks later use, delivered copies stand",
+    )
+    p.add_argument("--root", required=True)
+    p.add_argument("--consent", required=True)
+    p.add_argument("--deadline-reached", action="store_true")
+    p.add_argument("--deadline")
+
+    p = sub.add_parser(
+        "print",
+        help="printing desk: verify excerpt + authorization and replace the public span",
+    )
+    p.add_argument("--root", required=True)
+    p.add_argument("--consent", required=True)
+    p.add_argument("--excerpt", required=True, help="path to the narrow excerpt artifact")
+    p.add_argument("--packet", required=True, help="path to the real outgoing packet")
+    p.add_argument("--frame", required=True)
+    p.add_argument("--anchor", required=True)
+    p.add_argument("--session", required=True)
+
     p = sub.add_parser("undo", help="undo own latest/specified operation")
     p.add_argument("--root", required=True)
     p.add_argument("--op")
@@ -180,6 +243,66 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.command == "note":
         note = ws.add_private_note(args.anchor, args.text, args.placement)
         _print_json(note)
+        return 0
+
+    if args.command == "frame-set":
+        _print_json(ws.register_print_frame(args.frame, anchor=args.anchor, session=args.session))
+        return 0
+
+    if args.command == "consent":
+        result = ws.issue_consent(
+            args.note,
+            segment=args.segment,
+            frame=args.frame,
+            session=args.session,
+            anchor=args.anchor,
+            attribution=args.attribution,
+            attribution_mode=args.attribution_mode,
+            deadline=args.deadline,
+            policy=args.policy,
+        )
+        _print_json(result)
+        return 0
+
+    if args.command == "excerpt":
+        result = ws.render_excerpt(
+            args.consent,
+            for_delivery=args.for_delivery,
+            anchor=args.anchor,
+            session=args.session,
+        )
+        if args.out:
+            from .workspace import write_json
+
+            write_json(Path(args.out), result["excerpt"])
+        _print_json(result)
+        return 0
+
+    if args.command == "consent-amend":
+        _print_json(ws.amend_consent(args.consent, segment=args.segment))
+        return 0
+
+    if args.command == "consent-revoke":
+        _print_json(
+            ws.revoke_consent(
+                args.consent,
+                deadline_reached=args.deadline_reached,
+                deadline=args.deadline,
+            )
+        )
+        return 0
+
+    if args.command == "print":
+        excerpt = json.loads(Path(args.excerpt).read_text(encoding="utf-8"))
+        receipt = ws.print_excerpt(
+            args.consent,
+            excerpt,
+            packet_path=args.packet,
+            frame=args.frame,
+            anchor=args.anchor,
+            session=args.session,
+        )
+        _print_json(receipt)
         return 0
 
     if args.command == "undo":
