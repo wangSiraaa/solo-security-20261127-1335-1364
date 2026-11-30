@@ -17,6 +17,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .document import (
     clone_document,
+    document_hash,
+    documents_equal,
     new_document,
     render_public,
     resolve_span,
@@ -28,6 +30,16 @@ from .privacy import (
     packet_view,
     public_op_view,
     safe_json_dumps,
+)
+from .receipts import (
+    build_receipt,
+    build_trial,
+    facts,
+    ledger_entry,
+    new_ledger,
+    packet_fingerprint,
+    reservation_id,
+    validate_receipt,
 )
 
 WORKSPACE_SCHEMA = "collab-workspace/v1"
@@ -91,6 +103,10 @@ class Workspace:
         self.private: Optional[Dict[str, Any]] = None
         if self.private_path.exists():
             self.private = read_json(self.private_path)
+        self.production_path = self.root / "production.json"
+        self.production: Optional[Dict[str, Any]] = None
+        if self.production_path.exists():
+            self.production = read_json(self.production_path)
 
     # ---------- setup and persistence ----------
 
@@ -153,6 +169,8 @@ class Workspace:
             }
             write_json(private_dir / "private.json", private, mode=0o600)
             os.chmod(private_dir / "private.json", 0o600)
+            write_json(root / "production.json", new_ledger(), mode=0o600)
+            os.chmod(root / "production.json", 0o600)
 
         return cls(root)
 
@@ -177,6 +195,12 @@ class Workspace:
             raise PermissionError("workspace has no museum-private store")
         write_json(self.private_path, self.private, mode=0o600)
         os.chmod(self.private_path, 0o600)
+
+    def save_production(self) -> None:
+        if self.production is None:
+            raise PermissionError("workspace has no production ledger")
+        write_json(self.production_path, self.production, mode=0o600)
+        os.chmod(self.production_path, 0o600)
 
     def reload(self) -> "Workspace":
         return Workspace(self.root)
@@ -904,16 +928,40 @@ class Workspace:
         packet_path: str | Path,
         *,
         answer_out: Optional[str | Path] = None,
+        mode: str = "commit",
     ) -> Dict[str, Any]:
+        """Merge an incoming public packet.
+
+        ``mode="commit"`` (default) permanently writes the public result into
+        the shared draft and issues a content-bound merge receipt.
+        ``mode="trial"`` rehearses the same merge in the sandbox: it never
+        mutates the draft/history and never yields an issuable receipt.
+        """
+        if mode not in {"commit", "trial"}:
+            raise ValueError("mode must be 'commit' or 'trial'")
         packet = read_json(Path(packet_path))
         if packet.get("schema") != "collab-public-packet/v1":
             raise ValueError("not a public packet")
         if packet["author"] == self.author:
             return {"status": "ignored-self-packet", "packet_id": packet["packet_id"]}
-        if packet["packet_id"] in self.history.get("merged_packets", []):
+
+        fingerprint = packet_fingerprint(packet)
+        production = self.production is not None
+
+        # Idempotency for the production side is keyed by *content*, never by the
+        # self-assigned packet number.  Two old clients may reuse PKT-0001 for
+        # different payloads; only a real prior commit of this exact content may
+        # short-circuit.  This is also the "reply was lost, fetch it again" path.
+        if production:
+            entry = ledger_entry(self.production, fingerprint)
+            prior = entry.get("commit")
+            if prior is not None:
+                return self._already_committed_report(packet, prior)
+        elif packet["packet_id"] in self.history.get("merged_packets", []):
             return {
                 "status": "up-to-date",
                 "packet_id": packet["packet_id"],
+                "idempotent": True,
                 "head": self.doc["head"],
             }
 
@@ -948,14 +996,49 @@ class Workspace:
         report: Dict[str, Any] = {
             "packet_id": packet["packet_id"],
             "in_reply_to": packet["packet_id"],
+            "packet_fingerprint": fingerprint,
             "workspace": self.author,
             "answer_author": self.author,
             "created_at": utc_now(),
             "base_hash": base_hash,
             "old_head": old_head,
+            "mode": mode,
             "affected_locations": merged["affected_locations"],
             "conflicts": merged["conflicts"],
         }
+
+        # ---- trial / rehearsal: never touches the shared draft ----
+        if mode == "trial":
+            trial = build_trial(
+                packet=packet,
+                would_be_doc=merged["doc"],
+                affected_locations=merged["affected_locations"],
+                conflicts=merged["conflicts"],
+                workspace=self.author,
+                trialed_at=utc_now(),
+            )
+            if production:
+                entry = ledger_entry(self.production, fingerprint)
+                if entry.get("trial") is None:
+                    entry["trial"] = trial
+                    self.save_production()
+            report.update(
+                {
+                    "status": trial["trial_status"],
+                    "trial": trial,
+                    "receipt": None,
+                    "receipt_issued": False,
+                    "head": self.doc["head"],
+                    "note": "trial only: shared draft unchanged, no receipt issued",
+                }
+            )
+            write_json(
+                self.root / "reports" / f"{packet['packet_id']}-trial.json", report
+            )
+            if answer_out is not None:
+                # A trial answer is explicitly non-issuable and carries no receipt.
+                write_json(Path(answer_out), {**report, "kind": "trial"})
+            return report
 
         if merged["status"] == "conflict":
             conflict_id, json_file, txt_file = self._write_conflict_sheet(packet, merged)
@@ -966,6 +1049,8 @@ class Workspace:
                     "conflict_json": str(json_file),
                     "conflict_text": str(txt_file),
                     "head": self.doc["head"],
+                    "receipt": None,
+                    "receipt_issued": False,
                 }
             )
             write_json(self.root / "reports" / f"{packet['packet_id']}-report.json", report)
@@ -988,6 +1073,7 @@ class Workspace:
             "base_head": old_head,
             "merge_from": packet["packet_id"],
             "packet_id": packet["packet_id"],
+            "packet_fingerprint": fingerprint,
             "parents": [old_head, packet.get("head")],
             "affected_locations": merged["affected_locations"],
         }
@@ -1007,6 +1093,30 @@ class Workspace:
         peer_state["last_merged_packet"] = packet["packet_id"]
         known_bases[text_hash(self.doc)] = clone_document(self.doc)
 
+        receipt = build_receipt(
+            packet=packet,
+            committed_doc=self.doc,
+            merge_op_id=merge_op["id"],
+            affected_locations=merged["affected_locations"],
+            workspace=self.author,
+            committed_at=utc_now(),
+        )
+        if production:
+            entry = ledger_entry(self.production, fingerprint)
+            entry["commit"] = {
+                "receipt": receipt,
+                "receipt_id": receipt["receipt_id"],
+                "merge_op_id": merge_op["id"],
+                "committed_doc_hash": document_hash(self.doc),
+                "at": receipt["committed_at"],
+                "source_packet_id": packet["packet_id"],
+            }
+            # Bind a reservation handle to this content so either issuance path
+            # converges on the same single committed fact.
+            self.production.setdefault("reservations", {}).setdefault(
+                reservation_id(packet), fingerprint
+            )
+
         report.update(
             {
                 "status": "merged",
@@ -1016,12 +1126,17 @@ class Workspace:
                 "imported_changes": imported_changes,
                 "affected_count": len(merged["affected_locations"]),
                 "conflict_count": 0,
+                "receipt": receipt,
+                "receipt_issued": True,
             }
         )
         write_json(self.root / "reports" / f"{packet['packet_id']}-report.json", report)
         self.save_doc()
         self.save_history()
         self.save_sync()
+        if production:
+            self._persist_receipt(receipt)
+            self.save_production()
 
         if answer_out is not None:
             answer = {
@@ -1031,6 +1146,153 @@ class Workspace:
             }
             write_json(Path(answer_out), answer)
         return report
+
+    # ---------- production ledger: trial / commit / confirm ----------
+
+    def _already_committed_report(
+        self, packet: Dict[str, Any], prior: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        return {
+            "status": "already-committed",
+            "idempotent": True,
+            "packet_id": packet["packet_id"],
+            "packet_fingerprint": prior["receipt"]["source_packet_fingerprint"],
+            "head": self.doc["head"],
+            "merge_op_id": prior.get("merge_op_id"),
+            "receipt": prior["receipt"],
+            "receipt_issued": True,
+            "note": "this exact content was already committed; returning the same receipt",
+        }
+
+    def _persist_receipt(self, receipt: Dict[str, Any]) -> Path:
+        receipts_dir = self.root / "receipts"
+        receipts_dir.mkdir(exist_ok=True)
+        path = receipts_dir / f"{receipt['receipt_id']}.json"
+        write_json(path, receipt)
+        return path
+
+    def _resolve_fingerprint(self, ref: str) -> Optional[str]:
+        if self.production is None:
+            return None
+        entries = self.production.get("entries", {})
+        reservations = self.production.get("reservations", {})
+        if ref in entries:
+            return ref
+        if ref in reservations:
+            return reservations[ref]
+        for fingerprint, entry in entries.items():
+            commit = entry.get("commit")
+            if commit and (
+                commit.get("receipt_id") == ref
+                or commit.get("source_packet_id") == ref
+                or commit["receipt"].get("receipt_id") == ref
+            ):
+                return fingerprint
+        return None
+
+    def reserve_packet(self, packet_path: str | Path) -> Dict[str, Any]:
+        """Issue a pre-identifiable reservation handle for an order.
+
+        The reservation names the order (so both sides can agree on it before a
+        commit) but has **no issuance effect**: no receipt, no draft change.
+        The holder must later query the final commit status to obtain proof.
+        """
+        if self.production is None:
+            raise PermissionError("reservations exist only on the production side")
+        packet = read_json(Path(packet_path))
+        if packet.get("schema") != "collab-public-packet/v1":
+            raise ValueError("not a public packet")
+        fingerprint = packet_fingerprint(packet)
+        rid = reservation_id(packet)
+        self.production.setdefault("reservations", {})[rid] = fingerprint
+        self.save_production()
+        return {
+            "reservation_id": rid,
+            "packet_fingerprint": fingerprint,
+            "issuance_effect": False,
+            "status": "reserved",
+        }
+
+    def query_reservation(self, rid: str) -> Dict[str, Any]:
+        """Query the final commit status behind a reservation handle."""
+        if self.production is None:
+            raise PermissionError("reservations exist only on the production side")
+        fingerprint = self.production.get("reservations", {}).get(rid)
+        if fingerprint is None:
+            return {"reservation_id": rid, "status": "unknown"}
+        entry = self.production["entries"].get(fingerprint)
+        fact = facts(entry)
+        commit = (entry or {}).get("commit")
+        return {
+            "reservation_id": rid,
+            "packet_fingerprint": fingerprint,
+            "status": "committed" if fact["committed"] else "pending",
+            "receipt": commit["receipt"] if commit else None,
+            **fact,
+        }
+
+    def fetch_receipt(self, ref: str) -> Dict[str, Any]:
+        """Path A: re-fetch the receipt for an already committed order.
+
+        Because the receipt is content-bound and deterministic, a lost reply can
+        always be recovered from the persisted ledger, yielding the same single
+        receipt rather than a second fact.
+        """
+        if self.production is None:
+            raise PermissionError("receipts exist only on the production side")
+        fingerprint = self._resolve_fingerprint(ref)
+        if fingerprint is None:
+            raise KeyError(f"no committed order matches {ref!r}")
+        entry = self.production["entries"].get(fingerprint, {})
+        commit = entry.get("commit")
+        if commit is None:
+            raise KeyError(f"order {ref!r} is not committed; no receipt exists")
+        return {"receipt": commit["receipt"], **facts(entry)}
+
+    def receipt_status(self, ref: str) -> Dict[str, Any]:
+        """Return the three distinct facts for an order (trial/commit/confirm)."""
+        if self.production is None:
+            raise PermissionError("the production ledger exists only on the production side")
+        fingerprint = self._resolve_fingerprint(ref)
+        if fingerprint is None:
+            return {"query": ref, "trial": False, "committed": False, "confirmed": False}
+        return {"query": ref, "packet_fingerprint": fingerprint, **facts(
+            self.production["entries"].get(fingerprint)
+        )}
+
+    def confirm_receipt(self, receipt_or_path: str | Path | Dict[str, Any], *, by: Optional[str] = None) -> Dict[str, Any]:
+        """Record the third fact: the counterparty confirmed the commit.
+
+        Confirmation never issues a receipt or changes the draft; it only marks
+        an existing commit fact as acknowledged.  Late confirmations are
+        idempotent.
+        """
+        if self.production is None:
+            raise PermissionError("confirmations exist only on the production side")
+        if isinstance(receipt_or_path, (str, Path)):
+            obj = read_json(Path(receipt_or_path))
+            if obj.get("schema") != "collab-merge-receipt/v1":
+                # Allow pointing at a full merge answer that wraps a receipt.
+                obj = obj.get("receipt") or obj
+        else:
+            obj = receipt_or_path
+        validate_receipt(obj)
+        fingerprint = obj["source_packet_fingerprint"]
+        entry = self.production["entries"].get(fingerprint)
+        if entry is None or entry.get("commit") is None:
+            raise KeyError("cannot confirm: no matching committed fact")
+        if entry["commit"]["receipt"]["receipt_id"] != obj["receipt_id"]:
+            raise ValueError("receipt id does not match the committed fact")
+        if entry["commit"]["committed_doc_hash"] != obj["committed_doc_hash"]:
+            raise ValueError("receipt content does not match the committed draft")
+        if entry.get("confirm") is None:
+            entry["confirm"] = {
+                "receipt_id": obj["receipt_id"],
+                "by": by or obj.get("source_author"),
+                "at": utc_now(),
+            }
+            self.save_production()
+        return {"receipt_id": obj["receipt_id"], **facts(entry)}
 
     def acknowledge_answer(self, answer_path: str | Path) -> Dict[str, Any]:
         answer = read_json(Path(answer_path))

@@ -193,14 +193,81 @@ museum.undo_mixed(result["internal_id"])
 
 公开编号只数公开变化；纯私有注不占用、不断开公开编号。
 
+## 生产侧合并回证与播出备案
+
+`merge` 的原始 `merged` 状态把“预演通过”和“已永久入版”混在一起，发稿员因此
+无法判断某一回到底只是沙盒试合，还是真正驱动了播出。生产侧用 `production.json`
+台账把三个事实分开记录：
+
+| 事实 | 含义 | 何时产生 |
+| --- | --- | --- |
+| **试合 trial** | 在沙盒按同一 base 预演，不写共同稿 | `merge --mode trial` |
+| **永久入版 commit** | 公开结果真正写入共同稿 | `merge --mode commit`（默认） |
+| **对端确认 confirm** | 对方回执确认了这次 commit | `confirm` |
+
+**回证（merge receipt）只在 commit 时出具**，且绑定的是*内容*而非自编号：
+
+- `source_packet_fingerprint` 覆盖作者、结果稿和每笔公开 span，**不含 `packet_id`**；
+  两家旧客户端给不同包填同一个 `PKT-...` 时，回证天然不同，一家的回证不能替另一家
+  称它的稿已入版。
+- `receipt_id` 由 `(fingerprint, 已入版文档哈希)` 决定，确定且可重现。
+- 回证只含公开锚点/字符区间，绝不包含私有旁注、`MX-`/`PV-` 内部编号或全文偏移。
+
+```bash
+# 试合：不提交、不出回证
+./collab merge --root museum --packet exchange/coop.json --mode trial
+# 永久入版并出具回证（同时把回证写入 museum/receipts/）
+./collab merge --root museum --packet exchange/coop.json --answer-out exchange/answer.json
+# 三个事实分开查询
+./collab receipt-status --root museum --ref RCPT-xxxx
+# 对端确认（幂等，不产生第二个 commit 事实）
+./collab confirm --root museum --receipt exchange/answer.json --by coop
+```
+
+两条取得回证的正路都落到同一件事实：
+
+- **A｜同笔持久化 + 续取**：commit 事实与回证落在同一台账条目，回复丢失后
+  `fetch-receipt --ref <packet_id|receipt_id|fingerprint>` 续取同一张回证。
+- **B｜预约 + 查询**：`reserve` 用事前可识别的 `RSV-...` 预约订单，**预约本身无发行
+  效力**；之后 `reservation-status` 查询最终提交状态再取回证明。
+
+无论重投同一包（`already-committed`）、确认晚到，还是实际播出后重放同一回证，台账
+与备案台都收敛到**各一个可用事实**，不会产生第二笔 commit 或第二份播出。
+
+### 播出备案台（不同人管理）
+
+`BroadcastRegistry`（`--registry <file>`）是独立于馆内的文件库，记录每个节目允许的
+公开版本、可交付场次，以及实际已用于播出的版本。它用**回证 + 现场真实稿**办理收录：
+只有回证是真正 commit、且现场稿哈希与回证 `committed_doc_hash` 一致、版本已获准、
+场次为已交付场次时，才可能登记播出。四种展示状态：
+
+- `预演通过`：只拿到试合令牌，永不登记播出；
+- `已归版等待播出`：真实 commit 且现场稿吻合，等待播出；
+- `播出备案`：场长在已准场次上正式播出；
+- `材料待查`：回证、现场稿或场次无法对上（例如只把播出版换成第三家同编号近似包）。
+
+```bash
+./collab program --registry desk.json --program PRG-1 \
+  --allow-doc museum/doc.json --session LIVE-A
+./collab file-intake --registry desk.json --program PRG-1 \
+  --receipt exchange/answer.json --live-doc museum/doc.json \
+  --session LIVE-A --operator chief --broadcast
+./collab registry-report --registry desk.json --program PRG-1
+```
+
+收录以 `(program_id, receipt_id)` 为幂等键：重投、确认晚到、播出后重放同一回执都返回
+同一条记录、同一次播出，不重复登记；试合令牌即使 `--broadcast` 也不会被算作正式出稿。
+
 ## 主要模块
 
-- `collab_editor/document.py`：稳定锚点公开文档和 span 编辑。
+- `collab_editor/document.py`：稳定锚点公开文档和 span 编辑、内容哈希。
 - `collab_editor/merge.py`：只依赖公开 base/local/remote 的三方合并。
-- `collab_editor/workspace.py`：目录存储、undo/redo、交付、包、确认、冲突和混合事务策略。
+- `collab_editor/workspace.py`：目录存储、undo/redo、交付、包、确认、冲突、混合事务与生产台账。
+- `collab_editor/receipts.py`：内容绑定的合并回证、预约标识与三事实台账。
+- `collab_editor/broadcast.py`：播出备案台（四状态、幂等收录）。
 - `collab_editor/privacy.py`：白名单导出与泄漏扫描。
 - `collab_editor/demo.py`：题目场景的可执行断言。
-- `tests/test_collab_editor.py`：回归测试。
+- `tests/test_collab_editor.py`、`tests/test_production_ledger.py`：回归测试。
 
 ## 非目标
 

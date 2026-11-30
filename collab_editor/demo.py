@@ -1,6 +1,7 @@
 """Executable proof of the requested studio/cooperative workflow."""
 from __future__ import annotations
 
+import json
 import shutil
 import stat
 from pathlib import Path
@@ -259,6 +260,110 @@ def run_demo(root: Path) -> Dict[str, Any]:
     check("coop can redo its withdrawal", ac.public_text().strip() == "甲乙")
     authority_findings = scan_for_leaks([ac_dir, authority_exchange, am_dir / "outbox"], [CANARY, MIXED_CANARY])
     check("authority workflow has no privacy leak", authority_findings == [], authority_findings)
+
+    # 11. Production merge ledger: trial vs commit vs confirmation are three
+    #     distinct facts; a lost reply is re-fetchable; resubmission is
+    #     idempotent; the broadcast desk files from receipt + live draft, and
+    #     refuses both a trial swap and a same-number near-identical copy.
+    from .broadcast import BroadcastRegistry
+    from .receipts import is_receipt, is_trial
+
+    prod_root = root / "production-ledger"
+    prod_exchange = prod_root / "exchange"
+    prod_exchange.mkdir(parents=True)
+    pm_dir = prod_root / "museum"
+    pc_dir = prod_root / "coop"
+    pm = Workspace.init(
+        pm_dir, role="museum", author="museum",
+        anchors=[("A1", BASE_SENTENCE), ("A2", BASE_SENTENCE)],
+    )
+    pm.deliver_to(pc_dir, exchange_packet=prod_exchange / "delivery.json")
+    pc = Workspace(pc_dir)
+    pc.edit("A2", SECOND_EDIT, old=BASE_SENTENCE)
+    pc.push(prod_exchange / "revision.json")
+
+    before = pm.public_text()
+    trial = pm.merge_packet(prod_exchange / "revision.json", mode="trial")
+    check(
+        "trial rehearses without committing or issuing a receipt",
+        trial["status"] == "trial-passed"
+        and not trial["receipt_issued"]
+        and is_trial(trial["trial"])
+        and pm.public_text() == before,
+        trial["status"],
+    )
+    committed = pm.merge_packet(
+        prod_exchange / "revision.json", answer_out=prod_exchange / "answer.json"
+    )
+    receipt = committed["receipt"]
+    check(
+        "commit issues an issuable content-bound receipt",
+        committed["status"] == "merged" and is_receipt(receipt) and receipt["issuable"],
+    )
+    fact = pm.receipt_status(receipt["receipt_id"])
+    check(
+        "trial/commit/confirm stay separate after commit",
+        fact["trial"] and fact["committed"] and not fact["confirmed"],
+        fact,
+    )
+    check(
+        "lost reply is re-fetched as the same single receipt",
+        pm.fetch_receipt(receipt["receipt_id"])["receipt"] == receipt
+        and pm.fetch_receipt(committed["packet_id"])["receipt"] == receipt,
+    )
+    resubmit = pm.merge_packet(prod_exchange / "revision.json")
+    check(
+        "resubmission returns already-committed, no second fact",
+        resubmit["status"] == "already-committed"
+        and resubmit["receipt"]["receipt_id"] == receipt["receipt_id"],
+    )
+    confirmed = pm.confirm_receipt(receipt)
+    check("late confirmation marks the third fact", confirmed["confirmed"])
+
+    # Broadcast desk (a different operator).
+    registry = BroadcastRegistry(prod_root / "desk.json")
+    registry.configure_program(
+        "PRG-1",
+        allowed_versions=[receipt["committed_doc_hash"]],
+        delivered_sessions=["LIVE-A"],
+    )
+    live_doc = Workspace(pm_dir).doc
+    filed = registry.file_intake(
+        "PRG-1", trial["trial"], live_doc,
+        session_id="LIVE-A", operator="chief", broadcast=True,
+    )
+    check(
+        "a trial token never registers a broadcast",
+        not filed["broadcast_registered"] and filed["state"] == "预演通过",
+        filed["state"],
+    )
+    aired = registry.file_intake(
+        "PRG-1", receipt, live_doc,
+        session_id="LIVE-A", operator="chief", broadcast=True,
+    )
+    check(
+        "chief files the real broadcast pointing at the new wording",
+        aired["broadcast_registered"]
+        and "潮水漫过桥下。" in aired["broadcast_text"]
+        and registry.actual_broadcast_version("PRG-1") == receipt["committed_doc_hash"],
+    )
+    poisoned = json.loads(json.dumps(live_doc))
+    poisoned["anchors"][1]["text"] = "潮水漫过桥下？"
+    held = registry.file_intake(
+        "PRG-1", receipt, poisoned,
+        session_id="LIVE-A", operator="chief", broadcast=True,
+    )
+    check(
+        "same-number near-identical copy is held, not broadcast",
+        held["submission_state"] == "材料待查"
+        and len(registry.broadcast_records("PRG-1")) == 1,
+        held["submission_state"],
+    )
+    ledger_findings = scan_for_leaks(
+        [pc_dir, prod_exchange, pm_dir / "outbox", pm_dir / "reports"],
+        [CANARY, MIXED_CANARY],
+    )
+    check("production ledger workflow has no privacy leak", ledger_findings == [], ledger_findings)
 
     report: Dict[str, Any] = {
         "ok": all(c["ok"] for c in checks),

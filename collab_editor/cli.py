@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from .broadcast import BroadcastRegistry
+from .document import document_hash
 from .privacy import assert_clean, safe_json_dumps, scan_for_leaks
 from .workspace import Workspace
 
@@ -88,6 +90,55 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--root", required=True)
     p.add_argument("--packet", required=True)
     p.add_argument("--answer-out")
+    p.add_argument(
+        "--mode",
+        choices=["commit", "trial"],
+        default="commit",
+        help="commit writes the shared draft and issues a receipt; trial only rehearses",
+    )
+
+    # ---- production-side merge ledger / receipts ----
+    p = sub.add_parser("reserve", help="issue a pre-identifiable reservation (no issuance effect)")
+    p.add_argument("--root", required=True)
+    p.add_argument("--packet", required=True)
+
+    p = sub.add_parser("reservation-status", help="query the final commit status of a reservation")
+    p.add_argument("--root", required=True)
+    p.add_argument("--reservation", required=True)
+
+    p = sub.add_parser("fetch-receipt", help="re-fetch the receipt for an already committed order")
+    p.add_argument("--root", required=True)
+    p.add_argument("--ref", required=True, help="receipt id, packet id, or packet fingerprint")
+
+    p = sub.add_parser("receipt-status", help="show distinct trial/commit/confirm facts")
+    p.add_argument("--root", required=True)
+    p.add_argument("--ref", required=True)
+
+    p = sub.add_parser("confirm", help="record the counterparty's confirmation of a commit")
+    p.add_argument("--root", required=True)
+    p.add_argument("--receipt", required=True, help="receipt or merge answer file")
+    p.add_argument("--by")
+
+    # ---- broadcast filing desk (separate operator) ----
+    p = sub.add_parser("program", help="configure an allowed public version / live session")
+    p.add_argument("--registry", required=True)
+    p.add_argument("--program", required=True)
+    p.add_argument("--allow-doc", help="a doc.json whose public content is an allowed version")
+    p.add_argument("--allow-version", action="append", default=[])
+    p.add_argument("--session", action="append", default=[])
+
+    p = sub.add_parser("file-intake", help="file (收录) a receipt + live draft at the desk")
+    p.add_argument("--registry", required=True)
+    p.add_argument("--program", required=True)
+    p.add_argument("--receipt", required=True, help="merge receipt / trial token / merge answer")
+    p.add_argument("--live-doc", required=True, help="the on-site real draft (doc.json)")
+    p.add_argument("--session", required=True)
+    p.add_argument("--operator", required=True)
+    p.add_argument("--broadcast", action="store_true", help="station chief air action")
+
+    p = sub.add_parser("registry-report", help="show a program's intake records and actual version")
+    p.add_argument("--registry", required=True)
+    p.add_argument("--program", required=True)
 
     p = sub.add_parser("ack", help="acknowledge a merge answer and confirm common base")
     p.add_argument("--root", required=True)
@@ -145,6 +196,46 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 "to": args.to,
                 "packet": result["packet"]["packet_id"] if result["packet"] else None,
                 "policy": result["policy"],
+            }
+        )
+        return 0
+
+    if args.command == "program":
+        registry = BroadcastRegistry(args.registry)
+        allowed: List[str] = list(args.allow_version)
+        if args.allow_doc:
+            doc = json.loads(Path(args.allow_doc).read_text(encoding="utf-8"))
+            allowed.append(document_hash(doc))
+        program = registry.configure_program(
+            args.program, allowed_versions=allowed, delivered_sessions=args.session
+        )
+        _print_json({"status": "configured", "program": args.program, **program})
+        return 0
+
+    if args.command == "file-intake":
+        registry = BroadcastRegistry(args.registry)
+        live_doc = json.loads(Path(args.live_doc).read_text(encoding="utf-8"))
+        record = registry.file_intake(
+            args.program,
+            args.receipt,
+            live_doc,
+            session_id=args.session,
+            operator=args.operator,
+            broadcast=args.broadcast,
+        )
+        _print_json(record)
+        return 0 if record.get("accepted") else 5
+
+    if args.command == "registry-report":
+        registry = BroadcastRegistry(args.registry)
+        program = registry.program(args.program)
+        _print_json(
+            {
+                "program": args.program,
+                "actual_broadcast_version": registry.actual_broadcast_version(args.program),
+                "allowed_versions": program["allowed_versions"],
+                "delivered_sessions": program["delivered_sessions"],
+                "records": registry.records_for(args.program),
             }
         )
         return 0
@@ -207,9 +298,29 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0
 
     if args.command == "merge":
-        report = ws.merge_packet(args.packet, answer_out=args.answer_out)
+        report = ws.merge_packet(args.packet, answer_out=args.answer_out, mode=args.mode)
         _print_json(report)
-        return 3 if report.get("status") == "conflict" else 0
+        return 3 if report.get("status") in {"conflict", "trial-conflict"} else 0
+
+    if args.command == "reserve":
+        _print_json(ws.reserve_packet(args.packet))
+        return 0
+
+    if args.command == "reservation-status":
+        _print_json(ws.query_reservation(args.reservation))
+        return 0
+
+    if args.command == "fetch-receipt":
+        _print_json(ws.fetch_receipt(args.ref))
+        return 0
+
+    if args.command == "receipt-status":
+        _print_json(ws.receipt_status(args.ref))
+        return 0
+
+    if args.command == "confirm":
+        _print_json(ws.confirm_receipt(args.receipt, by=args.by))
+        return 0
 
     if args.command == "ack":
         _print_json(ws.acknowledge_answer(args.answer))

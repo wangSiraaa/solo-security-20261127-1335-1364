@@ -130,3 +130,16 @@ def document_anchors_map(doc: Dict[str, Any]) -> Dict[str, str]:
 
 def documents_equal(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
     return document_anchors_map(a) == document_anchors_map(b)
+
+
+def document_hash(doc: Dict[str, Any]) -> str:
+    """Stable content hash of the public anchors.
+
+    Headers/revs are intentionally excluded: "the same public version" means the
+    same public sentences, regardless of which local counter produced them.
+    """
+    import hashlib
+    import json
+
+    payload = json.dumps(doc.get("anchors"), ensure_ascii=False, sort_keys=True).encode()
+    return "sha256:" + hashlib.sha256(payload).hexdigest()[:16]
