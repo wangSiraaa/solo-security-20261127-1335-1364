@@ -1,0 +1,16 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-owner-2026",
+  "data": {
+    "type": "permission-layer",
+    "grant_id": "G-APPENDIX",
+    "grant_group": "grp-appendix",
+    "use_kind": "appendix-fulltext",
+    "issuer_piece": "JUAN-JIA",
+    "source_piece": "JIA-ED-V1",
+    "fragment": null,
+    "scope": "whole 甲 text appended in unrelated volume B only"
+  },
+  "signature_b64": "Cj44jOVFDmlYfVlGQNI+EuDrXCVaZKebN8U5DUfTdl90ETYWcr/rlMFWepsO+98V3BCjtMBNDmwBwTjkBdW1Dg=="
+}

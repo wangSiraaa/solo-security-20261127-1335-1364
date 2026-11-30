@@ -1,0 +1,20 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-registry-2026",
+  "data": {
+    "type": "editorial-operation-node",
+    "operation_id": "OP-003-G-ENDNOTE",
+    "event": {
+      "index": 3,
+      "kind": "grant-issued",
+      "ref": "G-ENDNOTE",
+      "commitment": "sha256:153714897fe4505bda0fe20e094c0044ced1a84adfd092cb4ad25f44bbf34ff0",
+      "at": "2025-06-02T09:00:00Z",
+      "summary": "issuance of 丙 endnote authorization over 甲",
+      "issued_by": "registry"
+    },
+    "committed_at": "2025-06-02T09:00:00Z"
+  },
+  "signature_b64": "1UFA8/qYpRR+daCG+WpUYnrr/VQdVHPR16zk8DenZ2YS0SdEDNUlf0sY4blmHYhtP+t5L9TWiuxtzw/sk8WwCw=="
+}

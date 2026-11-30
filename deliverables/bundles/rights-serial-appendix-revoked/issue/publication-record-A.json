@@ -1,0 +1,37 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "editor-review-2026",
+  "data": {
+    "type": "publication-record",
+    "schema": "archive-coop-rights/1",
+    "record_id": "PUB-QIXIA-A-2026-01",
+    "volume_id": "VOLUME-DENGYING-A",
+    "edition_issue": "first-issue 2026-01",
+    "issued_at": "2026-01-15T09:00:00Z",
+    "compiled_from": [
+      {
+        "block_id": "A-JIA-BODY",
+        "grant_id": "G-JIA-BODY"
+      },
+      {
+        "block_id": "A-YI-BODY",
+        "grant_id": "G-YI-BODY"
+      },
+      {
+        "block_id": "A-BING-BODY",
+        "grant_id": "G-BING-BODY"
+      },
+      {
+        "block_id": "A-BING-TITLE",
+        "grant_id": "G-TITLE"
+      },
+      {
+        "block_id": "A-BING-ENDNOTE",
+        "grant_id": "G-ENDNOTE"
+      }
+    ],
+    "statement": "Every editorial use location is backed by a complete issue-time usage chain; the volume was printed only after all chains applicable to its issue were complete."
+  },
+  "signature_b64": "DLaAzzpDhm9pMc2J4VRAW6EILvdVMSco1F7Dcden5JuBQoV3GxAjMCUVhK/ObY5sufWQEqCEneClmUaQz/rlDA=="
+}

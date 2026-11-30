@@ -19,8 +19,8 @@
     "genesis_of_continuous_registration": true,
     "old_receipt": {
       "artifact_id": "old-receipt",
-      "sha256": "66348c8287ab666a74985d89d47df5488120f74a021d1696bcd9a5a37ea978cd"
+      "sha256": "375a7a18303c2d9168655e2c3fd1ccea73fcd2bdaa0aca80a095ba4e43c6acab"
     }
   },
-  "signature_b64": "60ge8ymG2znbGMNmLL6gM4TBXkwAPDEdvX1yFSQaSmPvxKQY3fv/1wMD/+XZnE4ZYt4R4N6kFSVU56777+OaAw=="
+  "signature_b64": "Ghdzm3m5LvB1h+Theqa0ilhuWAr4nZl7953Q0MKw2Z410pZ3TOeeUmyjNEGH05qAiP/ZcuxVi2CORwuoLpFRAw=="
 }

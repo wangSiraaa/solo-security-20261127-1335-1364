@@ -1,0 +1,20 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "library-h1-2026",
+  "data": {
+    "type": "local-revocation-update",
+    "update_id": "LOCAL-REV-H1-A-0001",
+    "library": "LIB-H1",
+    "volume_id": "VOLUME-DENGYING-A",
+    "copy_ids": [
+      "A-COPY-EARLY",
+      "A-COPY-LATER"
+    ],
+    "grant_group": "grp-title",
+    "grant_id": "G-TITLE",
+    "closed_at": "2026-08-02T09:00:00Z",
+    "basis": "upstream grant revocation propagated to held copies of VOLUME-DENGYING-A"
+  },
+  "signature_b64": "uXtGs7DHgnpiz9k5h/ARpUYBSVgvyufdcMmdwyjvu/IgiHHWiM3H4EXqRErUUWiWZjwCKRx+HDXO0LVElAoSDA=="
+}

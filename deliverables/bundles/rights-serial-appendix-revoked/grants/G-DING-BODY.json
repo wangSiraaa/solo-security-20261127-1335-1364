@@ -1,0 +1,16 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-owner-2026",
+  "data": {
+    "type": "permission-layer",
+    "grant_id": "G-DING-BODY",
+    "grant_group": "grp-ding-body",
+    "use_kind": "body",
+    "issuer_piece": "JUAN-DING",
+    "source_piece": "DING-ED-V1",
+    "fragment": null,
+    "scope": "own body text of the newly added work"
+  },
+  "signature_b64": "ZmFquZjb3wTG4rp3NLkvxaLTuCf/O+tibJIwpketxdToKZxWyVarYW8WCzcvobcCZTAIKUSKH44L0tzfw+aSDw=="
+}

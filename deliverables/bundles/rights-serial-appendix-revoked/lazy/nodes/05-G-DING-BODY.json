@@ -1,0 +1,20 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-registry-2026",
+  "data": {
+    "type": "editorial-operation-node",
+    "operation_id": "OP-005-G-DING-BODY",
+    "event": {
+      "index": 5,
+      "kind": "grant-issued",
+      "ref": "G-DING-BODY",
+      "commitment": "sha256:8070dc110a1333d5617e9b7ab30fe1437e2f9fba4ca9ed157a15d797f6cb45a4",
+      "at": "2026-03-01T09:00:00Z",
+      "summary": "issuance of 丁 body authorization for the newly added work",
+      "issued_by": "registry"
+    },
+    "committed_at": "2026-03-01T09:00:00Z"
+  },
+  "signature_b64": "xA1PRUKYugZ7iikWn44qpG50bhaMQbAy3PSe7kLw58iqnCClgk0Lr1YLQU+3BUtza+jJLrqmr2DvbWhvecDcBQ=="
+}

@@ -41,6 +41,7 @@ class Case:
     expect_break_id: str | None = None
     expect_warning_id: str | None = None
     reader_path_outside_reader_dir: Path | None = None
+    verifier_name: str = "verify_independent.py"
 
 
 def cases() -> list[Case]:
@@ -66,6 +67,13 @@ def cases() -> list[Case]:
              expect_warning_id="registry-online-unavailable"),
         Case("09-registry-today-statement-only", "registry-statement-only.zip",
              expect_rc=2, expect_ok=False, expect_break_id="registry-current-statement"),
+        # Rights/usage bundle uses its own verifier inside the ZIP.
+        Case("10-rights-serial-usage-happy", "rights-serial-usage.zip",
+             expect_rc=0, expect_ok=True, verifier_name="verify_rights.py"),
+        Case("10b-rights-serial-appendix-revoked", "rights-serial-appendix-revoked.zip",
+             expect_rc=0, expect_ok=True, verifier_name="verify_rights.py"),
+        Case("10c-rights-serial-eager-stale", "rights-serial-eager-stale.zip",
+             expect_rc=2, expect_ok=False, verifier_name="verify_rights.py"),
     ]
 
 
@@ -90,9 +98,9 @@ def run_case(case: Case) -> dict[str, Any]:
             zf.extractall(stage)
 
         bundle = find_bundle_root(stage)
-        verifier = bundle / "verify_independent.py"
+        verifier = bundle / case.verifier_name
         if not verifier.is_file():
-            raise RuntimeError("deliverable zip does not contain verify_independent.py")
+            raise RuntimeError(f"deliverable zip does not contain {case.verifier_name}")
 
         cmd = [sys.executable, str(verifier), str(bundle), "--json",
                "--now", "2026-11-27T09:00:00Z"]

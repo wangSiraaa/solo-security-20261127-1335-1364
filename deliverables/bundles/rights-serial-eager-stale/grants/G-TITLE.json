@@ -1,0 +1,16 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-owner-2026",
+  "data": {
+    "type": "permission-layer",
+    "grant_id": "G-TITLE",
+    "grant_group": "grp-title",
+    "use_kind": "title-head-quote",
+    "issuer_piece": "JUAN-BING",
+    "source_piece": "JIA-ED-V1",
+    "fragment": "栖霞渡口旧有石桥",
+    "scope": "short title-head quotation of 甲"
+  },
+  "signature_b64": "NsxePOTImP9FLex7I3GD02x9DeG2GjU067QR2qlDY8ncOKXeztGBUeAB/wTOitc0PHxF81PbivOOdgierxJ0Bg=="
+}

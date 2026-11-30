@@ -1,0 +1,20 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-registry-2026",
+  "data": {
+    "type": "editorial-operation-node",
+    "operation_id": "OP-007-G-TITLE",
+    "event": {
+      "index": 7,
+      "kind": "grant-revoked",
+      "ref": "G-TITLE",
+      "commitment": "sha256:2b7b06a0ff0b7156a711723fd6002028d0b01b88faec44aaa5262094b02a6378",
+      "at": "2026-08-01T09:00:00Z",
+      "summary": "rights owner recalls 甲's title-head quotation authorization",
+      "issued_by": "owner"
+    },
+    "committed_at": "2026-08-01T09:00:00Z"
+  },
+  "signature_b64": "QawdbovH2CXSEOQY+OTJWfIhbbBobgxnHe7P5Iv9btxlSYBbr253mkGC+Xmg2SV5ESdGpcrjo2ultP3k0JbXCA=="
+}

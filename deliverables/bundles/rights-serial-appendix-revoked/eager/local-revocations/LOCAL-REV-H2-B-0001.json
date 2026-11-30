@@ -1,0 +1,19 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "library-h2-2026",
+  "data": {
+    "type": "local-revocation-update",
+    "update_id": "LOCAL-REV-H2-B-0001",
+    "library": "LIB-H2",
+    "volume_id": "VOLUME-DENGYING-B",
+    "copy_ids": [
+      "B-COPY-EARLY"
+    ],
+    "grant_group": "grp-appendix",
+    "grant_id": "G-APPENDIX",
+    "closed_at": "2026-08-04T09:00:00Z",
+    "basis": "upstream appendix revocation propagated to held volume B copy"
+  },
+  "signature_b64": "EGxRkvDpng6gbOy0y8pDo3J95CGxt1H7R+EEj43GouHtotAMVRaIPHiZosn5lbI7vwz9LPGcAZpfZ9Rw5XyjBA=="
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-owner-2026",
+  "data": {
+    "type": "permission-layer",
+    "grant_id": "G-YI-BODY",
+    "grant_group": "grp-yi-body",
+    "use_kind": "body",
+    "issuer_piece": "JUAN-YI",
+    "source_piece": "YI-ED-V1",
+    "fragment": null,
+    "scope": "own body text, any volume"
+  },
+  "signature_b64": "ZDSkxjnGSriFZybww0gTFnhGWSXQ9762fDz3k3jiFpov+qmQg4QGgLA1L7s6s4kwZakXrwjGRv2A0U66/h+zAA=="
+}

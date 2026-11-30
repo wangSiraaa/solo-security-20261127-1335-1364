@@ -1,0 +1,29 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-owner-2026",
+  "data": {
+    "type": "usage-chain",
+    "chain_key": "JUAN-BING|body",
+    "volume_id": "VOLUME-DENGYING-A",
+    "block_id": "A-BING-BODY",
+    "grant_group": "grp-bing-body",
+    "grant_id": "G-BING-BODY",
+    "use_kind": "body",
+    "issuer_piece": "JUAN-BING",
+    "source_piece": "BING-ED-V1",
+    "source_edition": "v1",
+    "source_sha256": "27fe6482f3af85cbd5812817f8b6c1e5df1aac4c0b69756d1eb07b285cc50341",
+    "fragment": null,
+    "lines": [
+      1,
+      4
+    ],
+    "ledger_event_index": 2,
+    "ledger_commitment": "sha256:45883234a025d861aeeb7891018d53fe86cca2a4526f4d80175ae2e03e2a3635",
+    "issue_order_index": 2,
+    "issue_time": "2026-01-15T09:00:00Z",
+    "complete": true
+  },
+  "signature_b64": "aHt0ZcBRvqKqzEJmmYP2G0dywtlieVUjYpFhkERG903leUwKuBMO2f3A0IugnAyiMUwHgYjDQPOCcMpG/qZ0DA=="
+}

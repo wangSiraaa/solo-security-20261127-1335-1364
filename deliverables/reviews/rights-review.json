@@ -1,0 +1,58 @@
+{
+  "passed": 6,
+  "total": 6,
+  "results": [
+    {
+      "case": "01-standalone-zip-happy",
+      "passed": true,
+      "exit_code": 0,
+      "ok": true,
+      "scenarios": 14,
+      "note": "extracted ZIP verified by a new process inside the staging dir"
+    },
+    {
+      "case": "02-tampered-ledger-entry",
+      "passed": true,
+      "exit_code": 2,
+      "ok": false,
+      "note": "editing a ledger entry without re-signing breaks the envelope signature"
+    },
+    {
+      "case": "03-forged-grant-signature",
+      "passed": true,
+      "exit_code": 2,
+      "ok": false,
+      "note": "a flipped signature byte is rejected"
+    },
+    {
+      "case": "04-eager-without-local-closure-goes-stale",
+      "passed": true,
+      "exit_code": 2,
+      "lazy_closed": [
+        "A-BING-TITLE"
+      ],
+      "eager_readable": [
+        "A-BING-BODY",
+        "A-BING-ENDNOTE",
+        "A-BING-TITLE",
+        "A-JIA-BODY",
+        "A-YI-BODY"
+      ],
+      "note": "with no local closure update the eager route keeps the revoked title use open while the lazy route (recomputed from the ledger) still closes it; the routes are genuinely different mechanisms, and the divergence is surfaced (exit 2)"
+    },
+    {
+      "case": "05-appendix-revocation-closes-only-appendix",
+      "passed": true,
+      "exit_code": 0,
+      "ok": true,
+      "note": "the inverse case (revoke the unrelated full-text appendix) closes only volume B's appendix; 甲's body and 丙's uses in volume A survive -- revocation is scoped, not whole-volume"
+    },
+    {
+      "case": "06-same-title-edition-not-guessed",
+      "passed": true,
+      "exit_code": 0,
+      "ok": true,
+      "note": "a same-title edition with a different digest is pending, never silently matched"
+    }
+  ]
+}

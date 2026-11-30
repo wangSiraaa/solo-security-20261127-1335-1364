@@ -1,0 +1,20 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-registry-2026",
+  "data": {
+    "type": "editorial-operation-node",
+    "operation_id": "OP-002-G-BING-BODY",
+    "event": {
+      "index": 2,
+      "kind": "grant-issued",
+      "ref": "G-BING-BODY",
+      "commitment": "sha256:45883234a025d861aeeb7891018d53fe86cca2a4526f4d80175ae2e03e2a3635",
+      "at": "2025-06-01T09:10:00Z",
+      "summary": "issuance of 丙 body authorization",
+      "issued_by": "registry"
+    },
+    "committed_at": "2025-06-01T09:10:00Z"
+  },
+  "signature_b64": "xHnlwbqjX9GhCnjGl1WUD6RXhnOSX4gtcbAxcSTg4CD7iaZ1tLagkn4ywoMDJByp/nClULU5zz+gwbBxgLRrDg=="
+}

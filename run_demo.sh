@@ -31,6 +31,7 @@ echo
 echo "[4/5] Running independent local process from staged ZIP deliverables..."
 python3 scripts/external_review.py
 python3 scripts/mutation_sequence.py
+python3 scripts/rights_review.py
 
 echo
 echo "[5/5] Writing public SHA-256 manifest..."
@@ -38,8 +39,11 @@ python3 - <<'PY'
 from pathlib import Path
 import hashlib
 root = Path.cwd() / 'deliverables'
-paths = [root / 'verify_independent.py', root / 'policy.json',
-         root / 'decision.json', root / 'DECISION.md', root / 'README.md']
+paths = [root / 'verify_independent.py', root / 'verify_rights.py', root / 'policy.json',
+         root / 'decision.json', root / 'DECISION.md', root / 'RIGHTS.md', root / 'README.md']
+for extra in ('rights_crypto.py', 'rights_engine.py', 'rights_eager.py',
+              'rights_dual.py', 'rights_constants.py'):
+    paths.append(root / extra)
 paths += sorted((root / 'trust').glob('*'))
 paths += sorted((root / 'bundles').glob('*.zip'))
 paths += sorted((root / 'reader-originals').glob('*'))

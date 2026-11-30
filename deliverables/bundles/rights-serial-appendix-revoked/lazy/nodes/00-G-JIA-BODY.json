@@ -1,0 +1,20 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-registry-2026",
+  "data": {
+    "type": "editorial-operation-node",
+    "operation_id": "OP-000-G-JIA-BODY",
+    "event": {
+      "index": 0,
+      "kind": "grant-issued",
+      "ref": "G-JIA-BODY",
+      "commitment": "sha256:f5e675bf937acfe208bf4f3095af43caf372bf00c464bce56d80e4b44b2912bf",
+      "at": "2025-06-01T09:00:00Z",
+      "summary": "issuance of 甲 body authorization",
+      "issued_by": "registry"
+    },
+    "committed_at": "2025-06-01T09:00:00Z"
+  },
+  "signature_b64": "Ekt/tqiIcd4q/pPmK+XyYpUUUpd4Mk2oU746+zZPm33qBFg33P9o3GGEGApoN1blg7sNAGw6yqME5PR14SRrDQ=="
+}

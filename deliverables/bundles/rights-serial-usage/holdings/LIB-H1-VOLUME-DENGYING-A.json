@@ -1,0 +1,27 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "library-h1-2026",
+  "data": {
+    "type": "holding-record",
+    "schema": "archive-coop-rights/1",
+    "library": "LIB-H1",
+    "volume_id": "VOLUME-DENGYING-A",
+    "copies": [
+      {
+        "copy_id": "A-COPY-EARLY",
+        "batch": "early-loan",
+        "received_at": "2025-06-01T09:00:00Z",
+        "loaned_before": true
+      },
+      {
+        "copy_id": "A-COPY-LATER",
+        "batch": "later-unloaned",
+        "received_at": "2026-05-01T09:00:00Z",
+        "loaned_before": false
+      }
+    ],
+    "recorded_at": "2026-05-02T09:00:00Z"
+  },
+  "signature_b64": "rhpRcYywmc6oQHDTqHiAe0l44jbWbmSMHzE2svrSMU+jFszBdepWVM+j0tm+ZHANRzxBSjesrIIDt7Z+AAJvBg=="
+}

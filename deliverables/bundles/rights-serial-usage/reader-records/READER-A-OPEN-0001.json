@@ -1,0 +1,64 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "library-h1-2026",
+  "data": {
+    "type": "reader-access-record",
+    "schema": "archive-coop-rights/1",
+    "record_id": "READER-A-OPEN-0001",
+    "reader": "读者-甲",
+    "library": "LIB-H1",
+    "volume_id": "VOLUME-DENGYING-A",
+    "copy_id": "A-COPY-EARLY",
+    "opened_at": "2026-06-01T09:00:00Z",
+    "readable_blocks": [
+      {
+        "block_id": "A-JIA-BODY",
+        "grant_id": "G-JIA-BODY",
+        "source_piece": "JIA-ED-V1",
+        "lines": [
+          3,
+          5
+        ]
+      },
+      {
+        "block_id": "A-YI-BODY",
+        "grant_id": "G-YI-BODY",
+        "source_piece": "YI-ED-V1",
+        "lines": [
+          3,
+          4
+        ]
+      },
+      {
+        "block_id": "A-BING-BODY",
+        "grant_id": "G-BING-BODY",
+        "source_piece": "BING-ED-V1",
+        "lines": [
+          3,
+          4
+        ]
+      },
+      {
+        "block_id": "A-BING-TITLE",
+        "grant_id": "G-TITLE",
+        "source_piece": "JIA-ED-V1",
+        "lines": [
+          3,
+          3
+        ]
+      },
+      {
+        "block_id": "A-BING-ENDNOTE",
+        "grant_id": "G-ENDNOTE",
+        "source_piece": "JIA-ED-V1",
+        "lines": [
+          3,
+          3
+        ]
+      }
+    ],
+    "statement": "This is the reader's own record of an actual physical read; later revocation does not erase it."
+  },
+  "signature_b64": "mtoLokhpEDY53hRA/WtGwuMmaBv8n/cy1mbyUdEqq6YbIPe7a8srCGy3N6BzluEG1o+L/yL8Rn+FrtAr1wbSBA=="
+}

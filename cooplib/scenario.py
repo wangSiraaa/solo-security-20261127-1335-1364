@@ -73,6 +73,32 @@ AUTHORITIES: dict[str, dict[str, Any]] = {
         "valid_from": "2025-01-01T00:00:00Z",
         "trust_not_after": None,
     },
+    # Rights/usage layer authorities (serials, grants, registry, libraries).
+    "rights-owner-2026": {
+        "role": "serial-rights-owner",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "rights-registry-2026": {
+        "role": "content-addressed-issuance-registry",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "library-h1-2026": {
+        "role": "library-holding-and-loan-custodian",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "library-h2-2026": {
+        "role": "library-holding-and-receipt-custodian",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    "editor-review-2026": {
+        "role": "editor-publication-record",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
 }
 
 QIXIA_TEXT = """\
@@ -677,6 +703,8 @@ def build_all(clean: bool = True) -> dict[str, Any]:
     closed = build_registry_closed_variant()
     qixia_closed = build_qixia_registry_closed_variant()
     statement_only = build_registry_statement_only()
+    from .rights_scenario import build as build_rights
+    rights_bundle = build_rights()
     publish_permissions()
     return {
         "qixia_timely": qixia_ok,
@@ -690,4 +718,5 @@ def build_all(clean: bool = True) -> dict[str, Any]:
         "registry_closed": closed,
         "qixia_registry_closed": qixia_closed,
         "statement_only": statement_only,
+        "rights_bundle": rights_bundle,
     }

@@ -1,0 +1,29 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-owner-2026",
+  "data": {
+    "type": "usage-chain",
+    "chain_key": "JUAN-YI|body",
+    "volume_id": "VOLUME-DENGYING-A",
+    "block_id": "A-YI-BODY",
+    "grant_group": "grp-yi-body",
+    "grant_id": "G-YI-BODY",
+    "use_kind": "body",
+    "issuer_piece": "JUAN-YI",
+    "source_piece": "YI-ED-V1",
+    "source_edition": "v1",
+    "source_sha256": "b3b19639d67b32a2f02dbcea42eecdfb8bef0c799991926280a248a18e263592",
+    "fragment": null,
+    "lines": [
+      1,
+      4
+    ],
+    "ledger_event_index": 1,
+    "ledger_commitment": "sha256:245982ed70e45001a5cbd87efad38dac732a256e154bc0fc67e15107d83195be",
+    "issue_order_index": 1,
+    "issue_time": "2026-01-15T09:00:00Z",
+    "complete": true
+  },
+  "signature_b64": "GruKAp7N+uzgtUS3ZcmoDpI8kO6eTP7MPnzB2+EXv0awom9Am//Vf/v+Coo5XdAN60sKtC1jAlK7t5x8RWx7BA=="
+}

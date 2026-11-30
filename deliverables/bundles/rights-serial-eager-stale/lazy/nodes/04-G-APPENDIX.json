@@ -1,0 +1,20 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-registry-2026",
+  "data": {
+    "type": "editorial-operation-node",
+    "operation_id": "OP-004-G-APPENDIX",
+    "event": {
+      "index": 4,
+      "kind": "grant-issued",
+      "ref": "G-APPENDIX",
+      "commitment": "sha256:f3e5d84d9d8102426ebbb721bf095c64117f650a379a7b9c6fe34c2d669762bf",
+      "at": "2025-06-02T09:10:00Z",
+      "summary": "issuance of 甲 whole-text appendix authorization for volume B",
+      "issued_by": "registry"
+    },
+    "committed_at": "2025-06-02T09:10:00Z"
+  },
+  "signature_b64": "JWtHTpH+es6aBvKlsNHVAZrYDGbggASMJ3P+5MScmjYt3Gd1V+jXzrP+GNH72upAafyYjnj6eg5UWyktjbTnBQ=="
+}

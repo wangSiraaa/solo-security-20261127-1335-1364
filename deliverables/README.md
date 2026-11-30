@@ -5,7 +5,9 @@
 ## 先看结论
 
 - 交割选择、期限、谁持有什么：[`DECISION.md`](DECISION.md)
+- 连载合订本的按片段用途来源核定：[`RIGHTS.md`](RIGHTS.md)
 - 实际交付 ZIP 的跨进程复核结果：[`reviews/EXTERNAL_REVIEW.md`](reviews/EXTERNAL_REVIEW.md)
+- 用途核定包的独立复核（含变异实验）：[`reviews/RIGHTS_REVIEW.md`](reviews/RIGHTS_REVIEW.md)
 - “先验证 → 移晚续存 → 恢复日期 → 换第二版”的连续操作报告：[`reviews/MUTATION_SEQUENCE.md`](reviews/MUTATION_SEQUENCE.md)
 - 公钥指纹：[`trust/FINGERPRINTS.txt`](trust/FINGERPRINTS.txt)
 
@@ -47,6 +49,28 @@ python3 verify_independent.py \
 ```
 
 或从 ZIP 解压后运行包内验证器。
+
+## 核验连载用途核定包
+
+这个包回答“一条授权被撤后，已发出的合订本还该允许读者取哪一部分”，并让消费端
+辨明每个可独立读出片段的授权、精确来源字节与同源依赖。
+
+```bash
+# 正常包：签名、账本路径、两路一致、全部不变式；退出码 0
+python3 verify_rights.py bundles/rights-serial-usage
+
+# 逐片段用途链（本例：撤销甲的题头引文后，丙一处关闭、一处仍可读）
+python3 verify_rights.py bundles/rights-serial-usage \
+  --scenario A-after-title-revocation
+
+# 反例：撤掉无关的全文附录，只关 B-APPENDIX
+python3 verify_rights.py bundles/rights-serial-appendix-revoked
+
+# 反例：本地撤权未同步，eager 与 lazy 对题头引文分岔（退出码 2）
+python3 verify_rights.py bundles/rights-serial-eager-stale
+```
+
+包内自带 `verify_rights.py` 与引擎模块，解压后即可独立运行。详见 [`RIGHTS.md`](RIGHTS.md)。
 
 ## 两个指定破坏实验
 

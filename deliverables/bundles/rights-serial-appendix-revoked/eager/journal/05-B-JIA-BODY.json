@@ -1,0 +1,29 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-owner-2026",
+  "data": {
+    "type": "usage-chain",
+    "chain_key": "JUAN-JIA|body",
+    "volume_id": "VOLUME-DENGYING-B",
+    "block_id": "B-JIA-BODY",
+    "grant_group": "grp-jia-body",
+    "grant_id": "G-JIA-BODY",
+    "use_kind": "body",
+    "issuer_piece": "JUAN-JIA",
+    "source_piece": "JIA-ED-V1",
+    "source_edition": "v1",
+    "source_sha256": "69d3ce42b3d6b4a4349aa2c08e4420aac0d003e382f7aa828f66cf22fb985d61",
+    "fragment": null,
+    "lines": [
+      1,
+      4
+    ],
+    "ledger_event_index": 0,
+    "ledger_commitment": "sha256:f5e675bf937acfe208bf4f3095af43caf372bf00c464bce56d80e4b44b2912bf",
+    "issue_order_index": 5,
+    "issue_time": "2026-01-15T09:00:00Z",
+    "complete": true
+  },
+  "signature_b64": "h4v8m7NwYCxA56vDicFZG9Nay/+F3RF9QH4xj7zDnPABZuVQSyJ2U8dSutnQcWr1pqFfvqMfUQmn+T2gMcEKAA=="
+}

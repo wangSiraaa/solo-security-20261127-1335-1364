@@ -1,0 +1,16 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-owner-2026",
+  "data": {
+    "type": "permission-layer",
+    "grant_id": "G-ENDNOTE",
+    "grant_group": "grp-endnote",
+    "use_kind": "endnote",
+    "issuer_piece": "JUAN-BING",
+    "source_piece": "JIA-ED-V1",
+    "fragment": "桥柱刻文，多漫漶不可辨",
+    "scope": "one endnote quotation of 甲"
+  },
+  "signature_b64": "nj8JMsipAbSw94scP3dGhobTCpdbueXlcG25MT1d9tA9c5GLm3OSHo+qK5iCJ4WlfOm4R4eNxJd5RSRnTEUNDQ=="
+}

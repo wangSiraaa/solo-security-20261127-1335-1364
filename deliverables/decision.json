@@ -55,11 +55,33 @@
     {"case": "qixia-late-delivery", "exit_code": 2, "ok": false, "break_at": "migration-2026", "failure": "bridge-too-late"},
     {"case": "qixia-post-trust-stamp", "exit_code": 2, "ok": false, "break_at": "migration-2026", "failure": "bridge-too-late"},
     {"case": "dengying-registry-closed+v1", "exit_code": 0, "ok": true, "warning": "registry-online-unavailable"},
-    {"case": "registry-statement-only", "exit_code": 2, "ok": false, "break_at": "registry-current-statement", "failure": "history-required"}
+    {"case": "registry-statement-only", "exit_code": 2, "ok": false, "break_at": "registry-current-statement", "failure": "history-required"},
+    {"case": "rights-serial-usage", "exit_code": 0, "ok": true, "verifier": "verify_rights.py", "routes": "eager+lazy agree"},
+    {"case": "rights-serial-appendix-revoked", "exit_code": 0, "ok": true, "verifier": "verify_rights.py", "routes": "eager+lazy agree", "note": "inverse: only the unrelated appendix closes"},
+    {"case": "rights-serial-eager-stale", "exit_code": 2, "ok": false, "verifier": "verify_rights.py", "note": "eager route diverges from lazy when a local revocation update is missing"}
   ],
+  "rights_usage": {
+    "manuscript_model": "serial compiles short pieces into bound volumes; a short piece may serve as a title-head quote, a full-text appendix, and the basis of another piece, each under an independent authorization",
+    "answer": "On revocation the library must still release the safely readable parts; only the independently revocable use that the revoked authorization dominated closes. An unrelated full-text authorization in another volume is untouched.",
+    "routes": {
+      "eager": "at bound-issue time, a signed usage-chain proves every reading location (grant -> registry issuance -> exact bytes + span); on revocation the library writes a local-revocation-update along each held copy",
+      "lazy": "per-editorial-operation nodes retained; the library recomputes the actually allowed parts at every open, honouring the open time, and the revocation closes the dominating chain without redoing the rest"
+    },
+    "fragment_provenance": "each independently readable fragment names its supporting grant, exact source edition bytes and line/column span, and which other parts depend on the same source copy",
+    "same_title_binding": "grants bind editions by exact digest; a same-title edition is pending, never matched from title or trailing prose",
+    "records": {
+      "editor": "signed publication-record per volume retained after revocation",
+      "reader": "signed reader-access-record of the reader's own actual read; not erased by later revocation"
+    },
+    "verifier": "verify_rights.py",
+    "bundle": "bundles/rights-serial-usage.zip",
+    "variants": ["bundles/rights-serial-appendix-revoked.zip", "bundles/rights-serial-eager-stale.zip"]
+  },
   "reviews": {
     "external": "reviews/EXTERNAL_REVIEW.md",
     "external_json": "reviews/external-review-summary.json",
-    "mutation_sequence": "reviews/MUTATION_SEQUENCE.md"
+    "mutation_sequence": "reviews/MUTATION_SEQUENCE.md",
+    "rights": "reviews/RIGHTS_REVIEW.md",
+    "rights_json": "reviews/rights-review.json"
   }
 }

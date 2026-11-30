@@ -1,0 +1,16 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-owner-2026",
+  "data": {
+    "type": "permission-layer",
+    "grant_id": "G-BING-BODY",
+    "grant_group": "grp-bing-body",
+    "use_kind": "body",
+    "issuer_piece": "JUAN-BING",
+    "source_piece": "BING-ED-V1",
+    "fragment": null,
+    "scope": "own body text, any volume"
+  },
+  "signature_b64": "jnlVoa+VQO8ULdGFMbadqVgXdrgej33H0UaYZNe4J9pFRR2wI/vIejUH/iPNhf5Uk/ps/yRZs8r47PVfhWQSAg=="
+}

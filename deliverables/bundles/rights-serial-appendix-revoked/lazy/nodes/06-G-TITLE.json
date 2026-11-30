@@ -1,0 +1,20 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "clerk-li-2025",
+  "data": {
+    "type": "editorial-operation-node",
+    "operation_id": "OP-006-G-TITLE",
+    "event": {
+      "index": 6,
+      "kind": "grant-issued",
+      "ref": "G-TITLE",
+      "commitment": "sha256:a627a5a523f4fb0217651e455f2c6cdafc255a179545229610ccda91710fb441",
+      "at": "2026-05-20T10:00:00Z",
+      "summary": "editor inserts a new title-head citation of 甲 in the bound volumes",
+      "issued_by": "editor"
+    },
+    "committed_at": "2026-05-20T10:00:00Z"
+  },
+  "signature_b64": "5Vt+NzOVnpPvkGws3rKGtK6G4ylSYL4TO99pVV9O/WDWut9JGSuG2TgmpYNcOZNcOYNwz5FgCxL2JOhDpXcoAw=="
+}

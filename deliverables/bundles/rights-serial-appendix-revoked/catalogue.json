@@ -1,0 +1,457 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-owner-2026",
+  "data": {
+    "type": "rights-catalogue",
+    "schema": "archive-coop-rights/1",
+    "serial_id": "QIXIA-SERIES",
+    "catalogue_id": "CAT-QIXIA-2026-11-appendix-revoked",
+    "generated_at": "2026-11-27T08:00:00Z",
+    "pieces": {
+      "JUAN-JIA": {
+        "title": "甲篇·栖霞旧闻",
+        "body_rel": "texts/JIA-v1.txt",
+        "body_sha256": "69d3ce42b3d6b4a4349aa2c08e4420aac0d003e382f7aa828f66cf22fb985d61",
+        "edition": "v1"
+      },
+      "JUAN-YI": {
+        "title": "乙篇·县图杂记",
+        "body_rel": "texts/YI-v1.txt",
+        "body_sha256": "b3b19639d67b32a2f02dbcea42eecdfb8bef0c799991926280a248a18e263592",
+        "edition": "v1"
+      },
+      "JUAN-BING": {
+        "title": "丙篇·编者识语",
+        "body_rel": "texts/BING-v1.txt",
+        "body_sha256": "27fe6482f3af85cbd5812817f8b6c1e5df1aac4c0b69756d1eb07b285cc50341",
+        "edition": "v1"
+      },
+      "JUAN-DING": {
+        "title": "丁篇·新收杂咏",
+        "body_rel": "texts/DING-v1.txt",
+        "body_sha256": "de43bca15aa2896cb1ec62dc1134c52d31ba9d13a0323cc643fbb1f7b140ce6d",
+        "edition": "v1"
+      },
+      "JIA-ED-V1": {
+        "body_rel": "texts/JIA-v1.txt",
+        "body_sha256": "69d3ce42b3d6b4a4349aa2c08e4420aac0d003e382f7aa828f66cf22fb985d61",
+        "edition": "v1",
+        "title": "甲篇·栖霞旧闻"
+      },
+      "JIA-ED-V2": {
+        "body_rel": "texts/JIA-v2.txt",
+        "body_sha256": "0a5d03f719cf166ae4b845aa01365fb7f8f937c28362da4149d07e66ab85a263",
+        "edition": "v2",
+        "title": "甲篇·栖霞旧闻"
+      },
+      "YI-ED-V1": {
+        "body_rel": "texts/YI-v1.txt",
+        "body_sha256": "b3b19639d67b32a2f02dbcea42eecdfb8bef0c799991926280a248a18e263592",
+        "edition": "v1",
+        "title": "乙篇·县图杂记"
+      },
+      "BING-ED-V1": {
+        "body_rel": "texts/BING-v1.txt",
+        "body_sha256": "27fe6482f3af85cbd5812817f8b6c1e5df1aac4c0b69756d1eb07b285cc50341",
+        "edition": "v1",
+        "title": "丙篇·编者识语"
+      },
+      "DING-ED-V1": {
+        "body_rel": "texts/DING-v1.txt",
+        "body_sha256": "de43bca15aa2896cb1ec62dc1134c52d31ba9d13a0323cc643fbb1f7b140ce6d",
+        "edition": "v1",
+        "title": "丁篇·新收杂咏"
+      },
+      "DING-ED-V2": {
+        "body_rel": "texts/DING-v2.txt",
+        "body_sha256": "8850a6ee4200e1e819925044e2febe72297f2dcd71bd64fb0d675145dd89365e",
+        "edition": "v2",
+        "title": "丁篇·新收杂咏"
+      }
+    },
+    "editions": {
+      "JIA-ED-V1": {
+        "body_rel": "texts/JIA-v1.txt",
+        "body_sha256": "69d3ce42b3d6b4a4349aa2c08e4420aac0d003e382f7aa828f66cf22fb985d61",
+        "edition": "v1",
+        "title": "甲篇·栖霞旧闻"
+      },
+      "JIA-ED-V2": {
+        "body_rel": "texts/JIA-v2.txt",
+        "body_sha256": "0a5d03f719cf166ae4b845aa01365fb7f8f937c28362da4149d07e66ab85a263",
+        "edition": "v2",
+        "title": "甲篇·栖霞旧闻"
+      },
+      "YI-ED-V1": {
+        "body_rel": "texts/YI-v1.txt",
+        "body_sha256": "b3b19639d67b32a2f02dbcea42eecdfb8bef0c799991926280a248a18e263592",
+        "edition": "v1",
+        "title": "乙篇·县图杂记"
+      },
+      "BING-ED-V1": {
+        "body_rel": "texts/BING-v1.txt",
+        "body_sha256": "27fe6482f3af85cbd5812817f8b6c1e5df1aac4c0b69756d1eb07b285cc50341",
+        "edition": "v1",
+        "title": "丙篇·编者识语"
+      },
+      "DING-ED-V1": {
+        "body_rel": "texts/DING-v1.txt",
+        "body_sha256": "de43bca15aa2896cb1ec62dc1134c52d31ba9d13a0323cc643fbb1f7b140ce6d",
+        "edition": "v1",
+        "title": "丁篇·新收杂咏"
+      },
+      "DING-ED-V2": {
+        "body_rel": "texts/DING-v2.txt",
+        "body_sha256": "8850a6ee4200e1e819925044e2febe72297f2dcd71bd64fb0d675145dd89365e",
+        "edition": "v2",
+        "title": "丁篇·新收杂咏"
+      }
+    },
+    "volumes": {
+      "VOLUME-DENGYING-A": {
+        "title": "登瀛合订本·甲辑",
+        "library": "LIB-H1",
+        "blocks": [
+          {
+            "block_id": "A-JIA-BODY",
+            "piece_id": "JUAN-JIA",
+            "use_kind": "body",
+            "source_piece": "JIA-ED-V1",
+            "grant_group": "grp-jia-body",
+            "location": "pp.1-2"
+          },
+          {
+            "block_id": "A-YI-BODY",
+            "piece_id": "JUAN-YI",
+            "use_kind": "body",
+            "source_piece": "YI-ED-V1",
+            "grant_group": "grp-yi-body",
+            "location": "pp.3-4"
+          },
+          {
+            "block_id": "A-BING-BODY",
+            "piece_id": "JUAN-BING",
+            "use_kind": "body",
+            "source_piece": "BING-ED-V1",
+            "grant_group": "grp-bing-body",
+            "location": "p.5"
+          },
+          {
+            "block_id": "A-BING-TITLE",
+            "piece_id": "JUAN-BING",
+            "use_kind": "title-head-quote",
+            "source_piece": "JIA-ED-V1",
+            "grant_group": "grp-title",
+            "location": "p.5 title head"
+          },
+          {
+            "block_id": "A-BING-ENDNOTE",
+            "piece_id": "JUAN-BING",
+            "use_kind": "endnote",
+            "source_piece": "JIA-ED-V1",
+            "grant_group": "grp-endnote",
+            "location": "p.6 endnote 1"
+          }
+        ]
+      },
+      "VOLUME-DENGYING-B": {
+        "title": "登瀛合订本·乙辑",
+        "library": "LIB-H2",
+        "blocks": [
+          {
+            "block_id": "B-JIA-BODY",
+            "piece_id": "JUAN-JIA",
+            "use_kind": "body",
+            "source_piece": "JIA-ED-V1",
+            "grant_group": "grp-jia-body",
+            "location": "pp.1-2"
+          },
+          {
+            "block_id": "B-APPENDIX",
+            "piece_id": "JUAN-JIA",
+            "use_kind": "appendix-fulltext",
+            "source_piece": "JIA-ED-V1",
+            "grant_group": "grp-appendix",
+            "location": "appendix"
+          }
+        ]
+      },
+      "VOLUME-DENGYING-C": {
+        "title": "登瀛合订本·丙辑",
+        "library": "LIB-H1",
+        "blocks": [
+          {
+            "block_id": "C-JIA-BODY",
+            "piece_id": "JUAN-JIA",
+            "use_kind": "body",
+            "source_piece": "JIA-ED-V1",
+            "grant_group": "grp-jia-body",
+            "location": "pp.1-2"
+          },
+          {
+            "block_id": "C-BING-TITLE",
+            "piece_id": "JUAN-BING",
+            "use_kind": "title-head-quote",
+            "source_piece": "JIA-ED-V1",
+            "grant_group": "grp-title",
+            "location": "p.3 title head"
+          }
+        ]
+      },
+      "VOLUME-DENGYING-D": {
+        "title": "登瀛合订本·丁辑（新收）",
+        "library": "LIB-H2",
+        "blocks": [
+          {
+            "block_id": "D-DING-BODY",
+            "piece_id": "JUAN-DING",
+            "use_kind": "body",
+            "source_piece": "DING-ED-V1",
+            "grant_group": "grp-ding-body",
+            "location": "pp.1-2"
+          },
+          {
+            "block_id": "D-BING-TITLE",
+            "piece_id": "JUAN-BING",
+            "use_kind": "title-head-quote",
+            "source_piece": "JIA-ED-V1",
+            "grant_group": "grp-title",
+            "location": "p.3 title head"
+          }
+        ]
+      }
+    },
+    "grants": [
+      {
+        "grant_id": "G-JIA-BODY",
+        "grant_group": "grp-jia-body",
+        "use_kind": "body",
+        "issuer_piece": "JUAN-JIA",
+        "source_piece": "JIA-ED-V1",
+        "fragment": null,
+        "scope": "own body text, any volume"
+      },
+      {
+        "grant_id": "G-YI-BODY",
+        "grant_group": "grp-yi-body",
+        "use_kind": "body",
+        "issuer_piece": "JUAN-YI",
+        "source_piece": "YI-ED-V1",
+        "fragment": null,
+        "scope": "own body text, any volume"
+      },
+      {
+        "grant_id": "G-BING-BODY",
+        "grant_group": "grp-bing-body",
+        "use_kind": "body",
+        "issuer_piece": "JUAN-BING",
+        "source_piece": "BING-ED-V1",
+        "fragment": null,
+        "scope": "own body text, any volume"
+      },
+      {
+        "grant_id": "G-DING-BODY",
+        "grant_group": "grp-ding-body",
+        "use_kind": "body",
+        "issuer_piece": "JUAN-DING",
+        "source_piece": "DING-ED-V1",
+        "fragment": null,
+        "scope": "own body text of the newly added work"
+      },
+      {
+        "grant_id": "G-TITLE",
+        "grant_group": "grp-title",
+        "use_kind": "title-head-quote",
+        "issuer_piece": "JUAN-BING",
+        "source_piece": "JIA-ED-V1",
+        "fragment": "栖霞渡口旧有石桥",
+        "scope": "short title-head quotation of 甲"
+      },
+      {
+        "grant_id": "G-ENDNOTE",
+        "grant_group": "grp-endnote",
+        "use_kind": "endnote",
+        "issuer_piece": "JUAN-BING",
+        "source_piece": "JIA-ED-V1",
+        "fragment": "桥柱刻文，多漫漶不可辨",
+        "scope": "one endnote quotation of 甲"
+      },
+      {
+        "grant_id": "G-APPENDIX",
+        "grant_group": "grp-appendix",
+        "use_kind": "appendix-fulltext",
+        "issuer_piece": "JUAN-JIA",
+        "source_piece": "JIA-ED-V1",
+        "fragment": null,
+        "scope": "whole 甲 text appended in unrelated volume B only"
+      }
+    ],
+    "contracts": {
+      "CONTRACT-READER-A": {
+        "contract_id": "CONTRACT-READER-A",
+        "reader": "读者-甲",
+        "library": "LIB-H1",
+        "volume_id": "VOLUME-DENGYING-A",
+        "effective_from": "2026-01-01T00:00:00Z",
+        "effective_to": "2026-12-31T23:59:59Z",
+        "allowed_piece_ids": [],
+        "use_kinds": [],
+        "whole_items": true,
+        "note": "full reading contract for volume A"
+      },
+      "CONTRACT-MAIN-ONLY": {
+        "contract_id": "CONTRACT-MAIN-ONLY",
+        "reader": "读者-乙",
+        "library": "LIB-H1",
+        "volume_id": "VOLUME-DENGYING-A",
+        "effective_from": "2026-01-01T00:00:00Z",
+        "effective_to": "2026-12-31T23:59:59Z",
+        "allowed_piece_ids": [
+          "JUAN-YI"
+        ],
+        "use_kinds": [
+          "body"
+        ],
+        "whole_items": false,
+        "note": "main-piece-only contract; cannot read 丙's appended matter"
+      },
+      "CONTRACT-READER-B": {
+        "contract_id": "CONTRACT-READER-B",
+        "reader": "读者-丙",
+        "library": "LIB-H2",
+        "volume_id": "VOLUME-DENGYING-B",
+        "effective_from": "2026-01-01T00:00:00Z",
+        "effective_to": "2026-12-31T23:59:59Z",
+        "allowed_piece_ids": [],
+        "use_kinds": [],
+        "whole_items": true,
+        "note": "full reading contract for volume B"
+      },
+      "CONTRACT-READER-C": {
+        "contract_id": "CONTRACT-READER-C",
+        "reader": "读者-丁",
+        "library": "LIB-H1",
+        "volume_id": "VOLUME-DENGYING-C",
+        "effective_from": "2026-01-01T00:00:00Z",
+        "effective_to": "2026-12-31T23:59:59Z",
+        "allowed_piece_ids": [],
+        "use_kinds": [],
+        "whole_items": true,
+        "note": "full reading contract for volume C"
+      },
+      "CONTRACT-READER-D": {
+        "contract_id": "CONTRACT-READER-D",
+        "reader": "读者-戊",
+        "library": "LIB-H2",
+        "volume_id": "VOLUME-DENGYING-D",
+        "effective_from": "2026-01-01T00:00:00Z",
+        "effective_to": "2026-12-31T23:59:59Z",
+        "allowed_piece_ids": [],
+        "use_kinds": [],
+        "whole_items": true,
+        "note": "reading contract for the newly added work at the receiving library"
+      }
+    },
+    "holdings": {
+      "LIB-H1": {
+        "VOLUME-DENGYING-A": {
+          "copies": [
+            {
+              "copy_id": "A-COPY-EARLY",
+              "batch": "early-loan",
+              "received_at": "2025-06-01T09:00:00Z",
+              "loaned_before": true
+            },
+            {
+              "copy_id": "A-COPY-LATER",
+              "batch": "later-unloaned",
+              "received_at": "2026-05-01T09:00:00Z",
+              "loaned_before": false
+            }
+          ]
+        },
+        "VOLUME-DENGYING-C": {
+          "copies": [
+            {
+              "copy_id": "C-COPY-EARLY",
+              "batch": "early-loan",
+              "received_at": "2025-06-01T09:00:00Z",
+              "loaned_before": true
+            }
+          ]
+        }
+      },
+      "LIB-H2": {
+        "VOLUME-DENGYING-B": {
+          "copies": [
+            {
+              "copy_id": "B-COPY-EARLY",
+              "batch": "early-loan",
+              "received_at": "2025-06-01T09:00:00Z",
+              "loaned_before": true
+            }
+          ]
+        },
+        "VOLUME-DENGYING-D": {
+          "copies": [
+            {
+              "copy_id": "D-COPY-NEW",
+              "batch": "new-addition",
+              "received_at": "2026-04-01T09:00:00Z",
+              "loaned_before": false
+            }
+          ]
+        }
+      }
+    },
+    "scenarios": [
+      {
+        "scenario_id": "A-appendix-revoked-inverse",
+        "note": "revoking the unrelated appendix leaves volume A's body/endnote and 丙 unchanged",
+        "volume_id": "VOLUME-DENGYING-A",
+        "contract_id": "CONTRACT-READER-A",
+        "library_id": "LIB-H1",
+        "copy_id": "A-COPY-EARLY",
+        "at": "2026-09-01T09:00:00Z",
+        "substitutions": {},
+        "new_piece": null,
+        "expect": {
+          "readable": [
+            "A-JIA-BODY",
+            "A-YI-BODY",
+            "A-BING-BODY",
+            "A-BING-ENDNOTE"
+          ],
+          "closed": [
+            "A-BING-TITLE"
+          ],
+          "pending": [],
+          "denied": []
+        }
+      },
+      {
+        "scenario_id": "B-appendix-revoked-inverse",
+        "note": "only the appendix closes; 甲's own body in the same volume stays",
+        "volume_id": "VOLUME-DENGYING-B",
+        "contract_id": "CONTRACT-READER-B",
+        "library_id": "LIB-H2",
+        "copy_id": "B-COPY-EARLY",
+        "at": "2026-09-01T09:00:00Z",
+        "substitutions": {},
+        "new_piece": null,
+        "expect": {
+          "readable": [
+            "B-JIA-BODY"
+          ],
+          "closed": [
+            "B-APPENDIX"
+          ],
+          "pending": [],
+          "denied": []
+        }
+      }
+    ]
+  },
+  "signature_b64": "Z+ULDggYCBgCM7esJ5GHaFYooEsDsB4G1ApID2bl0LN8Ii1sIaj19Xxln0m5uuq4xg6/hK6/BPo83LYn4xrrAA=="
+}

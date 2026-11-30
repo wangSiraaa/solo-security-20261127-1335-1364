@@ -1,0 +1,46 @@
+{
+  "coop-governance-2026": {
+    "public_key": "coop-governance-2026.pub.pem",
+    "sha256": "8f5effd6c5a70345f50f25539b2ebc5f488da3dd2d977b40c2c3061e80f4f6c8"
+  },
+  "old-witness-2023": {
+    "public_key": "old-witness-2023.pub.pem",
+    "sha256": "23b6914059a7cc27a62e9532be10e4037e45b49dad8f171beae42cdbf6043bc0"
+  },
+  "new-witness-2026": {
+    "public_key": "new-witness-2026.pub.pem",
+    "sha256": "d2fd57c3f2f0bdf21917ca18c88525d1f9ffcd859dc8dd27e62e8d98725a6765"
+  },
+  "registry-2026": {
+    "public_key": "registry-2026.pub.pem",
+    "sha256": "718e220ab96cb48db37ad92a3525ef4195d51d7195dce6b4eeb6a40457cea5f7"
+  },
+  "clerk-li-2025": {
+    "public_key": "clerk-li-2025.pub.pem",
+    "sha256": "7f1109951216678c4eb60c5f2c3fb79157897487d0d76cf9d70d25aad17bf94c"
+  },
+  "owner-qixia": {
+    "public_key": "owner-qixia.pub.pem",
+    "sha256": "db62bcf2703577fd726e1e07bcc2393b280d4ffa0d74399ab3bc1ddb80233150"
+  },
+  "rights-owner-2026": {
+    "public_key": "rights-owner-2026.pub.pem",
+    "sha256": "d43736f413ba140990dba40d2f3fb247722ed3c29140433a0d3a0bfe3db24b25"
+  },
+  "rights-registry-2026": {
+    "public_key": "rights-registry-2026.pub.pem",
+    "sha256": "ddc43ac789514facd2b7639d673a4502b60605b1e46b368fc42889e5b3f76c57"
+  },
+  "library-h1-2026": {
+    "public_key": "library-h1-2026.pub.pem",
+    "sha256": "04c1a84f266e59c83338c5cd509eb8c112beadcce125c1b61a7da1606453906b"
+  },
+  "library-h2-2026": {
+    "public_key": "library-h2-2026.pub.pem",
+    "sha256": "d05ae42d9090b4acd0e7c51b77b6f77f6756a61c7d7e14727d4d89b288751154"
+  },
+  "editor-review-2026": {
+    "public_key": "editor-review-2026.pub.pem",
+    "sha256": "657c78049d06de6354e513e0f741ef19dbdf77931ee3146d70bf88452dc03308"
+  }
+}

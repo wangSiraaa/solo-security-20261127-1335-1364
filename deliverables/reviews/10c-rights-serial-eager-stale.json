@@ -1,0 +1,1386 @@
+{
+  "case": "10c-rights-serial-eager-stale",
+  "zip": "rights-serial-eager-stale.zip",
+  "reader_original": null,
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "report": {
+    "ok": false,
+    "bundle": "/tmp/external-review-10c-rights-serial-eager-stale-9hhvknxy/rights-serial-eager-stale",
+    "verifier_now": "2026-11-27T09:00:00Z",
+    "failure_count": 5,
+    "failures": [
+      {
+        "id": "scenario",
+        "message": "A-after-title-revocation: dual-route expectation failed",
+        "detail": {
+          "expected": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "routes_agree": false
+        }
+      },
+      {
+        "id": "scenario",
+        "message": "A-later-unloaned-copy-after-revocation: dual-route expectation failed",
+        "detail": {
+          "expected": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "routes_agree": false
+        }
+      },
+      {
+        "id": "scenario",
+        "message": "A-same-title-wrong-edition-pending: dual-route expectation failed",
+        "detail": {
+          "expected": {
+            "readable": [
+              "A-BING-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY"
+            ],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "A-BING-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY"
+            ],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "A-BING-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY"
+            ],
+            "denied": []
+          },
+          "routes_agree": false
+        }
+      },
+      {
+        "id": "scenario",
+        "message": "C-title-revoked-body-survives: dual-route expectation failed",
+        "detail": {
+          "expected": {
+            "readable": [
+              "C-JIA-BODY"
+            ],
+            "closed": [
+              "C-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "C-JIA-BODY"
+            ],
+            "closed": [
+              "C-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "C-BING-TITLE",
+              "C-JIA-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "routes_agree": false
+        }
+      },
+      {
+        "id": "scenario",
+        "message": "D-new-work-after-title-revocation: dual-route expectation failed",
+        "detail": {
+          "expected": {
+            "readable": [
+              "D-DING-BODY"
+            ],
+            "closed": [
+              "D-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "D-DING-BODY"
+            ],
+            "closed": [
+              "D-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "D-BING-TITLE",
+              "D-DING-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "routes_agree": false
+        }
+      }
+    ],
+    "ledger": {
+      "event_count": 8,
+      "commitment_head": "sha256:2b7b06a0ff0b7156a711723fd6002028d0b01b88faec44aaa5262094b02a6378",
+      "path": [
+        {
+          "index": 0,
+          "kind": "grant-issued",
+          "commitment": "sha256:f5e675bf937acfe208bf4f3095af43caf372bf00c464bce56d80e4b44b2912bf",
+          "ref": "G-JIA-BODY",
+          "at": "2025-06-01T09:00:00Z",
+          "summary": "issuance of 甲 body authorization"
+        },
+        {
+          "index": 1,
+          "kind": "grant-issued",
+          "commitment": "sha256:245982ed70e45001a5cbd87efad38dac732a256e154bc0fc67e15107d83195be",
+          "ref": "G-YI-BODY",
+          "at": "2025-06-01T09:05:00Z",
+          "summary": "issuance of 乙 body authorization"
+        },
+        {
+          "index": 2,
+          "kind": "grant-issued",
+          "commitment": "sha256:45883234a025d861aeeb7891018d53fe86cca2a4526f4d80175ae2e03e2a3635",
+          "ref": "G-BING-BODY",
+          "at": "2025-06-01T09:10:00Z",
+          "summary": "issuance of 丙 body authorization"
+        },
+        {
+          "index": 3,
+          "kind": "grant-issued",
+          "commitment": "sha256:153714897fe4505bda0fe20e094c0044ced1a84adfd092cb4ad25f44bbf34ff0",
+          "ref": "G-ENDNOTE",
+          "at": "2025-06-02T09:00:00Z",
+          "summary": "issuance of 丙 endnote authorization over 甲"
+        },
+        {
+          "index": 4,
+          "kind": "grant-issued",
+          "commitment": "sha256:f3e5d84d9d8102426ebbb721bf095c64117f650a379a7b9c6fe34c2d669762bf",
+          "ref": "G-APPENDIX",
+          "at": "2025-06-02T09:10:00Z",
+          "summary": "issuance of 甲 whole-text appendix authorization for volume B"
+        },
+        {
+          "index": 5,
+          "kind": "grant-issued",
+          "commitment": "sha256:8070dc110a1333d5617e9b7ab30fe1437e2f9fba4ca9ed157a15d797f6cb45a4",
+          "ref": "G-DING-BODY",
+          "at": "2026-03-01T09:00:00Z",
+          "summary": "issuance of 丁 body authorization for the newly added work"
+        },
+        {
+          "index": 6,
+          "kind": "grant-issued",
+          "commitment": "sha256:a627a5a523f4fb0217651e455f2c6cdafc255a179545229610ccda91710fb441",
+          "ref": "G-TITLE",
+          "at": "2026-05-20T10:00:00Z",
+          "summary": "editor inserts a new title-head citation of 甲 in the bound volumes"
+        },
+        {
+          "index": 7,
+          "kind": "grant-revoked",
+          "commitment": "sha256:2b7b06a0ff0b7156a711723fd6002028d0b01b88faec44aaa5262094b02a6378",
+          "ref": "G-TITLE",
+          "at": "2026-08-01T09:00:00Z",
+          "summary": "rights owner recalls 甲's title-head quotation authorization"
+        }
+      ]
+    },
+    "scenarios": {
+      "passed": 9,
+      "total": 14,
+      "results": [
+        {
+          "scenario_id": "A-normal-before-revocation",
+          "ok": true,
+          "routes_agree": true,
+          "expected": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          }
+        },
+        {
+          "scenario_id": "A-after-title-revocation",
+          "ok": false,
+          "routes_agree": false,
+          "expected": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          }
+        },
+        {
+          "scenario_id": "B-after-title-revocation-unaffected",
+          "ok": true,
+          "routes_agree": true,
+          "expected": {
+            "readable": [
+              "B-APPENDIX",
+              "B-JIA-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "B-APPENDIX",
+              "B-JIA-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "B-APPENDIX",
+              "B-JIA-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          }
+        },
+        {
+          "scenario_id": "A-later-unloaned-copy-after-revocation",
+          "ok": false,
+          "routes_agree": false,
+          "expected": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          }
+        },
+        {
+          "scenario_id": "A-later-copy-before-delivery-pending",
+          "ok": true,
+          "routes_agree": true,
+          "expected": {
+            "readable": [],
+            "closed": [],
+            "pending": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [],
+            "closed": [],
+            "pending": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "denied": []
+          },
+          "eager": {
+            "readable": [],
+            "closed": [],
+            "pending": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "denied": []
+          }
+        },
+        {
+          "scenario_id": "A-early-loan-before-new-citation",
+          "ok": true,
+          "routes_agree": true,
+          "expected": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [
+              "A-BING-TITLE"
+            ],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [
+              "A-BING-TITLE"
+            ],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [
+              "A-BING-TITLE"
+            ],
+            "denied": []
+          }
+        },
+        {
+          "scenario_id": "A-main-only-contract-blocks-appended",
+          "ok": true,
+          "routes_agree": true,
+          "expected": {
+            "readable": [
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY"
+            ]
+          },
+          "lazy": {
+            "readable": [
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY"
+            ]
+          },
+          "eager": {
+            "readable": [
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY"
+            ]
+          }
+        },
+        {
+          "scenario_id": "A-same-title-wrong-edition-pending",
+          "ok": false,
+          "routes_agree": false,
+          "expected": {
+            "readable": [
+              "A-BING-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY"
+            ],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "A-BING-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY"
+            ],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "A-BING-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY"
+            ],
+            "denied": []
+          }
+        },
+        {
+          "scenario_id": "C-title-revoked-body-survives",
+          "ok": false,
+          "routes_agree": false,
+          "expected": {
+            "readable": [
+              "C-JIA-BODY"
+            ],
+            "closed": [
+              "C-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "C-JIA-BODY"
+            ],
+            "closed": [
+              "C-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "C-BING-TITLE",
+              "C-JIA-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          }
+        },
+        {
+          "scenario_id": "D-new-work-through-receiving-library",
+          "ok": true,
+          "routes_agree": true,
+          "expected": {
+            "readable": [
+              "D-BING-TITLE",
+              "D-DING-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "D-BING-TITLE",
+              "D-DING-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "D-BING-TITLE",
+              "D-DING-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          }
+        },
+        {
+          "scenario_id": "D-new-work-at-delivery-instant",
+          "ok": true,
+          "routes_agree": true,
+          "expected": {
+            "readable": [
+              "D-DING-BODY"
+            ],
+            "closed": [],
+            "pending": [
+              "D-BING-TITLE"
+            ],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "D-DING-BODY"
+            ],
+            "closed": [],
+            "pending": [
+              "D-BING-TITLE"
+            ],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "D-DING-BODY"
+            ],
+            "closed": [],
+            "pending": [
+              "D-BING-TITLE"
+            ],
+            "denied": []
+          }
+        },
+        {
+          "scenario_id": "D-new-work-same-title-wrong-edition-pending",
+          "ok": true,
+          "routes_agree": true,
+          "expected": {
+            "readable": [
+              "D-BING-TITLE"
+            ],
+            "closed": [],
+            "pending": [
+              "D-DING-BODY"
+            ],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "D-BING-TITLE"
+            ],
+            "closed": [],
+            "pending": [
+              "D-DING-BODY"
+            ],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "D-BING-TITLE"
+            ],
+            "closed": [],
+            "pending": [
+              "D-DING-BODY"
+            ],
+            "denied": []
+          }
+        },
+        {
+          "scenario_id": "D-new-work-after-title-revocation",
+          "ok": false,
+          "routes_agree": false,
+          "expected": {
+            "readable": [
+              "D-DING-BODY"
+            ],
+            "closed": [
+              "D-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "D-DING-BODY"
+            ],
+            "closed": [
+              "D-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "D-BING-TITLE",
+              "D-DING-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          }
+        },
+        {
+          "scenario_id": "B-stable-before-revocation",
+          "ok": true,
+          "routes_agree": true,
+          "expected": {
+            "readable": [
+              "B-APPENDIX",
+              "B-JIA-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "B-APPENDIX",
+              "B-JIA-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "B-APPENDIX",
+              "B-JIA-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          }
+        }
+      ]
+    },
+    "invariants": {
+      "no_whole_volume_refusal": true,
+      "unrelated_fulltext_survives": true,
+      "same_title_edition_not_guessed": true,
+      "reader_record_retained": true,
+      "publication_certificates": 4
+    },
+    "checks": [
+      {
+        "id": "trust-anchors",
+        "status": "pass",
+        "message": "11 pinned public keys match anchors.json"
+      },
+      {
+        "id": "artifact-count",
+        "status": "pass",
+        "message": "42 rights artifacts declared"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "catalogue: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "catalogue"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "G-JIA-BODY: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "G-JIA-BODY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "G-YI-BODY: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "G-YI-BODY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "G-BING-BODY: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "G-BING-BODY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "G-DING-BODY: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "G-DING-BODY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "G-TITLE: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "G-TITLE"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "G-ENDNOTE: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "G-ENDNOTE"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "G-APPENDIX: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "G-APPENDIX"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "ledger: valid Ed25519 signature by rights-registry-2026",
+        "artifact_id": "ledger"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "chain-A-JIA-BODY: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "chain-A-JIA-BODY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "chain-A-YI-BODY: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "chain-A-YI-BODY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "chain-A-BING-BODY: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "chain-A-BING-BODY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "chain-A-BING-TITLE: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "chain-A-BING-TITLE"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "chain-A-BING-ENDNOTE: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "chain-A-BING-ENDNOTE"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "chain-B-JIA-BODY: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "chain-B-JIA-BODY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "chain-B-APPENDIX: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "chain-B-APPENDIX"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "chain-C-JIA-BODY: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "chain-C-JIA-BODY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "chain-C-BING-TITLE: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "chain-C-BING-TITLE"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "chain-D-DING-BODY: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "chain-D-DING-BODY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "chain-D-BING-TITLE: valid Ed25519 signature by rights-owner-2026",
+        "artifact_id": "chain-D-BING-TITLE"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "op-0: valid Ed25519 signature by rights-registry-2026",
+        "artifact_id": "op-0"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "op-1: valid Ed25519 signature by rights-registry-2026",
+        "artifact_id": "op-1"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "op-2: valid Ed25519 signature by rights-registry-2026",
+        "artifact_id": "op-2"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "op-3: valid Ed25519 signature by rights-registry-2026",
+        "artifact_id": "op-3"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "op-4: valid Ed25519 signature by rights-registry-2026",
+        "artifact_id": "op-4"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "op-5: valid Ed25519 signature by rights-registry-2026",
+        "artifact_id": "op-5"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "op-6: valid Ed25519 signature by clerk-li-2025",
+        "artifact_id": "op-6"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "op-7: valid Ed25519 signature by rights-registry-2026",
+        "artifact_id": "op-7"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "pub-A: valid Ed25519 signature by editor-review-2026",
+        "artifact_id": "pub-A"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "pub-B: valid Ed25519 signature by editor-review-2026",
+        "artifact_id": "pub-B"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "pub-C: valid Ed25519 signature by editor-review-2026",
+        "artifact_id": "pub-C"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "pub-D: valid Ed25519 signature by editor-review-2026",
+        "artifact_id": "pub-D"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "holding-LIB-H1-VOLUME-DENGYING-A: valid Ed25519 signature by library-h1-2026",
+        "artifact_id": "holding-LIB-H1-VOLUME-DENGYING-A"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "receipt-A-COPY-EARLY: valid Ed25519 signature by library-h1-2026",
+        "artifact_id": "receipt-A-COPY-EARLY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "receipt-A-COPY-LATER: valid Ed25519 signature by library-h1-2026",
+        "artifact_id": "receipt-A-COPY-LATER"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "holding-LIB-H1-VOLUME-DENGYING-C: valid Ed25519 signature by library-h1-2026",
+        "artifact_id": "holding-LIB-H1-VOLUME-DENGYING-C"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "receipt-C-COPY-EARLY: valid Ed25519 signature by library-h1-2026",
+        "artifact_id": "receipt-C-COPY-EARLY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "holding-LIB-H2-VOLUME-DENGYING-B: valid Ed25519 signature by library-h2-2026",
+        "artifact_id": "holding-LIB-H2-VOLUME-DENGYING-B"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "receipt-B-COPY-EARLY: valid Ed25519 signature by library-h2-2026",
+        "artifact_id": "receipt-B-COPY-EARLY"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "holding-LIB-H2-VOLUME-DENGYING-D: valid Ed25519 signature by library-h2-2026",
+        "artifact_id": "holding-LIB-H2-VOLUME-DENGYING-D"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "receipt-D-COPY-NEW: valid Ed25519 signature by library-h2-2026",
+        "artifact_id": "receipt-D-COPY-NEW"
+      },
+      {
+        "id": "signature-valid",
+        "status": "pass",
+        "message": "reader-record-1: valid Ed25519 signature by library-h1-2026",
+        "artifact_id": "reader-record-1"
+      },
+      {
+        "id": "ledger-order",
+        "status": "pass",
+        "message": "ledger has 8 contiguous, hash-ordered events; head sha256:2b7b06a0ff0b7156…"
+      },
+      {
+        "id": "scenario",
+        "status": "pass",
+        "message": "A-normal-before-revocation: both routes match expected"
+      },
+      {
+        "id": "scenario",
+        "status": "fail",
+        "message": "A-after-title-revocation: dual-route expectation failed",
+        "detail": {
+          "expected": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "routes_agree": false
+        }
+      },
+      {
+        "id": "scenario",
+        "status": "pass",
+        "message": "B-after-title-revocation-unaffected: both routes match expected"
+      },
+      {
+        "id": "scenario",
+        "status": "fail",
+        "message": "A-later-unloaned-copy-after-revocation: dual-route expectation failed",
+        "detail": {
+          "expected": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "A-BING-BODY",
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "routes_agree": false
+        }
+      },
+      {
+        "id": "scenario",
+        "status": "pass",
+        "message": "A-later-copy-before-delivery-pending: both routes match expected"
+      },
+      {
+        "id": "scenario",
+        "status": "pass",
+        "message": "A-early-loan-before-new-citation: both routes match expected"
+      },
+      {
+        "id": "scenario",
+        "status": "pass",
+        "message": "A-main-only-contract-blocks-appended: both routes match expected"
+      },
+      {
+        "id": "scenario",
+        "status": "fail",
+        "message": "A-same-title-wrong-edition-pending: dual-route expectation failed",
+        "detail": {
+          "expected": {
+            "readable": [
+              "A-BING-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY"
+            ],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "A-BING-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [
+              "A-BING-TITLE"
+            ],
+            "pending": [
+              "A-BING-ENDNOTE",
+              "A-JIA-BODY"
+            ],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "A-BING-BODY",
+              "A-YI-BODY"
+            ],
+            "closed": [],
+            "pending": [
+              "A-BING-ENDNOTE",
+              "A-BING-TITLE",
+              "A-JIA-BODY"
+            ],
+            "denied": []
+          },
+          "routes_agree": false
+        }
+      },
+      {
+        "id": "scenario",
+        "status": "fail",
+        "message": "C-title-revoked-body-survives: dual-route expectation failed",
+        "detail": {
+          "expected": {
+            "readable": [
+              "C-JIA-BODY"
+            ],
+            "closed": [
+              "C-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "C-JIA-BODY"
+            ],
+            "closed": [
+              "C-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "C-BING-TITLE",
+              "C-JIA-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "routes_agree": false
+        }
+      },
+      {
+        "id": "scenario",
+        "status": "pass",
+        "message": "D-new-work-through-receiving-library: both routes match expected"
+      },
+      {
+        "id": "scenario",
+        "status": "pass",
+        "message": "D-new-work-at-delivery-instant: both routes match expected"
+      },
+      {
+        "id": "scenario",
+        "status": "pass",
+        "message": "D-new-work-same-title-wrong-edition-pending: both routes match expected"
+      },
+      {
+        "id": "scenario",
+        "status": "fail",
+        "message": "D-new-work-after-title-revocation: dual-route expectation failed",
+        "detail": {
+          "expected": {
+            "readable": [
+              "D-DING-BODY"
+            ],
+            "closed": [
+              "D-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "lazy": {
+            "readable": [
+              "D-DING-BODY"
+            ],
+            "closed": [
+              "D-BING-TITLE"
+            ],
+            "pending": [],
+            "denied": []
+          },
+          "eager": {
+            "readable": [
+              "D-BING-TITLE",
+              "D-DING-BODY"
+            ],
+            "closed": [],
+            "pending": [],
+            "denied": []
+          },
+          "routes_agree": false
+        }
+      },
+      {
+        "id": "scenario",
+        "status": "pass",
+        "message": "B-stable-before-revocation: both routes match expected"
+      },
+      {
+        "id": "reader-record",
+        "status": "pass",
+        "message": "1 reader access record(s) retained"
+      },
+      {
+        "id": "publication-record",
+        "status": "pass",
+        "message": "4 publication certificate(s) present"
+      }
+    ]
+  },
+  "stderr": "",
+  "expectation_failures": [],
+  "passed": true
+}

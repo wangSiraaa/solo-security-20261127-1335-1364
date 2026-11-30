@@ -41,6 +41,31 @@
         "role": "manuscript-owner-custody-key",
         "valid_from": "2025-01-01T00:00:00Z",
         "trust_not_after": null
+      },
+      "rights-owner-2026": {
+        "role": "serial-rights-owner",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "rights-registry-2026": {
+        "role": "content-addressed-issuance-registry",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "library-h1-2026": {
+        "role": "library-holding-and-loan-custodian",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "library-h2-2026": {
+        "role": "library-holding-and-receipt-custodian",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "editor-review-2026": {
+        "role": "editor-publication-record",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "trust_not_after": null
       }
     },
     "rules": {
@@ -50,5 +75,5 @@
       "hash_algorithm": "sha-256"
     }
   },
-  "signature_b64": "PEmNEdevM94byIMfhkW6RmEUfnKTUWQDcL4ei3ClMVqSuX9y+3EJ26Xw+bFZNhV5nwQBsn5Z184RHcvFUcqMBQ=="
+  "signature_b64": "mGscFRp0eB/Di6lwXKM/JYYu3J8ILauKVG8YVBp/UFcHU2ac7IeY7WyA4P2NXblWJksviN8Y6kVD6Ka6YmBeCw=="
 }

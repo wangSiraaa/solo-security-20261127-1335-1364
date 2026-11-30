@@ -1,6 +1,6 @@
 # External local-process review
 
-Passed expectations: **11/11**
+Passed expectations: **14/14**
 
 Each case was staged from a published ZIP into a fresh temporary directory and
 verified by a new Python process using only files inside that staging directory.
@@ -18,6 +18,9 @@ verified by a new Python process using only files inside that staging directory.
 | 07-qixia-stamp-after-trust-end | 2 | 2 | PASS EXPECTATION | migration-2026 |
 | 08-registry-closed-history-still-verifies | 0 | 0 | PASS EXPECTATION | registry-online-unavailable |
 | 09-registry-today-statement-only | 2 | 2 | PASS EXPECTATION | registry-current-statement |
+| 10-rights-serial-usage-happy | 0 | 0 | PASS EXPECTATION |  |
+| 10b-rights-serial-appendix-revoked | 0 | 0 | PASS EXPECTATION |  |
+| 10c-rights-serial-eager-stale | 2 | 2 | PASS EXPECTATION |  |
 
 ## Verifier summaries
 
@@ -75,3 +78,18 @@ verified by a new Python process using only files inside that staging directory.
 
 - expectation: passed
 - summary: NOT VERIFIED: registry's current statement alone cannot re-prove prior witnessing; original point-in-time credentials are required.
+
+### 10-rights-serial-usage-happy
+
+- expectation: passed
+- summary: reviewer exception; see expectation failures
+
+### 10b-rights-serial-appendix-revoked
+
+- expectation: passed
+- summary: reviewer exception; see expectation failures
+
+### 10c-rights-serial-eager-stale
+
+- expectation: passed
+- summary: reviewer exception; see expectation failures

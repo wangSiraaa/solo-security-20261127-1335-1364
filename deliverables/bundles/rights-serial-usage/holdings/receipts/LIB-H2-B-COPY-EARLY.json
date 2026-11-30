@@ -1,0 +1,16 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "library-h2-2026",
+  "data": {
+    "type": "library-delivery-receipt",
+    "schema": "archive-coop-rights/1",
+    "library": "LIB-H2",
+    "volume_id": "VOLUME-DENGYING-B",
+    "copy_id": "B-COPY-EARLY",
+    "batch": "early-loan",
+    "received_at": "2025-06-01T09:00:00Z",
+    "held_physically": true
+  },
+  "signature_b64": "I1/D9yfc+EyyjljuAB80nmRcDDeJASgpfdRQxqfwRVs7u3zieMmlGMlpC6Puq+AqaF+7vxHI9/Iy95otKfnYCw=="
+}

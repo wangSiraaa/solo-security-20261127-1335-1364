@@ -1,0 +1,20 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-registry-2026",
+  "data": {
+    "type": "editorial-operation-node",
+    "operation_id": "OP-001-G-YI-BODY",
+    "event": {
+      "index": 1,
+      "kind": "grant-issued",
+      "ref": "G-YI-BODY",
+      "commitment": "sha256:245982ed70e45001a5cbd87efad38dac732a256e154bc0fc67e15107d83195be",
+      "at": "2025-06-01T09:05:00Z",
+      "summary": "issuance of 乙 body authorization",
+      "issued_by": "registry"
+    },
+    "committed_at": "2025-06-01T09:05:00Z"
+  },
+  "signature_b64": "4WmOUM672BfPLXpJI0UzV8Z9JK5uTNR/Rhxa1eW4m/GGZTuMHLiGBbMFtDP7Lv2pHVMQAxOpGhJCSDKTCBrLCg=="
+}

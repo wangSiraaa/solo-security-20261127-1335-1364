@@ -1,0 +1,95 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "rights-registry-2026",
+  "data": {
+    "type": "registry-ledger",
+    "schema": "archive-coop-rights/1",
+    "ledger_id": "LEDGER-QIXIA-2026",
+    "closed_at": "2026-10-15T23:59:59Z",
+    "entries": [
+      {
+        "index": 0,
+        "kind": "grant-issued",
+        "ref": "G-JIA-BODY",
+        "commitment": "sha256:f5e675bf937acfe208bf4f3095af43caf372bf00c464bce56d80e4b44b2912bf",
+        "at": "2025-06-01T09:00:00Z",
+        "summary": "issuance of 甲 body authorization",
+        "issued_by": "registry"
+      },
+      {
+        "index": 1,
+        "kind": "grant-issued",
+        "ref": "G-YI-BODY",
+        "commitment": "sha256:245982ed70e45001a5cbd87efad38dac732a256e154bc0fc67e15107d83195be",
+        "at": "2025-06-01T09:05:00Z",
+        "summary": "issuance of 乙 body authorization",
+        "issued_by": "registry"
+      },
+      {
+        "index": 2,
+        "kind": "grant-issued",
+        "ref": "G-BING-BODY",
+        "commitment": "sha256:45883234a025d861aeeb7891018d53fe86cca2a4526f4d80175ae2e03e2a3635",
+        "at": "2025-06-01T09:10:00Z",
+        "summary": "issuance of 丙 body authorization",
+        "issued_by": "registry"
+      },
+      {
+        "index": 3,
+        "kind": "grant-issued",
+        "ref": "G-ENDNOTE",
+        "commitment": "sha256:153714897fe4505bda0fe20e094c0044ced1a84adfd092cb4ad25f44bbf34ff0",
+        "at": "2025-06-02T09:00:00Z",
+        "summary": "issuance of 丙 endnote authorization over 甲",
+        "issued_by": "registry"
+      },
+      {
+        "index": 4,
+        "kind": "grant-issued",
+        "ref": "G-APPENDIX",
+        "commitment": "sha256:f3e5d84d9d8102426ebbb721bf095c64117f650a379a7b9c6fe34c2d669762bf",
+        "at": "2025-06-02T09:10:00Z",
+        "summary": "issuance of 甲 whole-text appendix authorization for volume B",
+        "issued_by": "registry"
+      },
+      {
+        "index": 5,
+        "kind": "grant-issued",
+        "ref": "G-DING-BODY",
+        "commitment": "sha256:8070dc110a1333d5617e9b7ab30fe1437e2f9fba4ca9ed157a15d797f6cb45a4",
+        "at": "2026-03-01T09:00:00Z",
+        "summary": "issuance of 丁 body authorization for the newly added work",
+        "issued_by": "registry"
+      },
+      {
+        "index": 6,
+        "kind": "grant-issued",
+        "ref": "G-TITLE",
+        "commitment": "sha256:a627a5a523f4fb0217651e455f2c6cdafc255a179545229610ccda91710fb441",
+        "at": "2026-05-20T10:00:00Z",
+        "summary": "editor inserts a new title-head citation of 甲 in the bound volumes",
+        "issued_by": "editor"
+      },
+      {
+        "index": 7,
+        "kind": "grant-revoked",
+        "ref": "G-TITLE",
+        "commitment": "sha256:2b7b06a0ff0b7156a711723fd6002028d0b01b88faec44aaa5262094b02a6378",
+        "at": "2026-08-01T09:00:00Z",
+        "summary": "rights owner recalls 甲's title-head quotation authorization",
+        "issued_by": "owner"
+      },
+      {
+        "index": 8,
+        "kind": "grant-revoked",
+        "ref": "G-APPENDIX",
+        "commitment": "sha256:e71b3df20000f257879aee265832ebfcc8faf3cb2ccceea40d0d8544ce1b8bec",
+        "at": "2026-08-03T09:00:00Z",
+        "summary": "rights owner recalls the unrelated whole-text appendix",
+        "issued_by": "owner"
+      }
+    ]
+  },
+  "signature_b64": "Re4D7JR3rcKXA64tZWfxPe3MouWNAFp+gzYm1Jxe0xf3GzZx1Z+C3fZ3Cq82tURO+WGgoMXRccW3omg6HZrwBg=="
+}
