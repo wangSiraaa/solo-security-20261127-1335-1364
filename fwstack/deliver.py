@@ -40,7 +40,7 @@ def build_config(result: AnalysisResult, stack_model: str,
                 f"{prog.isrs[lvl].arrivals_per_period}，不能写入交付配置"
             )
 
-    return {
+    cfg = {
         "schema": "fwstack/config/v1",
         "program": {
             "name": prog.name,
@@ -73,6 +73,21 @@ def build_config(result: AnalysisResult, stack_model: str,
         "open_points": [asdict(op) for op in result.open_points],
         "modes": {m.name: m.entry for m in prog.modes.values()},
     }
+    if result.sleep is not None:
+        s = result.sleep
+        cfg["sleep"] = {
+            "tick_us": s.tick_us,
+            "wake_us": s.wake_us,
+            "max_sleep_us": s.max_sleep_us,
+            "urgent_level": s.urgent_level,
+            "urgent_deadline_us": s.urgent_deadline_us,
+            "wake_source": s.wake_source,
+            "latch_timestamp": s.latch_timestamp,
+            "service_us": s.service_us,
+            "safe_sleep_us": s.safe_sleep_us,
+            "certified": s.meets_deadline,
+        }
+    return cfg
 
 
 def save_config(cfg: dict, path: str) -> None:

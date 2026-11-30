@@ -61,6 +61,22 @@ class ReplayResult:
     violations: list[str] = field(default_factory=list)
 
 
+@dataclass
+class UrgentRecord:
+    """休眠中触发的一笔急样：表面计时 vs 真实全等待。"""
+    wake_source: str
+    latch_timestamp: bool
+    sleep_wait_us: int           # 触发→醒来的休眠等待（只有唤醒计时器量得到）
+    wake_cost_us: int            # 醒机代价（一格）
+    counter_latency_us: int      # 醒来（计数钟恢复）→第一条处理指令
+    counter_response_us: int     # 醒来→出结果（计数钟能测到的全部）
+    surface_from_wake_us: int    # 醒来→第一条处理指令（最易被误当全部响应）
+    full_wait_us: int            # 触发→出结果（真实合同口径，含休眠等待）
+    deadline_us: int
+    signed: bool                 # 是否可签发合格回条
+    reasons: list[str] = field(default_factory=list)
+
+
 def _load_sources(cfg: dict, base_dir: str):
     problems = verify_fingerprints(cfg, base_dir)
     if problems:
@@ -310,3 +326,76 @@ def replay(cfg: dict, event_list: list[dict], mode: str | None = None,
                 f"{lvl} 事件 {n} 个超过交付承诺的每周期 {bound} 个；该事件列不在保证范围内"
             )
     return _VM(prog, board, cfg, mode, events).run()
+
+
+def replay_urgent(cfg: dict, trigger_at_us: int = 0, mode: str | None = None,
+                  base_dir: str = ".") -> UrgentRecord:
+    """回放“小板还没醒时触发的一笔急样”。
+
+    计数钟休眠时停摆，所以急样在休眠里触发的这段等待只有唤醒计时器量得到；
+    醒来后由本地解释器实测前台放开中断、切入高级中断、处理完成的计数钟耗时。
+    两者相加才是合同口径的真实全等待。trigger_at_us 是触发点相对本次休眠起点
+    的偏移（0..max_sleep）；最不利相位取 0（刚睡下，需等满一整段才醒）。
+
+    只动唤醒计时器（sleep 模型的 wake/max_sleep）与一处事件锁存位
+    （latch_timestamp），不碰程序，符合“只动这块板的唤醒计时器和一处事件锁存位”。
+    """
+    sleep = cfg.get("sleep")
+    if sleep is None:
+        raise ReplayError("该交付配置没有休眠/唤醒模型，无法回放急样订单")
+    lvl = sleep["urgent_level"]
+    deadline = sleep["urgent_deadline_us"]
+    max_sleep = sleep["max_sleep_us"]
+    wake = sleep["wake_us"]
+    policy = sleep["wake_source"]
+    latch = bool(sleep["latch_timestamp"])
+    if not 0 <= trigger_at_us <= max_sleep:
+        raise ReplayError(f"触发偏移 {trigger_at_us}us 超出单次休眠 [0,{max_sleep}]us")
+
+    # 1) 唤醒计时器量到的“醒来之前已经在等”的时间。
+    if policy == "event":
+        sleep_wait = wake                 # 触发即醒，只剩醒机代价
+    else:                                  # poll：到下一次定时醒来为止 + 醒机
+        sleep_wait = (max_sleep - trigger_at_us) + wake
+
+    # 2) 醒来（计数钟恢复）后，用解释器实测计数钟上的延迟与响应。
+    rep = replay(cfg, [{"at": 0, "level": lvl}], mode=mode, base_dir=base_dir)
+    rec = rep.records[0]
+    if rec.started is None:
+        raise ReplayError("急样在计数钟恢复后未能进入处理（窗口内无开放点）")
+    counter_latency = rec.latency
+    counter_response = rec.response
+
+    full = sleep_wait + counter_response
+    certified = bool(sleep.get("certified", True))
+    reasons: list[str] = []
+    if policy == "event" and not latch:
+        reasons.append("event 唤醒无可核时标，触发器与时标无法在睡醒交接中核对（不给本班作证）")
+    if not certified:
+        safe = sleep.get("safe_sleep_us")
+        if safe is not None and safe < max_sleep:
+            reasons.append(
+                f"按硬件上限睡满 {max_sleep}us 无相位余量，不可签发；"
+                f"须把单次休眠压到 {safe}us（多付无事空醒）后重开"
+            )
+        elif safe is None:
+            reasons.append("醒来后处理已吃满合同，无论如何压缩休眠都无法兑现")
+    if full > deadline:
+        reasons.append(
+            f"真实全等待 {full}us = 休眠已等 {sleep_wait}us + 醒来后计数钟 {counter_response}us"
+            f" > 合同 {deadline}us"
+        )
+    signed = not reasons
+    return UrgentRecord(
+        wake_source=policy,
+        latch_timestamp=latch,
+        sleep_wait_us=sleep_wait,
+        wake_cost_us=wake,
+        counter_latency_us=counter_latency,
+        counter_response_us=counter_response,
+        surface_from_wake_us=counter_latency,
+        full_wait_us=full,
+        deadline_us=deadline,
+        signed=signed,
+        reasons=reasons,
+    )

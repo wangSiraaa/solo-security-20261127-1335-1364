@@ -7,7 +7,7 @@ import sys
 
 from .analyzer import analyze
 from .deliver import build_config, load_config, save_config, verify_fingerprints
-from .interpreter import ReplayError, replay
+from .interpreter import ReplayError, replay, replay_urgent
 from .model import ISOLATED, SHARED
 from .parser import parse_board_file, parse_program_file
 
@@ -36,6 +36,20 @@ def _print_analysis(result) -> None:
     period_verdict = ("—" if result.meets_period is None
                       else "满足" if result.meets_period else "超载")
     print(f"每周期最少占用 {result.period_load}us / 采样周期 {result.period}us -> {period_verdict}")
+    if result.sleep is not None:
+        s = result.sleep
+        print("-" * 72)
+        print(f"[休眠/唤醒] 一格 {s.tick_us}us  醒机 {s.wake_us}us  "
+              f"连续休眠上限 {s.max_sleep_us}us  唤醒来源 {s.wake_source}"
+              + ("（带可核时标）" if s.latch_timestamp else
+                 "（无可核时标）" if s.wake_source == "event" else ""))
+        print(f"    急样等级 {s.urgent_level}  合同 {s.urgent_deadline_us}us  "
+              f"醒来后处理 {s.service_us}us")
+        print(f"    表面耗时（醒来→首条处理） {s.surface_response_us}us  "
+              f"休眠内已等 {s.sleep_wait_us}us -> 真实全等待 {s.full_response_us}us")
+        print(f"    安全单次休眠 "
+              + ("无解" if s.safe_sleep_us is None else f"{s.safe_sleep_us}us")
+              + f" -> {'可签发' if s.meets_deadline else '不可签发'}")
     if result.plans:
         for plan in result.plans.values():
             print(f"[栈接法 {plan.model}] 需 {plan.peak}B，空闲总量 {plan.free_total}B")
@@ -144,6 +158,32 @@ def _cmd_check(args) -> int:
     return 0
 
 
+def _cmd_urgent(args) -> int:
+    cfg = load_config(args.config)
+    try:
+        u = replay_urgent(cfg, trigger_at_us=args.at, mode=args.mode,
+                          base_dir=args.base_dir)
+    except ReplayError as exc:
+        print(f"急样回放被拒绝: {exc}", file=sys.stderr)
+        return 3
+    print(f"急样回放（唤醒来源 {u.wake_source}"
+          + ("，带可核时标" if u.latch_timestamp else "")
+          + f"，触发偏移 {args.at}us）")
+    print("-" * 72)
+    print(f"  休眠内已等（唤醒计时器）  {u.sleep_wait_us:5d}us")
+    print(f"  醒机代价（一格）          {u.wake_cost_us:5d}us")
+    print(f"  表面耗时 醒来→首条处理     {u.surface_from_wake_us:5d}us  <- 只这个数会误判准时")
+    print(f"  醒来后计数钟到出结果       {u.counter_response_us:5d}us")
+    print(f"  真实全等待 触发→出结果     {u.full_wait_us:5d}us / 合同 {u.deadline_us}us")
+    if u.reasons:
+        print("不可签发：")
+        for r in u.reasons:
+            print(f"  ✗ {r}")
+        return 2
+    print("✓ 合格，可替本课签发回条（触发来源与时标均在睡醒交接中可核）。")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="fwstack",
@@ -176,6 +216,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("config")
     p.add_argument("--base-dir", default=".")
     p.set_defaults(func=_cmd_check)
+
+    p = sub.add_parser("urgent", help="回放休眠中触发的一笔急样，核对真实全等待")
+    p.add_argument("config")
+    p.add_argument("--at", type=int, default=0,
+                   help="触发点相对本次休眠起点的偏移（微秒，最不利取 0）")
+    p.add_argument("--mode")
+    p.add_argument("--base-dir", default=".")
+    p.set_defaults(func=_cmd_urgent)
 
     args = parser.parse_args(argv)
     return args.func(args)

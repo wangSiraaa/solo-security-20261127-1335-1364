@@ -21,6 +21,13 @@
         reserve 名称 [起, 止) ;
         period N us ;
         deadline 等级 N us ;
+        # 可选：休眠/唤醒模型
+        tick N us ;                      # 一格时长
+        wake N us ;                      # 醒机代价（一格）
+        max_sleep N us ;                 # 连续空闲休眠上限
+        urgent 等级 deadline N us ;      # 急样等级与触发→出结果上限
+        wake_source poll | event ;       # 定时检查 / 触发即唤醒
+        latch_timestamp on | off ;       # event 策略是否带可核时标
     }
 """
 from __future__ import annotations
@@ -324,6 +331,10 @@ class _Parser:
         reserved: list[Reserved] = []
         period = None
         deadlines: dict[str, int] = {}
+        tick_us = wake_us = max_sleep_us = None
+        urgent_level = urgent_deadline = None
+        wake_source = None
+        latch_timestamp = False
         while self._peek() != "}":
             kw = self._take()
             if kw == "ram":
@@ -352,6 +363,38 @@ class _Parser:
                 deadlines[level] = self._number()
                 self._expect_kw("us")
                 self._take(';')
+            elif kw == "tick":
+                tick_us = self._number()
+                self._expect_kw("us")
+                self._take(';')
+            elif kw == "wake":
+                wake_us = self._number()
+                self._expect_kw("us")
+                self._take(';')
+            elif kw == "max_sleep":
+                max_sleep_us = self._number()
+                self._expect_kw("us")
+                self._take(';')
+            elif kw == "urgent":
+                level = self._take()
+                if level not in LEVELS:
+                    raise ParseError("urgent 等级只能是 high/low")
+                self._expect_kw("deadline")
+                urgent_level = level
+                urgent_deadline = self._number()
+                self._expect_kw("us")
+                self._take(';')
+            elif kw == "wake_source":
+                wake_source = self._take()
+                if wake_source not in ("poll", "event"):
+                    raise ParseError(f"第 {self._line()} 行：wake_source 只能是 poll/event")
+                self._take(';')
+            elif kw == "latch_timestamp":
+                val = self._take()
+                if val not in ("on", "off"):
+                    raise ParseError(f"第 {self._line()} 行：latch_timestamp 只能是 on/off")
+                latch_timestamp = val == "on"
+                self._take(';')
             else:
                 raise ParseError(f"第 {self._line()} 行：board 块内出现意外标记 {kw!r}")
         self._take('}')
@@ -361,7 +404,10 @@ class _Parser:
             if level not in deadlines:
                 raise ParseError(f"板卡缺少 {level} 级 deadline")
         board = Board(name, ram_total, reserved, period, deadlines,
-                      source_path=path, source_text=text)
+                      source_path=path, source_text=text,
+                      tick_us=tick_us, wake_us=wake_us, max_sleep_us=max_sleep_us,
+                      urgent_level=urgent_level, urgent_deadline_us=urgent_deadline,
+                      wake_source=wake_source, latch_timestamp=latch_timestamp)
         self._validate_board(board)
         return board
 
@@ -373,6 +419,38 @@ class _Parser:
         for a, b in zip(ordered, ordered[1:]):
             if a.end > b.start:
                 raise ParseError(f"保留区 {a.name} 与 {b.name} 重叠")
+        self._validate_sleep_model(board)
+
+    def _validate_sleep_model(self, board: Board) -> None:
+        """休眠模型的各字段要么都不写，要么成组写全。"""
+        fields = {
+            "tick": board.tick_us,
+            "wake": board.wake_us,
+            "max_sleep": board.max_sleep_us,
+            "urgent": board.urgent_level,
+            "urgent_deadline": board.urgent_deadline_us,
+            "wake_source": board.wake_source,
+        }
+        if all(v is None for v in fields.values()):
+            if board.latch_timestamp:
+                raise ParseError("latch_timestamp 只能与休眠模型（tick/wake/...）一起使用")
+            return
+        missing = [k for k, v in fields.items() if v is None]
+        if missing:
+            raise ParseError(
+                "休眠模型字段不完整，缺少：" + ", ".join(missing)
+                + "（tick/wake/max_sleep/urgent/wake_source 必须成组声明）"
+            )
+        if board.tick_us <= 0 or board.wake_us <= 0 or board.max_sleep_us <= 0:
+            raise ParseError("tick/wake/max_sleep 必须为正")
+        if board.max_sleep_us < board.tick_us:
+            raise ParseError("max_sleep 不能小于一格 tick")
+        if board.wake_us > board.tick_us:
+            raise ParseError("醒机代价 wake 不能超过一格 tick")
+        if board.urgent_deadline_us <= 0:
+            raise ParseError("urgent deadline 必须为正")
+        # wake_source=event 但缺 latch_timestamp 不在此处硬报错：该组合可解析，
+        # 但分析器会把它记为“不给本班作证”的缺口（表面响应再快也不能签发）。
 
 
 def parse_program_text(text: str, path: str | None = None) -> Program:

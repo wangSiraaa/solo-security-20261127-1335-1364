@@ -12,6 +12,7 @@ from .model import HIGH, LOW, LEVELS, ISOLATED, SHARED, Board, Function, Program
 _HIGHER = {HIGH: (), LOW: (HIGH,)}
 
 
+
 @dataclass
 class OpenPoint:
     op_id: str
@@ -72,6 +73,32 @@ class StackPlan:
 
 
 @dataclass
+class SleepReport:
+    """休眠/唤醒时限核算。
+
+    计数钟（执行计数器）休眠时停摆，唤醒计时器一直走。急样若在休眠中触发，
+    “醒来到第一条处理指令”只是表面响应，真正等待还包含触发点到醒来那段
+    计数钟没有走过的休眠时间。R_full 才是合同上从触发到出结果的全等待。
+    """
+    tick_us: int
+    wake_us: int
+    max_sleep_us: int
+    urgent_level: str
+    urgent_deadline_us: int
+    wake_source: str
+    latch_timestamp: bool
+    service_us: int              # 醒来后前台开放 + 切入中断 + 处理完急样所需
+    poll_phase_us: int           # poll 策略最坏相位（触发恰在醒来检查后一格）
+    sleep_wait_us: int           # 在休眠中已经等待的最长时间
+    wake_cost_us: int            # 醒机代价（一格）
+    surface_response_us: int     # 误以为的“响应”：醒来到第一条处理指令
+    full_response_us: int        # 真实响应：触发点到出结果（含休眠等待）
+    safe_sleep_us: int | None    # 单次安全休眠时限；None=无论怎样都超时
+    meets_deadline: bool
+    gaps: list[str] = field(default_factory=list)
+
+
+@dataclass
 class AnalysisResult:
     program: Program
     board: Board | None
@@ -83,6 +110,7 @@ class AnalysisResult:
     period: int | None
     meets_period: bool | None
     gaps: list[str]
+    sleep: SleepReport | None = None
 
     @property
     def ok(self) -> bool:
@@ -303,6 +331,12 @@ def analyze(prog: Program, board: Board | None = None) -> AnalysisResult:
         for plan in plans.values():
             gaps.extend(plan.gaps)
 
+    # ---- 6. 休眠/唤醒时限核算 --------------------------------------------
+    sleep: SleepReport | None = None
+    if board is not None and board.has_sleep_model:
+        sleep = _analyze_sleep(prog, board, level_reports)
+        gaps.extend(sleep.gaps)
+
     return AnalysisResult(
         program=prog,
         board=board,
@@ -313,6 +347,103 @@ def analyze(prog: Program, board: Board | None = None) -> AnalysisResult:
         period_load=period_load,
         period=board.sample_period if board else None,
         meets_period=meets_period,
+        gaps=gaps,
+        sleep=sleep,
+    )
+
+
+def _analyze_sleep(prog: Program, board: Board,
+                   level_reports: dict[str, LevelReport]) -> SleepReport:
+    """核算休眠/唤醒下的急样时限。
+
+    计数钟（执行计数器）在休眠时停摆，唤醒计时器始终在走。急样若在休眠中触发，
+    真正等待 = 休眠中已经流逝的时间（只有唤醒计时器量得到）+ 醒机代价 + 醒来后
+    前台放开中断与两级中断把急样处理完。只把“醒来→第一条处理指令”当全部响应，
+    会漏掉休眠内的等待与处理本身，导致错签。
+
+    两种唤醒来源（合同都按最不利等待算）：
+      event：合规外设触发即唤醒，休眠等待近零，full = wake + service；
+             但必须带可核的触发来源与时标（latch_timestamp），否则表面再快也
+             不能替本班签发。
+      poll ：定时醒来检查锁存触发，按最不利相位（触发恰在本次检查之后）计，
+             需睡满一段再醒，full = sleep + wake + service；且要留一格相位余量，
+             安全单次休眠 = deadline - 一格 - wake - service，往往要多次空醒。
+    """
+    tick = board.tick_us
+    wake = board.wake_us
+    max_sleep = board.max_sleep_us
+    lvl = board.urgent_level
+    deadline = board.urgent_deadline_us
+    assert tick is not None and wake is not None and max_sleep is not None
+    assert lvl is not None and deadline is not None
+
+    lr = level_reports[lvl]
+    service = lr.worst_response          # 计数钟恢复后：到达→处理完成（含封闭+处理+干扰）
+    latency = lr.worst_latency           # 计数钟恢复后：到达→处理函数首条指令
+    gaps: list[str] = []
+
+    # 表面耗时：从“醒来（计数钟恢复）”量到第一条处理指令。这是最容易被
+    # 误当“全部响应”的数——它既不含休眠里已经等掉的时间，也不含真正处理。
+    surface = latency
+
+    if board.wake_source == "event":
+        # 触发即唤醒：休眠里等掉的就是醒机那一格（唤醒计时器走、计数钟未恢复）。
+        sleep_wait = wake
+        full = sleep_wait + service
+        safe_sleep: int | None = max_sleep if full <= deadline else None
+        if full > deadline:
+            gaps.append(
+                f"急样超时: event 全等待 {full}us（醒机 {wake}us + 处理 {service}us）"
+                f" > 合同 {deadline}us，即使立即唤醒也不够"
+            )
+        if not board.latch_timestamp:
+            gaps.append(
+                "急样不可签发: event 唤醒缺少可核时标（latch_timestamp off），"
+                f"触发器与时标无法在睡醒交接中核对；即便表面自醒来计仅 {surface}us，"
+                "也不可替本课签发合格回条"
+            )
+    else:  # poll —— 定时醒来，须留一格相位余量
+        margin = tick
+        full = max_sleep + wake + service       # 硬件整段休眠下的最不利全等待
+        sleep_wait = max_sleep + wake
+        raw = deadline - margin - wake - service
+        safe_sleep = None if raw < 0 else min(raw, max_sleep)
+        if raw < 0:
+            gaps.append(
+                f"急样不可兑现: poll 醒来后（醒机 {wake}us + 处理 {service}us）已超出"
+                f"合同减去一格相位余量的预算 {deadline - margin}us，缩短休眠也无济于事"
+            )
+        elif max_sleep > safe_sleep:
+            capped = safe_sleep + wake + service
+            gaps.append(
+                f"急样超时: poll 若睡满硬件上限 {max_sleep}us，最不利全等待 {full}us"
+                f"（休眠 {max_sleep}us + 醒机 {wake}us + 处理 {service}us）顶破合同 "
+                f"{deadline}us 或吃光相位余量；安全单次休眠仅 {safe_sleep}us"
+                f"（须每 {safe_sleep}us 空醒一次查锁存），此时全等待 {capped}us、"
+                f"余量 {deadline - capped}us"
+            )
+
+    if board.wake_source == "event":
+        meets = full <= deadline and board.latch_timestamp
+    else:
+        meets = safe_sleep is not None and max_sleep <= safe_sleep
+
+    return SleepReport(
+        tick_us=tick,
+        wake_us=wake,
+        max_sleep_us=max_sleep,
+        urgent_level=lvl,
+        urgent_deadline_us=deadline,
+        wake_source=board.wake_source or "poll",
+        latch_timestamp=board.latch_timestamp,
+        service_us=service,
+        poll_phase_us=(max_sleep if board.wake_source == "poll" else 0),
+        sleep_wait_us=sleep_wait,
+        wake_cost_us=wake,
+        surface_response_us=surface,
+        full_response_us=full,
+        safe_sleep_us=safe_sleep,
+        meets_deadline=meets,
         gaps=gaps,
     )
 

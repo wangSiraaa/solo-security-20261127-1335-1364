@@ -75,6 +75,19 @@ class Board:
     deadlines: dict[str, int]         # 每个中断等级的最晚响应（微秒）
     source_path: str | None = None
     source_text: str = ""
+    # ---- 休眠/唤醒模型（全部可选；缺省表示该板不做休眠）----------------------
+    # 执行计数器在休眠时停摆，唤醒计时器一直走；格（tick）是休眠模型的时间量子。
+    tick_us: int | None = None        # 一格的时长（微秒）
+    wake_us: int | None = None        # 醒机代价（唤醒计时器走、计数器尚未恢复的一格）
+    max_sleep_us: int | None = None   # 硬件允许的连续空闲休眠上限
+    urgent_level: str | None = None   # 急样由哪一级中断服务
+    urgent_deadline_us: int | None = None  # 急样触发→出结果的上限
+    wake_source: str | None = None    # poll=定时醒来检查锁存 / event=触发即唤醒
+    latch_timestamp: bool = False     # event 策略：锁存触发携带睡醒可核的时标
+
+    @property
+    def has_sleep_model(self) -> bool:
+        return self.tick_us is not None
 
     def free_gaps(self) -> list[tuple[int, int]]:
         """返回 RAM 中按地址排序的空闲 (start, size) 区间。"""

@@ -1,7 +1,7 @@
 """fwstack：完全离线的固件栈检查与装板工具（仅依赖 Python 标准库）。"""
 from .analyzer import analyze
 from .deliver import build_config, load_config, save_config, verify_fingerprints
-from .interpreter import ReplayError, replay
+from .interpreter import ReplayError, replay, replay_urgent
 from .parser import parse_board_file, parse_program_file
 
 __all__ = [
@@ -11,6 +11,7 @@ __all__ = [
     "save_config",
     "verify_fingerprints",
     "replay",
+    "replay_urgent",
     "ReplayError",
     "parse_board_file",
     "parse_program_file",

@@ -1,0 +1,81 @@
+{
+  "schema": "fwstack/config/v1",
+  "program": {
+    "name": "urgent_sampler",
+    "path": "examples/programs/urgent_sampler.fw",
+    "fingerprint": "271be4ceaa317ef1"
+  },
+  "board": {
+    "name": "CLASS_POLL_SAFE",
+    "path": "examples/boards/urgent_boards.fwboard",
+    "fingerprint": "473aa762c6c83bfe"
+  },
+  "stack_model": "shared",
+  "guarantees": {
+    "foreground_peak_bytes": 344,
+    "shared_peak_bytes": 674,
+    "interrupt_peak_bytes": 420,
+    "worst_latency_us": {
+      "high": 2000,
+      "low": 3000
+    },
+    "worst_response_us": {
+      "high": 3000,
+      "low": 3600
+    },
+    "deadline_us": {
+      "high": 3200,
+      "low": 4000
+    },
+    "period_load_us": 5250,
+    "sample_period_us": 20000,
+    "arrivals_per_period": {
+      "high": 1,
+      "low": 1
+    }
+  },
+  "memory_layout": [
+    {
+      "name": "main_stack",
+      "size": 674,
+      "start": 0,
+      "end": 674
+    }
+  ],
+  "open_points": [
+    {
+      "op_id": "region:calib_window@calib_entry:2",
+      "function": "calib_entry",
+      "path": "2",
+      "mask": [
+        "low",
+        "high"
+      ]
+    },
+    {
+      "op_id": "region:sample_window@sample_entry:2",
+      "function": "sample_entry",
+      "path": "2",
+      "mask": [
+        "low",
+        "high"
+      ]
+    }
+  ],
+  "modes": {
+    "SAMPLE": "sample_entry",
+    "CALIB": "calib_entry"
+  },
+  "sleep": {
+    "tick_us": 1000,
+    "wake_us": 1000,
+    "max_sleep_us": 1000,
+    "urgent_level": "high",
+    "urgent_deadline_us": 6000,
+    "wake_source": "poll",
+    "latch_timestamp": false,
+    "service_us": 3000,
+    "safe_sleep_us": 1000,
+    "certified": true
+  }
+}

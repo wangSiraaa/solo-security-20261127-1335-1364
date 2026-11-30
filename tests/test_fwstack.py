@@ -6,19 +6,25 @@ import unittest
 
 from fwstack.analyzer import analyze
 from fwstack.deliver import build_config, load_config, save_config, verify_fingerprints
-from fwstack.interpreter import ReplayError, replay
+from fwstack.interpreter import ReplayError, replay, replay_urgent
 from fwstack.model import ISOLATED, SHARED
-from fwstack.parser import ParseError, parse_board_file, parse_program_file
+from fwstack.parser import ParseError, parse_board_file, parse_program_file, parse_boards_text
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROG = os.path.join(ROOT, "examples/programs/sampler.fw")
 PROG_LATE = os.path.join(ROOT, "examples/programs/sampler_late.fw")
 PROG_WIDE = os.path.join(ROOT, "examples/programs/sampler_wide.fw")
+URGENT = os.path.join(ROOT, "examples/programs/urgent_sampler.fw")
 BOARDS = os.path.join(ROOT, "examples/boards/boards.fwboard")
+URGENT_BOARDS = os.path.join(ROOT, "examples/boards/urgent_boards.fwboard")
 
 
 def board(name):
     return parse_board_file(BOARDS, name)
+
+
+def urgent_board(name):
+    return parse_board_file(URGENT_BOARDS, name)
 
 
 class ParserTests(unittest.TestCase):
@@ -211,6 +217,130 @@ class ReplaySemanticsTests(unittest.TestCase):
         rep = replay(cfg, events, mode="SAMPLE", base_dir=ROOT)
         self.assertFalse(rep.ok)
         self.assertTrue(any("超过最晚响应" in v for v in rep.violations))
+
+
+class SleepModelTests(unittest.TestCase):
+    """休眠/唤醒：执行计数器停摆，唤醒计时器在走，逾期须按真实全等待判。"""
+
+    def setUp(self):
+        self.prog = parse_program_file(URGENT)
+
+    def _sleep(self, board_name):
+        return analyze(self.prog, urgent_board(board_name)).sleep
+
+    def test_parse_sleep_fields(self):
+        b = urgent_board("CLASS_EVENT")
+        self.assertTrue(b.has_sleep_model)
+        self.assertEqual((b.tick_us, b.wake_us, b.max_sleep_us), (1000, 1000, 2000))
+        self.assertEqual(b.wake_source, "event")
+        self.assertTrue(b.latch_timestamp)
+
+    def test_baseline_boards_have_no_sleep_model(self):
+        self.assertIsNone(analyze(parse_program_file(PROG), board("NANO")).sleep)
+        self.assertFalse(board("NANO").has_sleep_model)
+
+    def test_urgent_service_is_three_ticks(self):
+        # 醒来后：封闭 2000（两格）+ 高级处理 1000（一格）= 三格，对齐六格合同。
+        s = self._sleep("CLASS_EVENT")
+        self.assertEqual(s.service_us, 3000)
+        self.assertEqual(s.wake_us, 1000)
+        self.assertEqual(s.urgent_deadline_us, 6000)
+
+    def test_event_full_wait_includes_sleep_and_service(self):
+        # 表面耗时只从醒来算起（2000），真实全等待还要加醒机一格（4000）。
+        s = self._sleep("CLASS_EVENT")
+        self.assertEqual(s.surface_response_us, 2000)
+        self.assertEqual(s.sleep_wait_us, 1000)
+        self.assertEqual(s.full_response_us, 4000)
+        self.assertTrue(s.meets_deadline)
+        self.assertEqual(s.safe_sleep_us, 2000)
+
+    def test_event_without_latch_cannot_sign(self):
+        s = self._sleep("CLASS_EVENT_NOLATCH")
+        self.assertFalse(s.meets_deadline)
+        self.assertTrue(any("时标" in g for g in s.gaps))
+
+    def test_poll_at_hardware_max_blows_contract(self):
+        # poll 睡满两格：休眠 2 格 + 醒机 1 格 + 处理 3 格 = 6 格，顶满合同、零余量。
+        s = self._sleep("CLASS_POLL")
+        self.assertFalse(s.meets_deadline)
+        self.assertEqual(s.full_response_us, 6000)
+        self.assertEqual(s.safe_sleep_us, 1000)
+        self.assertTrue(any("相位余量" in g for g in s.gaps))
+
+    def test_poll_compressed_sleep_is_signable(self):
+        s = self._sleep("CLASS_POLL_SAFE")
+        self.assertTrue(s.meets_deadline)
+        self.assertLess(s.full_response_us, s.urgent_deadline_us)
+
+    def test_incomplete_sleep_model_rejected(self):
+        bad = """
+        board B {
+          ram 100 bytes; period 1000 us;
+          deadline high 10 us; deadline low 20 us;
+          tick 10 us; wake 5 us;
+        }"""
+        with self.assertRaises(ParseError):
+            parse_boards_text(bad)
+
+    def test_latch_timestamp_requires_sleep_model(self):
+        bad = """
+        board B {
+          ram 100 bytes; period 1000 us;
+          deadline high 10 us; deadline low 20 us;
+          latch_timestamp on;
+        }"""
+        with self.assertRaises(ParseError):
+            parse_boards_text(bad)
+
+
+class UrgentReplayTests(unittest.TestCase):
+    def _cfg(self, board_name):
+        return build_config(analyze(parse_program_file(URGENT), urgent_board(board_name)),
+                            SHARED)
+
+    def test_event_urgent_signed_full_wait(self):
+        cfg = self._cfg("CLASS_EVENT")
+        u = replay_urgent(cfg, trigger_at_us=0, mode="SAMPLE", base_dir=ROOT)
+        self.assertTrue(u.signed, u.reasons)
+        self.assertEqual(u.full_wait_us, 4000)
+        # 真实全等待 = 休眠已等 + 醒来后计数钟响应
+        self.assertEqual(u.full_wait_us, u.sleep_wait_us + u.counter_response_us)
+        # 表面耗时严格小于真实全等待——差的就是休眠里等掉的一格
+        self.assertLess(u.surface_from_wake_us, u.full_wait_us)
+
+    def test_event_without_latch_unsigned_at_runtime(self):
+        cfg = self._cfg("CLASS_EVENT_NOLATCH")
+        u = replay_urgent(cfg, 0, mode="SAMPLE", base_dir=ROOT)
+        self.assertFalse(u.signed)
+        self.assertTrue(any("时标" in r for r in u.reasons))
+        # 表面依然只有 2000，与合格板相同，正是会误判的地方
+        self.assertEqual(u.surface_from_wake_us, 2000)
+
+    def test_poll_trigger_phase_shifts_wait(self):
+        # 触发越早（越靠近刚睡下），等待越接近整段休眠。
+        cfg = self._cfg("CLASS_POLL_SAFE")
+        early = replay_urgent(cfg, 0, mode="SAMPLE", base_dir=ROOT)
+        late = replay_urgent(cfg, 1000, mode="SAMPLE", base_dir=ROOT)
+        self.assertGreater(early.sleep_wait_us, late.sleep_wait_us)
+        self.assertEqual(early.sleep_wait_us - late.sleep_wait_us, 1000)
+        self.assertTrue(early.signed and late.signed)
+
+    def test_poll_max_sleep_unsigned(self):
+        cfg = self._cfg("CLASS_POLL")
+        u = replay_urgent(cfg, 0, mode="SAMPLE", base_dir=ROOT)
+        self.assertFalse(u.signed)
+        self.assertEqual(u.full_wait_us, 6000)
+
+    def test_trigger_out_of_sleep_range_rejected(self):
+        cfg = self._cfg("CLASS_POLL_SAFE")
+        with self.assertRaises(ReplayError):
+            replay_urgent(cfg, 5000, mode="SAMPLE", base_dir=ROOT)
+
+    def test_no_sleep_model_rejected(self):
+        cfg = build_config(analyze(parse_program_file(PROG), board("NANO")), SHARED)
+        with self.assertRaises(ReplayError):
+            replay_urgent(cfg, 0, base_dir=ROOT)
 
 
 if __name__ == "__main__":

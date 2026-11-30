@@ -1,0 +1,71 @@
+# 休眠/唤醒课时用板卡：执行计数器休眠时停摆，唤醒计时器一直走。
+# 一格 tick = 1000us。硬件允许连续空闲休眠两格（2000us），醒机一格（1000us）。
+# 本位置受理的急样（high 级）从触发到出结果不得超过六格（6000us）。
+#
+# 对照 urgent_sampler.fw：醒来→放开中断的封闭带宽 2000us（两格），
+# 高级处理 C=1000us（一格），即醒来后处理合计三格。
+#   event：触发即醒，全等待 = 醒机1格 + 处理3格 = 4格，余两格。
+#   poll ：最不利睡满2格 + 醒机1格 + 处理3格 = 6格，顶满合同、零相位余量，
+#          必须把单次休眠压到一格（多付无事空醒）才留得下余量。
+
+# 1) 事件唤醒 + 可核时标：合格，可签发。
+board CLASS_EVENT {
+    ram 1024 bytes;
+    reserve vectors [960, 1024);
+    reserve calib   [896, 960);
+    period 20000 us;
+    deadline high 3200 us;
+    deadline low  4000 us;
+    tick 1000 us;
+    wake 1000 us;
+    max_sleep 2000 us;
+    urgent high deadline 6000 us;
+    wake_source event;
+    latch_timestamp on;
+}
+
+# 2) 事件唤醒但无可核时标：表面再快也不可签发（不给本班作证）。
+board CLASS_EVENT_NOLATCH {
+    ram 1024 bytes;
+    reserve vectors [960, 1024);
+    reserve calib   [896, 960);
+    period 20000 us;
+    deadline high 3200 us;
+    deadline low  4000 us;
+    tick 1000 us;
+    wake 1000 us;
+    max_sleep 2000 us;
+    urgent high deadline 6000 us;
+    wake_source event;
+    latch_timestamp off;
+}
+
+# 3) 定时轮询、按硬件上限睡满两格：最不利全等待顶满六格、零相位余量，不可签发。
+board CLASS_POLL {
+    ram 1024 bytes;
+    reserve vectors [960, 1024);
+    reserve calib   [896, 960);
+    period 20000 us;
+    deadline high 3200 us;
+    deadline low  4000 us;
+    tick 1000 us;
+    wake 1000 us;
+    max_sleep 2000 us;
+    urgent high deadline 6000 us;
+    wake_source poll;
+}
+
+# 4) 定时轮询、把单次休眠压到一格：留足一格相位余量，可签发但需频繁空醒。
+board CLASS_POLL_SAFE {
+    ram 1024 bytes;
+    reserve vectors [960, 1024);
+    reserve calib   [896, 960);
+    period 20000 us;
+    deadline high 3200 us;
+    deadline low  4000 us;
+    tick 1000 us;
+    wake 1000 us;
+    max_sleep 1000 us;
+    urgent high deadline 6000 us;
+    wake_source poll;
+}

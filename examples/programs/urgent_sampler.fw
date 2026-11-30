@@ -1,0 +1,98 @@
+# 新教具：急样采样固件（供休眠/唤醒课时使用）。
+# 计数钟（执行计数器）休眠时停摆；唤醒计时器另走。这里的数值刻意对齐“六格”合同：
+#   醒来后前台放开中断前的封闭带宽 = 2000us（两格）
+#   高级急样处理 C_high          = 1000us（一格）
+#   所以 醒来→出结果 的最坏 = 3000us（三格）。
+# 板卡再把 醒机一格、空闲连续休眠两格 补上，合同恰为六格，见 boards.fwboard:CLASS_EVENT。
+program urgent_sampler {
+    mode SAMPLE entry sample_entry;
+    mode CALIB  entry calib_entry;
+
+    irq high handler hi_isr arrivals 1 per_period;
+    irq low  handler lo_isr arrivals 1 per_period;
+
+    # ---------- 前台入口：醒机后先关中断做量程准备，再开放采样窗口 ----------
+    func sample_entry(frame 64 bytes, work 20 us) : mode SAMPLE {
+        irq off all;
+        call setup_phase;
+        region sample_window open low, high {
+            call serve_chain;
+        }
+        call store_chain;
+    }
+
+    func calib_entry(frame 64 bytes, work 20 us) : mode CALIB {
+        irq off all;
+        call setup_phase;
+        region calib_window open low, high {
+            call calibrate;
+        }
+        call store_chain;
+    }
+
+    # ---------- 醒来→放开中断前的封闭工作，合计 2000us（两格） ----------
+    func setup_phase(frame 80 bytes, work 200 us) {
+        call clock_on;
+        call rail_settle;
+    }
+
+    func clock_on(frame 40 bytes, work 800 us) {
+    }
+
+    func rail_settle(frame 50 bytes, work 1000 us) {
+    }
+
+    # ---------- 开放窗口内的前台工作（让两级中断真正有机会运行） ----------
+    func serve_chain(frame 100 bytes, work 900 us) : mode SAMPLE {
+        call adc_shot;
+        call dma_xfer;
+    }
+
+    func adc_shot(frame 70 bytes, work 160 us) : mode SAMPLE {
+    }
+
+    func dma_xfer(frame 90 bytes, work 240 us) : mode SAMPLE {
+    }
+
+    func calibrate(frame 96 bytes, work 120 us) : mode CALIB {
+        call dac_trim;
+    }
+
+    func dac_trim(frame 84 bytes, work 330 us) : mode CALIB {
+    }
+
+    func store_chain(frame 130 bytes, work 70 us) {
+        call spi_flush;
+    }
+
+    func spi_flush(frame 150 bytes, work 260 us) {
+    }
+
+    # ---------- 两级中断：高级即急样处理，C_high = 400 + 600 = 1000us（一格） ----------
+    func hi_isr(frame 110 bytes, work 400 us) {
+        irq off all;
+        call hi_capture;
+        irq on high;
+    }
+
+    func hi_capture(frame 90 bytes, work 600 us) {
+    }
+
+    func lo_isr(frame 100 bytes, work 80 us) {
+        irq off all;
+        call lo_service;
+        region lo_window open high {
+            call lo_feed;
+        }
+        call lo_finish;
+    }
+
+    func lo_service(frame 70 bytes, work 170 us) {
+    }
+
+    func lo_feed(frame 120 bytes, work 250 us) {
+    }
+
+    func lo_finish(frame 60 bytes, work 100 us) {
+    }
+}
