@@ -1,0 +1,22 @@
+{
+  "status": "applied",
+  "permit_id": "PMT-0001",
+  "affected_locations": [
+    {
+      "anchor": "A2",
+      "base_start": 0,
+      "base_end": 1,
+      "start": 0,
+      "end": 1,
+      "before": "开",
+      "after": "亮",
+      "sources": [
+        "jiang"
+      ]
+    }
+  ],
+  "op_id": "PUB-M-0001",
+  "imported_changes": [
+    "PUB-J-0001"
+  ]
+}

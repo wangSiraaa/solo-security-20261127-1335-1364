@@ -29,9 +29,9 @@ bash ./demo.sh
 
 它会运行：
 
-1. 11 个单元测试；
-2. 37 项内置端到端断言，生成在 `demo-run/`；
-3. 独立进程的 CLI 场景，生成在 `cli-run/`。
+1. 30 个单元测试（含外借改稿的 19 项）；
+2. 49 项内置端到端断言，生成在 `demo-run/`（第 11 节为“两张工作目录、空白页写新案”的受托改稿场景）；
+3. 两个独立进程的 CLI 场景：`examples/scenario.sh` 与 `examples/delegation_scenario.sh`。
 
 只运行内置场景：
 
@@ -198,10 +198,61 @@ museum.undo_mixed(result["internal_id"])
 - `collab_editor/document.py`：稳定锚点公开文档和 span 编辑。
 - `collab_editor/merge.py`：只依赖公开 base/local/remote 的三方合并。
 - `collab_editor/workspace.py`：目录存储、undo/redo、交付、包、确认、冲突和混合事务策略。
+- `collab_editor/delegation.py`：受托改稿的批条、编辑占用、验稿处与裁定。
 - `collab_editor/privacy.py`：白名单导出与泄漏扫描。
 - `collab_editor/demo.py`：题目场景的可执行断言。
 - `tests/test_collab_editor.py`：回归测试。
+- `tests/test_delegation.py`：受托改稿、占用与验稿的测试。
+
+## 外借编辑、批条与验稿处
+
+在原来的双目录协作之上，新增一层**受托改稿**流程，适用于把某一页短稿交给外借编辑（如姜），只允许她改**同一句里许可过的半句**：
+
+- **交接员**（`DelegationDesk`）：用 `open_shift` 记下本班开改页、人员轮班表和结班钟；对照外借当次**已送出的底样**用 `issue_permit` 出**批条**，把「人 + 结班时刻 + 获准的公开锚 + 半句范围」办成可随改稿递交的凭单。
+- **外借人**（`DelegateSide`）：`accept_permit` 收下批条后，`delegated_edit` 只允许动许可半句内的字；越界即拒绝。可断线改字，也可 `undo`/`redo` 本人的写入。`push_with_permit` 会把批条与本次底样凭据一起送出。
+- **验稿处**：只有 `verify_return` 通过后，发回的改稿和批条才落入**在用文本**；未通过前公开稿不动。
+
+同一短语出现两次时，靠稳定公开锚点区分出处：选中第二处（`A2`）时，即便馆内私有批语挪了位置，受托所指也不会漂移；外借人看不到馆内另半句的未发修订和旁注。
+
+各种返回结果都是可核查的，且不改动在用文本：
+
+| 情况 | `status` | 处理 |
+| --- | --- | --- |
+| 越出获准半句 | `blocked` / `outside-delegated-half` | 拦下，提议留在原锚点供作者检查，不替他改成另一处 |
+| 改了别的锚点 | `blocked` / `changed-outside-anchor` | 拦下（批条只覆盖一处） |
+| 跨半句边界 | `clarify` / `boundary-ambiguity` | 只就受托半句请姜释义 |
+| 半句已进锁定的播音公告 | `blocked` / `locked-announcement` | 即便取回原批条也不默默落字 |
+| 馆内待办提议先到 | `blocked` / `pending-museum-proposal` | 不能跳过馆内提议 |
+| 本地公开稿已改同一处 | `renegotiate` / `overlap-with-live-text` | 要按当前片段重议 |
+| 片段被他人限期占用 | `queued` / `active-lease` | 留成可查的排队提议 |
+
+### 编辑占用与裁定
+
+- `open_lease` 在发页时对片段建立**限期编辑占用**；锁定期间他人正当的重叠改词会被 `propose_local_edit`／验稿处留成可查的排队提议，而不是直接落字。
+- `adjudicate` 由选定方案**裁定先后**：`accept-delegate` 采纳外借改词，但**不跳过待办的馆内提议**——馆内提议保留为 `superseded` 可核查，绝不静默丢弃。
+
+### 命令
+
+```bash
+./collab shift-open   --root museum --opened-page P --schedule '[{"author":"jiang","until":"…"}]' --shift-end …
+./collab permit-issue --root museum --delegate jiang --anchor A2 --start 0 --end 2 --base-sample exchange/00.json
+./collab permit-accept --root jiang --permit permit.json
+./collab delegated-edit --root jiang --permit-id PMT-0001 --old 开灯 --text 亮灯
+./collab delegated-push --root jiang --permit-id PMT-0001 --out exchange/10.json
+./collab verify-return --root museum --packet exchange/10.json
+./collab lease-open / lease-close / lock-announce / propose-local / adjudicate / proposals
+```
+
+### 等待与复核落在谁、哪一步影响已准交付
+
+- **等待落在外借人**：`queued`（active-lease）与 `blocked`（pending-museum-proposal）期间，姜的改词只留成可查提议，不能落字，她用 `proposals` 自查、`undo` 撤本人写入。
+- **复核落在验稿处负责人**：`verify_return` 是唯一把发回改稿与批条并入在用文本的关口；`clarify` 时由验稿处只就连受托半句向姜发问，不代答、不改指别处。
+- **裁定落在选定方案（负责人）**：`adjudicate` 决定先后；即便 `accept-delegate`，待办的馆内提议也只降为 `superseded` 记录，不被跳过或抹去。
+- **影响已准许交付的那一步**：只有 `verify_return`/`adjudicate` 真正写入在用文本时，才会改变随后送出的公开底样；`blocked`/`queued`/`clarify`/`renegotiate` 都**不**触碰已准许的交付，公开稿保持原文。
+
+完整独立进程示例见 `examples/delegation_scenario.sh`。
 
 ## 非目标
+
 
 这是本地文件协作原型，不提供实时 CRDT 协同、服务端鉴权或恶意同机用户隔离。若要把目录边界变成操作系统级保密边界，应以另一个低权限用户运行合作社端，只通过权限受限的 `exchange/` 交换包，并且不要共享整个馆内目录。

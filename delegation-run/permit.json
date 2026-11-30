@@ -1,0 +1,16 @@
+{
+  "schema": "collab-delegation-permit/v1",
+  "permit_id": "PMT-0001",
+  "issued_by": "museum",
+  "delegate": "jiang",
+  "issued_at": "2026-11-30T00:56:05+00:00",
+  "shift_end": "2099-01-01T12:00:00+00:00",
+  "base_sample_hash": "sha256:b9c5c8c5fef3adfe",
+  "base_sample_ref": "PKT-MUSEUM-0001",
+  "anchor": "A2",
+  "scope": {
+    "start": 0,
+    "end": 2
+  },
+  "scope_text": "开灯"
+}

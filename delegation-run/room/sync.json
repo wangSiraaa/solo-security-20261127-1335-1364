@@ -1,0 +1,77 @@
+{
+  "schema": "collab-sync/v1",
+  "peers": {
+    "coop": {
+      "confirmed_base_doc": {
+        "schema": "collab-anchored-document/v1",
+        "head": "genesis",
+        "rev": 0,
+        "anchors": [
+          {
+            "id": "A1",
+            "text": "开灯关灯"
+          },
+          {
+            "id": "A2",
+            "text": "开灯关灯"
+          }
+        ]
+      },
+      "confirmed_base_hash": "sha256:b9c5c8c5fef3adfe",
+      "confirmed_head": "genesis",
+      "last_sent_packet": "PKT-MUSEUM-0001"
+    },
+    "jiang": {
+      "confirmed_base_doc": {
+        "schema": "collab-anchored-document/v1",
+        "head": "PUB-M-0001",
+        "rev": 1,
+        "anchors": [
+          {
+            "id": "A1",
+            "text": "开灯关灯"
+          },
+          {
+            "id": "A2",
+            "text": "亮灯关灯"
+          }
+        ]
+      },
+      "confirmed_base_hash": "sha256:382d181475770bf7",
+      "confirmed_head": "PUB-M-0001",
+      "last_merged_packet": "PKT-JIANG-0001"
+    }
+  },
+  "known_bases": {
+    "sha256:b9c5c8c5fef3adfe": {
+      "schema": "collab-anchored-document/v1",
+      "head": "genesis",
+      "rev": 0,
+      "anchors": [
+        {
+          "id": "A1",
+          "text": "开灯关灯"
+        },
+        {
+          "id": "A2",
+          "text": "开灯关灯"
+        }
+      ]
+    },
+    "sha256:382d181475770bf7": {
+      "schema": "collab-anchored-document/v1",
+      "head": "PUB-M-0001",
+      "rev": 1,
+      "anchors": [
+        {
+          "id": "A1",
+          "text": "开灯关灯"
+        },
+        {
+          "id": "A2",
+          "text": "亮灯关灯"
+        }
+      ]
+    }
+  }
+}

@@ -21,5 +21,9 @@ echo "== Separate-process CLI scenario =="
 bash examples/scenario.sh /workspace/cli-run
 
 echo
+echo "== Separate-process delegated-permit CLI scenario =="
+bash examples/delegation_scenario.sh /workspace/delegation-run
+
+echo
 echo "Privacy audit and all scenarios passed."
 echo "See /workspace/demo-run/DEMO-REPORT.md and /workspace/cli-run/audit.json"

@@ -1,0 +1,20 @@
+{
+  "undo": [
+    {
+      "op_id": "PUB-J-0001",
+      "forward": {
+        "start": 0,
+        "end": 2,
+        "inserted": "亮灯",
+        "expected_removed": "开灯"
+      },
+      "inverse": {
+        "start": 0,
+        "end": 2,
+        "inserted": "开灯",
+        "expected_current": "亮灯"
+      }
+    }
+  ],
+  "redo": []
+}

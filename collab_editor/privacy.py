@@ -4,10 +4,59 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Sequence
+from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 PACKET_SCHEMA = "collab-public-packet/v1"
 ANSWER_SCHEMA = "collab-merge-answer/v1"
+PERMIT_SCHEMA = "collab-delegation-permit/v1"
+CLAIM_SCHEMA = "collab-delegation-claim/v1"
+
+# A permit travels with the revised draft.  It may name the delegate, the
+# shift-end clock and the approved public anchor plus half-sentence range, but
+# it must never carry the museum's unpublished revisions of the other
+# half-sentence or any private annotation.  These are the only fields copied.
+PERMIT_KEYS = (
+    "schema",
+    "permit_id",
+    "issued_by",
+    "delegate",
+    "issued_at",
+    "shift_end",
+    "base_sample_hash",
+    "base_sample_ref",
+    "anchor",
+    "scope",
+    "scope_text",
+)
+CLAIM_KEYS = (
+    "schema",
+    "claim_id",
+    "permit_id",
+    "delegate",
+    "claimed_at",
+    "base_sample_hash",
+    "working_doc_hash",
+)
+
+
+def permit_view(permit: Any) -> Dict[str, Any]:
+    if not isinstance(permit, dict):
+        return {}
+    view: Dict[str, Any] = {}
+    for key in PERMIT_KEYS:
+        if key not in permit:
+            continue
+        value = permit[key]
+        if key == "scope" and isinstance(value, dict):
+            value = {"start": value.get("start"), "end": value.get("end")}
+        view[key] = value
+    return view
+
+
+def claim_view(claim: Any) -> Dict[str, Any]:
+    if not isinstance(claim, dict):
+        return {}
+    return {key: claim[key] for key in CLAIM_KEYS if key in claim}
 
 # Every key here is public-text metadata by construction.  Internal mixed-op
 # ids, note bodies, museum-only absolute offsets and private counters are never
@@ -109,8 +158,10 @@ def packet_view(
     head: str,
     changes: Sequence[Dict[str, Any]],
     kind: str = "push",
+    permit: Optional[Dict[str, Any]] = None,
+    claim: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    return {
+    view = {
         "schema": PACKET_SCHEMA,
         "kind": kind,
         "packet_id": packet_id,
@@ -122,6 +173,11 @@ def packet_view(
         "head": head,
         "changes": [public_op_view(op) for op in changes],
     }
+    if permit is not None:
+        view["permit"] = permit_view(permit)
+    if claim is not None:
+        view["claim"] = claim_view(claim)
+    return view
 
 
 def _iter_files(root: Path) -> Iterable[Path]:

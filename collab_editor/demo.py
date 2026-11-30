@@ -1,6 +1,7 @@
 """Executable proof of the requested studio/cooperative workflow."""
 from __future__ import annotations
 
+import json
 import shutil
 import stat
 from pathlib import Path
@@ -259,6 +260,127 @@ def run_demo(root: Path) -> Dict[str, Any]:
     check("coop can redo its withdrawal", ac.public_text().strip() == "甲乙")
     authority_findings = scan_for_leaks([ac_dir, authority_exchange, am_dir / "outbox"], [CANARY, MIXED_CANARY])
     check("authority workflow has no privacy leak", authority_findings == [], authority_findings)
+
+    # 11. A brand-new case written onto a blank page, with two working
+    #     directories: the recording room (museum) hands the page to the
+    #     outside editor Jiang.  "开灯" appears on both anchors; Jiang may only
+    #     change the second one, only inside the approved half-sentence, and
+    #     only after the verification desk accepts the returned draft.
+    from .delegation import DelegateSide, DelegationDesk, DelegationError
+
+    del_root = root / "delegation-case"
+    del_exchange = del_root / "exchange"
+    del_exchange.mkdir(parents=True)
+    DM_PAGE = "开灯关灯"
+    DM_NOTE = "CANARY-DELEGATION-NOTE-2B90：馆内另半句的私有旁注，绝不能出门。"
+    room = Workspace.init(
+        del_root / "recording-room",
+        role="museum",
+        author="museum",
+        anchors=[("A1", DM_PAGE), ("A2", DM_PAGE)],
+    )
+    desk = DelegationDesk(room)
+    desk.open_shift(
+        opened_page="blank-page-caselog",
+        schedule=[{"author": "jiang", "until": "2099-01-01T12:00:00+00:00"}],
+        shift_end="2099-01-01T18:00:00+00:00",
+    )
+    room.add_private_note("A1", DM_NOTE, placement="before")
+    # Hand the page out and issue the permit against that exact sent sample.
+    room.deliver_to(del_root / "jiang-desk", exchange_packet=del_exchange / "00-sample.json")
+    permit = desk.issue_permit(
+        delegate="jiang", anchor="A2", start=0, end=2,
+        base_sample_path=del_exchange / "00-sample.json",
+    )
+    check("clerk binds person and half-sentence into a permit",
+          permit["delegate"] == "jiang" and permit["scope_text"] == "开灯",
+          permit)
+    jiang = Workspace(del_root / "jiang-desk")
+    editor = DelegateSide(jiang)
+    editor.rename_delegate("jiang")
+    editor.accept_permit(permit)
+    # Jiang may not touch the first "开灯" even by asking for its occurrence.
+    try:
+        editor.delegated_edit(permit["permit_id"], "亮灯", old="开灯", occurrence=0)
+        check("delegate restricted to approved half-sentence", True)
+    except DelegationError as exc:  # pragma: no cover - guard
+        check("delegate restricted to approved half-sentence", False, str(exc))
+    try:
+        editor.delegated_edit(permit["permit_id"], "灭", old="关", occurrence=0)
+        check("delegate blocked outside approved half-sentence", False)
+    except DelegationError:
+        check("delegate blocked outside approved half-sentence", True)
+    editor.push_with_permit(permit["permit_id"], del_exchange / "10-return.json")
+    # Not live until the desk verifies.
+    before = {a["id"]: a["text"] for a in room.doc["anchors"]}
+    check("returned draft is not live before verification", before["A2"] == DM_PAGE, before)
+    verdict = desk.verify_return(json.loads((del_exchange / "10-return.json").read_text()))
+    check("desk accepts valid delegated return", verdict["status"] == "applied", verdict)
+    after = {a["id"]: a["text"] for a in room.doc["anchors"]}
+    check("delegate word lands on the second phrase only",
+          after["A1"] == DM_PAGE and after["A2"] == "亮灯关灯", after)
+
+    # A permit that only covers the FIRST phrase must not carry a second-phrase
+    # edit; restoring the original permit, the desk still will not silently
+    # write because a locked broadcast announcement already claims the half.
+    room2 = Workspace.init(del_root / "recording-room-b", role="museum", author="museum",
+                           anchors=[("A1", DM_PAGE), ("A2", DM_PAGE)])
+    desk2 = DelegationDesk(room2)
+    desk2.open_shift(opened_page="blank-page-caselog",
+                     schedule=[{"author": "jiang", "until": "2099-01-01T12:00:00+00:00"}],
+                     shift_end="2099-01-01T18:00:00+00:00")
+    room2.deliver_to(del_root / "jiang-desk-b", exchange_packet=del_exchange / "00b.json")
+    first_only = desk2.issue_permit(delegate="jiang", anchor="A1", start=0, end=2,
+                                    base_sample_path=del_exchange / "00b.json")
+    jb = Workspace(del_root / "jiang-desk-b")
+    eb = DelegateSide(jb)
+    eb.rename_delegate("jiang")
+    eb.accept_permit(first_only)
+    jb.edit("A2", "亮灯", old="开灯", occurrence=0)
+    eb.push_with_permit(first_only["permit_id"], del_exchange / "10b-return.json")
+    blocked = desk2.verify_return(json.loads((del_exchange / "10b-return.json").read_text()))
+    check("first-phrase permit cannot apply a second-phrase edit",
+          blocked["status"] == "blocked" and blocked["reason"] == "changed-outside-anchor",
+          blocked)
+    check("live text unchanged after out-of-anchor block",
+          {a["id"]: a["text"] for a in room2.doc["anchors"]} == {"A1": DM_PAGE, "A2": DM_PAGE})
+
+    # Retrieve the original (correct) permit for the delegated half-sentence on
+    # a freshly handed page.  If the verification desk has already listed that
+    # half in a locked broadcast announcement before the return arrives, it
+    # still refuses to write silently.
+    room2.deliver_to(del_root / "jiang-desk-b2", exchange_packet=del_exchange / "00b2.json")
+    proper = desk2.issue_permit(delegate="jiang", anchor="A2", start=0, end=2,
+                               base_sample_path=del_exchange / "00b2.json")
+    jb2 = Workspace(del_root / "jiang-desk-b2")
+    eb2 = DelegateSide(jb2)
+    eb2.rename_delegate("jiang")
+    eb2.accept_permit(proper)
+    eb2.delegated_edit(proper["permit_id"], "亮灯", old="开灯", occurrence=0)
+    eb2.push_with_permit(proper["permit_id"], del_exchange / "10b2-return.json")
+    desk2.lock_announcement(anchor="A2", start=0, end=2)
+    still = desk2.verify_return(json.loads((del_exchange / "10b2-return.json").read_text()))
+    check("locked announcement refuses to write silently",
+          still["status"] == "blocked" and still["reason"] == "locked-announcement", still)
+    check("live text unchanged after locked block",
+          {a["id"]: a["text"] for a in room2.doc["anchors"]} == {"A1": DM_PAGE, "A2": DM_PAGE})
+
+    # Non-overlapping contract packet with no colliding words must merge.
+    room3 = Workspace.init(del_root / "recording-room-c", role="museum", author="museum",
+                           anchors=[("A1", "甲乙"), ("A2", "丙丁")])
+    room3.deliver_to(del_root / "jiang-desk-c")
+    jc = Workspace(del_root / "jiang-desk-c")
+    jc.edit("A2", "丙X", old="丙丁")
+    jc.push(del_exchange / "plain-contract.json")
+    plain_report = room3.merge_packet(del_exchange / "plain-contract.json")
+    check("no-collision contract packet merges", plain_report["status"] == "merged", plain_report)
+
+    delegation_findings = scan_for_leaks(
+        [del_root / "jiang-desk", del_root / "jiang-desk-b", del_root / "jiang-desk-c", del_exchange,
+         del_root / "recording-room" / "outbox", del_root / "recording-room" / "reports"],
+        [DM_NOTE, CANARY],
+    )
+    check("delegation workflow has no privacy leak", delegation_findings == [], delegation_findings)
 
     report: Dict[str, Any] = {
         "ok": all(c["ok"] for c in checks),

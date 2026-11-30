@@ -1,0 +1,7 @@
+{
+  "schema": "collab-undo-policy/v1",
+  "delivered_change_undo_authority": "coop-branch",
+  "own_operation_undo": "offline-allowed",
+  "museum_post_delivery_undo": "new-public-correction-only",
+  "alignment_base": "last_confirmed_public_document"
+}

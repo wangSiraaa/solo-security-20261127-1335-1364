@@ -806,6 +806,8 @@ class Workspace:
         *,
         peer: Optional[str] = None,
         kind: str = "push",
+        permit: Optional[Dict[str, Any]] = None,
+        claim: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         peer = peer or ("coop" if self.role == "museum" else "museum")
         base_doc = self._peer_base(peer)
@@ -820,6 +822,8 @@ class Workspace:
             head=self.doc["head"],
             changes=list(self.history["ops"]),
             kind=kind,
+            permit=permit,
+            claim=claim,
         )
         out_path = Path(out_path)
         write_json(out_path, packet)

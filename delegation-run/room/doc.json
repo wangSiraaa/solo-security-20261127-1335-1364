@@ -1,0 +1,15 @@
+{
+  "schema": "collab-anchored-document/v1",
+  "head": "PUB-M-0001",
+  "rev": 1,
+  "anchors": [
+    {
+      "id": "A1",
+      "text": "开灯关灯"
+    },
+    {
+      "id": "A2",
+      "text": "亮灯关灯"
+    }
+  ]
+}

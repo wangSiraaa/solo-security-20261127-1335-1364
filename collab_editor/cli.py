@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .privacy import assert_clean, safe_json_dumps, scan_for_leaks
 from .workspace import Workspace
+from .delegation import DelegateSide, DelegationDesk
 
 
 def _print_json(value: Any) -> None:
@@ -105,6 +106,79 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("demo", help="run the built-in end-to-end scenario")
     p.add_argument("--root", default="demo-run")
+
+    # ---- delegation / permit workflow ----
+    p = sub.add_parser("shift-open", help="clerk: open this shift's page, schedule and clock")
+    p.add_argument("--root", required=True)
+    p.add_argument("--opened-page", required=True)
+    p.add_argument("--schedule", required=True,
+                   help="JSON list, e.g. '[{\"author\":\"jiang\",\"until\":\"...\"}]'")
+    p.add_argument("--shift-end", required=True)
+
+    p = sub.add_parser("permit-issue", help="clerk: issue a permit against the sent sample")
+    p.add_argument("--root", required=True)
+    p.add_argument("--delegate", required=True)
+    p.add_argument("--anchor", required=True)
+    p.add_argument("--start", type=int, required=True)
+    p.add_argument("--end", type=int, required=True)
+    p.add_argument("--base-sample", help="sent sample packet path")
+
+    p = sub.add_parser("permit-accept", help="delegate: accept a permit on this workspace")
+    p.add_argument("--root", required=True)
+    p.add_argument("--permit", required=True, help="permit JSON file")
+
+    p = sub.add_parser("delegated-edit", help="delegate: change words inside the approved half")
+    p.add_argument("--root", required=True)
+    p.add_argument("--permit-id", required=True)
+    p.add_argument("--text", required=True)
+    p.add_argument("--old")
+    p.add_argument("--start", type=int)
+    p.add_argument("--end", type=int)
+    p.add_argument("--occurrence", type=int, default=0)
+
+    p = sub.add_parser("delegated-push", help="delegate: push the return with its permit+claim")
+    p.add_argument("--root", required=True)
+    p.add_argument("--permit-id", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--peer")
+
+    p = sub.add_parser("verify-return", help="desk: verify a returned draft into live text")
+    p.add_argument("--root", required=True)
+    p.add_argument("--packet", required=True)
+
+    p = sub.add_parser("lease-open", help="desk: hold a time-limited lease on a fragment")
+    p.add_argument("--root", required=True)
+    p.add_argument("--anchor", required=True)
+    p.add_argument("--start", type=int, required=True)
+    p.add_argument("--end", type=int, required=True)
+    p.add_argument("--holder")
+
+    p = sub.add_parser("lease-close", help="desk: release a lease")
+    p.add_argument("--root", required=True)
+    p.add_argument("--lease", required=True)
+
+    p = sub.add_parser("lock-announce", help="desk: mark a fragment in a locked announcement")
+    p.add_argument("--root", required=True)
+    p.add_argument("--anchor", required=True)
+    p.add_argument("--start", type=int, required=True)
+    p.add_argument("--end", type=int, required=True)
+
+    p = sub.add_parser("propose-local", help="desk: in-museum change, parked if leased")
+    p.add_argument("--root", required=True)
+    p.add_argument("--anchor", required=True)
+    p.add_argument("--text", required=True)
+    p.add_argument("--old")
+    p.add_argument("--start", type=int)
+    p.add_argument("--end", type=int)
+    p.add_argument("--occurrence", type=int, default=0)
+
+    p = sub.add_parser("adjudicate", help="desk: order precedence for a parked proposal")
+    p.add_argument("--root", required=True)
+    p.add_argument("--proposal", required=True)
+    p.add_argument("--choice", required=True, choices=["accept-delegate", "reject-delegate"])
+
+    p = sub.add_parser("proposals", help="desk: list pending proposals for inspection")
+    p.add_argument("--root", required=True)
 
     return parser
 
@@ -218,6 +292,83 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.command == "resolve":
         op = ws.resolve_conflict(args.conflict, args.choice, text=args.text)
         _print_json(op)
+        return 0
+
+    # ---- delegation / permit workflow ----
+    if args.command == "shift-open":
+        desk = DelegationDesk(ws)
+        schedule = json.loads(args.schedule)
+        _print_json(desk.open_shift(
+            opened_page=args.opened_page, schedule=schedule, shift_end=args.shift_end))
+        return 0
+
+    if args.command == "permit-issue":
+        desk = DelegationDesk(ws)
+        permit = desk.issue_permit(
+            delegate=args.delegate, anchor=args.anchor, start=args.start, end=args.end,
+            base_sample_path=args.base_sample,
+        )
+        _print_json(permit)
+        return 0
+
+    if args.command == "permit-accept":
+        permit = json.loads(Path(args.permit).read_text(encoding="utf-8"))
+        _print_json(DelegateSide(ws).accept_permit(permit))
+        return 0
+
+    if args.command == "delegated-edit":
+        side = DelegateSide(ws)
+        op = side.delegated_edit(
+            args.permit_id, args.text, start=args.start, end=args.end,
+            old=args.old, occurrence=args.occurrence,
+        )
+        _print_json(op)
+        return 0
+
+    if args.command == "delegated-push":
+        packet = DelegateSide(ws).push_with_permit(args.permit_id, args.out, peer=args.peer)
+        _print_json({"status": "pushed", "packet_id": packet["packet_id"], "out": args.out})
+        return 0
+
+    if args.command == "verify-return":
+        desk = DelegationDesk(ws)
+        packet = json.loads(Path(args.packet).read_text(encoding="utf-8"))
+        verdict = desk.verify_return(packet)
+        _print_json(verdict)
+        return 0 if verdict.get("status") == "applied" else 3
+
+    if args.command == "lease-open":
+        desk = DelegationDesk(ws)
+        _print_json(desk.open_lease(
+            anchor=args.anchor, start=args.start, end=args.end, holder=args.holder))
+        return 0
+
+    if args.command == "lease-close":
+        desk = DelegationDesk(ws)
+        _print_json(desk.close_lease(args.lease))
+        return 0
+
+    if args.command == "lock-announce":
+        desk = DelegationDesk(ws)
+        _print_json(desk.lock_announcement(anchor=args.anchor, start=args.start, end=args.end))
+        return 0
+
+    if args.command == "propose-local":
+        desk = DelegationDesk(ws)
+        _print_json(desk.propose_local_edit(
+            args.anchor, args.text, old=args.old, start=args.start, end=args.end,
+            occurrence=args.occurrence,
+        ))
+        return 0
+
+    if args.command == "adjudicate":
+        desk = DelegationDesk(ws)
+        _print_json(desk.adjudicate(args.proposal, args.choice))
+        return 0
+
+    if args.command == "proposals":
+        desk = DelegationDesk(ws)
+        _print_json({"pending": desk.pending_proposals()})
         return 0
 
     parser.error(f"unhandled command {args.command}")

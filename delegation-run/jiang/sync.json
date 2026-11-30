@@ -1,0 +1,42 @@
+{
+  "schema": "collab-sync/v1",
+  "peers": {
+    "museum": {
+      "confirmed_base_doc": {
+        "schema": "collab-anchored-document/v1",
+        "head": "genesis",
+        "rev": 0,
+        "anchors": [
+          {
+            "id": "A1",
+            "text": "开灯关灯"
+          },
+          {
+            "id": "A2",
+            "text": "开灯关灯"
+          }
+        ]
+      },
+      "confirmed_base_hash": "sha256:b9c5c8c5fef3adfe",
+      "confirmed_head": "genesis",
+      "last_sent_packet": "PKT-JIANG-0001"
+    }
+  },
+  "known_bases": {
+    "sha256:b9c5c8c5fef3adfe": {
+      "schema": "collab-anchored-document/v1",
+      "head": "genesis",
+      "rev": 0,
+      "anchors": [
+        {
+          "id": "A1",
+          "text": "开灯关灯"
+        },
+        {
+          "id": "A2",
+          "text": "开灯关灯"
+        }
+      ]
+    }
+  }
+}
