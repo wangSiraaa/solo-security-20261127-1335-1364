@@ -1,0 +1,32 @@
+{
+  "back_rect": [
+    352,
+    192,
+    992,
+    832
+  ],
+  "back_scan_sha256": "9c3e158e09d5ae43751b16c745dd69fa3701f96dd2753199191097d395211287",
+  "back_transform": {
+    "bits": 8,
+    "rot90": 2,
+    "scale": 1
+  },
+  "comp": 0,
+  "design_id": "c0_e0_q1",
+  "edition": 0,
+  "front_rect": [
+    256,
+    192,
+    896,
+    832
+  ],
+  "front_scan_sha256": "bb18cb69e02adcd8d650311210c19ffd9c4d16ef4cf807746ef929e3ad91c49d",
+  "front_transform": {
+    "bits": 4,
+    "rot90": 1,
+    "scale": 2
+  },
+  "paper_relation": "mirror_x",
+  "qtype": 1,
+  "serial": 4660
+}

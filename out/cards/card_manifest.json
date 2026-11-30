@@ -1,0 +1,211 @@
+{
+  "card_spec": {
+    "back_master_rect": [
+      352,
+      192,
+      992,
+      832
+    ],
+    "cred_block_back": [
+      26,
+      8
+    ],
+    "cred_block_front": [
+      12,
+      8
+    ],
+    "cred_comp": 15,
+    "face_px": [
+      640,
+      640
+    ],
+    "format": "platedoc-card-spec-v1",
+    "master_rect": [
+      256,
+      192,
+      896,
+      832
+    ],
+    "paper_relation": "mirror_x",
+    "protected_colours": [
+      [
+        196,
+        140,
+        92
+      ],
+      [
+        200,
+        144,
+        96
+      ],
+      [
+        72,
+        156,
+        180
+      ],
+      [
+        76,
+        160,
+        184
+      ]
+    ],
+    "protected_rects": [
+      [
+        96,
+        96,
+        320,
+        256
+      ],
+      [
+        832,
+        576,
+        1120,
+        800
+      ],
+      [
+        448,
+        384,
+        672,
+        544
+      ]
+    ],
+    "qtypes": {
+      "angle": 0,
+      "shape": 1
+    }
+  },
+  "designs": {
+    "c0_e0_q0": {
+      "back_plate": "back_c0_e0_q0.png",
+      "back_plate_sha256": "eb2c7d1062849a70f31b20175201984d76638f1cb6ebfab52cebff5ed717017b",
+      "back_rect": [
+        352,
+        192,
+        992,
+        832
+      ],
+      "comp": 0,
+      "cred_block_back": [
+        26,
+        8
+      ],
+      "cred_block_front": [
+        12,
+        8
+      ],
+      "cred_comp": 15,
+      "design_id": "c0_e0_q0",
+      "edition": 0,
+      "front_plate": "front_c0_e0_q0.png",
+      "front_plate_sha256": "2218184fe3ff66094cd8064f81701f7f0e6b7968b16014dd2e67a93e8ccfe733",
+      "front_rect": [
+        256,
+        192,
+        896,
+        832
+      ],
+      "paper_relation": "mirror_x",
+      "qtype": 0
+    },
+    "c0_e0_q1": {
+      "back_plate": "back_c0_e0_q1.png",
+      "back_plate_sha256": "ad692afef5167a6908886642c8a474ca6ad5643fd096468cf430dd36cb7975c8",
+      "back_rect": [
+        352,
+        192,
+        992,
+        832
+      ],
+      "comp": 0,
+      "cred_block_back": [
+        26,
+        8
+      ],
+      "cred_block_front": [
+        12,
+        8
+      ],
+      "cred_comp": 15,
+      "design_id": "c0_e0_q1",
+      "edition": 0,
+      "front_plate": "front_c0_e0_q1.png",
+      "front_plate_sha256": "2218184fe3ff66094cd8064f81701f7f0e6b7968b16014dd2e67a93e8ccfe733",
+      "front_rect": [
+        256,
+        192,
+        896,
+        832
+      ],
+      "paper_relation": "mirror_x",
+      "qtype": 1
+    },
+    "c0_e1_q0": {
+      "back_plate": "back_c0_e1_q0.png",
+      "back_plate_sha256": "242a426cc7a13f73171116dfcecfd44098a12274797f710f2514290df718d831",
+      "back_rect": [
+        352,
+        192,
+        992,
+        832
+      ],
+      "comp": 0,
+      "cred_block_back": [
+        26,
+        8
+      ],
+      "cred_block_front": [
+        12,
+        8
+      ],
+      "cred_comp": 15,
+      "design_id": "c0_e1_q0",
+      "edition": 1,
+      "front_plate": "front_c0_e1_q0.png",
+      "front_plate_sha256": "51237d92a7212c1166350cc8284b074dc59bf4ce70578522b53c214d57fbb976",
+      "front_rect": [
+        256,
+        192,
+        896,
+        832
+      ],
+      "paper_relation": "mirror_x",
+      "qtype": 0
+    },
+    "c0_e1_q1": {
+      "back_plate": "back_c0_e1_q1.png",
+      "back_plate_sha256": "a7c3696e40c2c7d5b8394cd3b23ac37cfc2d2db0998574837be7044f58319c07",
+      "back_rect": [
+        352,
+        192,
+        992,
+        832
+      ],
+      "comp": 0,
+      "cred_block_back": [
+        26,
+        8
+      ],
+      "cred_block_front": [
+        12,
+        8
+      ],
+      "cred_comp": 15,
+      "design_id": "c0_e1_q1",
+      "edition": 1,
+      "front_plate": "front_c0_e1_q1.png",
+      "front_plate_sha256": "51237d92a7212c1166350cc8284b074dc59bf4ce70578522b53c214d57fbb976",
+      "front_rect": [
+        256,
+        192,
+        896,
+        832
+      ],
+      "paper_relation": "mirror_x",
+      "qtype": 1
+    }
+  },
+  "format": "platedoc-card-manifest-v1",
+  "issued": "2026-11-30",
+  "public_key": "82996a7424f1e993fbb6da95ddb285cf079685f8b88b4bc3359c962e65983474",
+  "publisher": "教学纹样发行社 (fictional)"
+}

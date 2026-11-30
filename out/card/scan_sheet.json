@@ -1,0 +1,14 @@
+{
+  "format": "platedoc-card-scan-sheet-v1",
+  "note": "scans are bare pixels; provenance intentionally omitted",
+  "scans": [
+    {
+      "png": "card_front.png",
+      "scan_id": "front"
+    },
+    {
+      "png": "card_back.png",
+      "scan_id": "back"
+    }
+  ]
+}

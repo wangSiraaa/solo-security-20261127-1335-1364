@@ -1,0 +1,158 @@
+{
+  "bag_id": "bagA",
+  "inventory": {
+    "pending": {},
+    "stock": {
+      "bagA": {
+        "back_scan": "back",
+        "bag_id": "bagA",
+        "comp": 0,
+        "design_id": "c0_e0_q1",
+        "edition": 0,
+        "front_scan": "front",
+        "mode": "credential",
+        "qtype": 1,
+        "received_at": 1796015022.3353782,
+        "received_by": "clerkA",
+        "serial": 4660,
+        "ticket": {
+          "back_plate_sha256": "ad692afef5167a6908886642c8a474ca6ad5643fd096468cf430dd36cb7975c8",
+          "bag_id": "bagA",
+          "comp": 0,
+          "design_id": "c0_e0_q1",
+          "edition": 0,
+          "format": "platedoc-card-ticket-v1",
+          "front_plate_sha256": "2218184fe3ff66094cd8064f81701f7f0e6b7968b16014dd2e67a93e8ccfe733",
+          "mode": "credential",
+          "qtype": 1,
+          "serial": 4660,
+          "session_id": null,
+          "ticket_id": "tkt_bagA_c0_e0_q1"
+        }
+      }
+    }
+  },
+  "issuance": "out/cards",
+  "manifest_signature_valid": true,
+  "receipt": {
+    "bag_id": "bagA",
+    "committed": true,
+    "destination": "inventory",
+    "duty_certificate": null,
+    "in_bag_count": 1,
+    "inspection": "passed",
+    "reasons": [],
+    "status": "stocked",
+    "ticket": {
+      "back_plate_sha256": "ad692afef5167a6908886642c8a474ca6ad5643fd096468cf430dd36cb7975c8",
+      "bag_id": "bagA",
+      "comp": 0,
+      "design_id": "c0_e0_q1",
+      "edition": 0,
+      "format": "platedoc-card-ticket-v1",
+      "front_plate_sha256": "2218184fe3ff66094cd8064f81701f7f0e6b7968b16014dd2e67a93e8ccfe733",
+      "mode": "credential",
+      "qtype": 1,
+      "serial": 4660,
+      "session_id": null,
+      "ticket_id": "tkt_bagA_c0_e0_q1"
+    }
+  },
+  "result": {
+    "bag_id": "bagA",
+    "committed": true,
+    "pair": {
+      "back": {
+        "comp": 0,
+        "edition": 0,
+        "localisation": {
+          "affine": {
+            "A": [
+              [
+                -1.0,
+                -0.0
+              ],
+              [
+                -0.0,
+                -1.0
+              ]
+            ],
+            "max_residual_px": 0.0,
+            "n_corr": 37,
+            "scale_piece_to_orig": 1.0
+          },
+          "bbox_original": [
+            352,
+            192,
+            992,
+            832
+          ]
+        },
+        "qtype": 1,
+        "scan_id": "back",
+        "serial": 4660,
+        "side": 1
+      },
+      "comp": 0,
+      "design_id": "c0_e0_q1",
+      "edition": 0,
+      "front": {
+        "comp": 0,
+        "edition": 0,
+        "localisation": {
+          "affine": {
+            "A": [
+              [
+                0.0,
+                0.5
+              ],
+              [
+                -0.5,
+                0.0
+              ]
+            ],
+            "max_residual_px": 0.0,
+            "n_corr": 39,
+            "scale_piece_to_orig": 0.5
+          },
+          "bbox_original": [
+            256,
+            192,
+            896,
+            832
+          ]
+        },
+        "qtype": 1,
+        "scan_id": "front",
+        "serial": 4660,
+        "side": 0
+      },
+      "mode": "credential",
+      "n_scans": 2,
+      "paired": true,
+      "paper_relation": true,
+      "qtype": 1,
+      "reasons": [],
+      "same_edition": true,
+      "same_sheet": true,
+      "serial": 4660,
+      "status": "paired"
+    },
+    "reasons": [],
+    "status": "stocked",
+    "ticket": {
+      "back_plate_sha256": "ad692afef5167a6908886642c8a474ca6ad5643fd096468cf430dd36cb7975c8",
+      "bag_id": "bagA",
+      "comp": 0,
+      "design_id": "c0_e0_q1",
+      "edition": 0,
+      "format": "platedoc-card-ticket-v1",
+      "front_plate_sha256": "2218184fe3ff66094cd8064f81701f7f0e6b7968b16014dd2e67a93e8ccfe733",
+      "mode": "credential",
+      "qtype": 1,
+      "serial": 4660,
+      "session_id": null,
+      "ticket_id": "tkt_bagA_c0_e0_q1"
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "binder": {
+    "design": "c0_e0_q1",
+    "serial": 4660
+  },
+  "diff_edition": {
+    "paired": false,
+    "reasons": [
+      "the two faces are from different editions"
+    ],
+    "status": "unpaired_evidence"
+  },
+  "diff_serial": {
+    "paired": false,
+    "reasons": [
+      "different printed serials (4660 vs 39321): same edition, but a different physical sheet"
+    ],
+    "status": "unpaired_evidence"
+  },
+  "duplicate_side": {
+    "paired": false,
+    "reasons": [
+      "duplicate side scanned (front=0, back=2); one physical sheet has one front and one back"
+    ],
+    "status": "unpaired_evidence"
+  },
+  "issuance": {
+    "designs": [
+      "c0_e0_q0",
+      "c0_e0_q1",
+      "c0_e1_q0",
+      "c0_e1_q1"
+    ],
+    "public_key": "82996a7424f1e993fbb6da95ddb285cf079685f8b88b4bc3359c962e65983474",
+    "signature_valid": true
+  },
+  "off_master": {
+    "paired": false,
+    "reasons": [
+      "front face source region (320, 256, 800, 736) is not the approved master rect [256, 192, 896, 832]"
+    ],
+    "status": "unpaired_evidence"
+  },
+  "receive": {
+    "committed": true,
+    "design": "c0_e0_q1",
+    "status": "stocked",
+    "stocked": true
+  },
+  "reissue": {
+    "old_ticket_valid_on_original": true,
+    "old_ticket_valid_on_reissue": false,
+    "reason": "design c0_e0_q1 is no longer in the current signed issuance",
+    "school_order_unchanged": true
+  },
+  "temp_clerk": {
+    "committed": false,
+    "pending": [
+      "bagA"
+    ],
+    "status": "not_authorized"
+  },
+  "witness": {
+    "auto_continue": "unpaired_evidence",
+    "good": "paired",
+    "mid_handover": "unpaired_evidence",
+    "opened": "unpaired_evidence"
+  }
+}

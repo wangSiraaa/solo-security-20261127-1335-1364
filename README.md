@@ -131,6 +131,85 @@ and mark scheme are unchanged; the new print holds only the new fixed values
 python3 issued.py --out out/reissue --spec spec_reissue.json --editions 0,1,2,3
 ```
 
+## Double-sided teaching cards (双面卡)
+
+The single-plate flow above can localise two individually-legal pieces but
+**cannot** say whether two photographs are the two faces of *one physical
+sheet*. The card layer adds exactly that capability, on the same mark /
+PNG / Ed25519 machinery.
+
+A teaching card (教学卡) is one sheet printed on both faces: **front = colour
+ruler (色尺)**, **back = practice grid (练习格)**, with **two question types**
+(`angle` keeps every corner; `shape` recolours one corner — both exist across
+the run). Within an edition the artwork is identical, so visible pixels can
+never name the sheet — only a physical per-sheet credential or a witness clip
+can.
+
+### Per-sheet credential ("互认凭件")
+
+A reserved edge block (reserved composition 15, clear of every protected
+patch) carries an 18-bit credential as an ordinary edition mark:
+
+```
+serial(16) | side(1) | question_type(1)
+```
+
+so the existing rotation/scale-invariant decoder reads it unchanged. The
+credential block on the **back** is the horizontal **mirror** of the front's
+(agreed press paper relation `mirror_x`); the two design plates otherwise carry
+*identical* edition-mark maps.
+
+### Proving one sheet (same-sheet binding)
+
+`cards.pair_and_verify` accepts two face scans and returns `paired` only when
+**all** of these hold (else `unpaired_evidence`, never a guess):
+
+* exactly one `front` and one `back` (a **duplicate side**, e.g. a back shot
+  twice, is rejected);
+* both faces attribute to the **same signed edition** and the **same question
+  type**;
+* the **same printed serial** on both faces — same edition but a *different
+  serial* means a *different physical sheet*;
+* each face localises to its **approved master source region**, and the two
+  recovered credential platen blocks are the published **mirror pair** (an
+  off-master re-crop fails even though its marks decode).
+
+Serial-less cards (`serial == 0`) instead require a **witness clip** (双面见证夹):
+one sealed clip observed by the binder and the receiver in one session, front
+then back. `witness.validate` rejects an opened clip, an **interruption that
+auto-continued** (a fresh session is required), a **shift handover** where an
+observation predates the completed handover, an out-of-order observation, or a
+clip registered to another bag/design.
+
+### Receiving, authorization and inventory
+
+`receiving.ReceiveRoom.receive` proves the sheet, checks the **bag order**
+(`qtype` may be `None` = any), checks the acting receiver's **bag-scoped
+authorization** and any **值班代收证** (a delegate certificate with a validity
+window), checks **过检状态**, and only then commits to inventory. A temporary
+clerk scoped to *another* bag is refused (`not_authorized`) and the bag stays in
+the **pending-delivery column**; the receipt records destination, in-bag count,
+duty certificate, inspection state and the issued ticket.
+
+### Reissue keeps the school order but invalidates old tickets
+
+A **ticket** is bound to its design revision (front/back plate hashes + qtype).
+Reissuing to redirect an edition's back to another question type (the school
+order is unchanged) makes old tickets fail (`design … no longer in the current
+signed issuance`); restoring the original plates makes them pass again.
+
+```bash
+python3 card_issue.py   --out out/cards --editions 0,1        # signed card designs
+python3 card_scan.py    --issuance out/cards --out out/card \
+                        --design c0_e0_q1 --serial 0x1234     # cut 1 card, shoot 2 faces
+python3 card_receive.py --issuance out/cards \
+                        --scan-sheet out/card/scan_sheet.json \
+                        --out out/receiving --bag bagA --want c0:0:1 \
+                        --receiver clerkA --receiver-scope bagA
+python3 run_card_scenario.py          # full end-to-end (10 steps, all adversarial)
+python3 test_cards.py                 # card feature test suite
+```
+
 ## Framing assumptions / limits
 
 * Transform tolerance: rotations {0,90,180,270}°, integer zoom {1×,2×,3×},
@@ -157,10 +236,19 @@ platedoc/
   verifylib.py   analysis engine (attribution / localisation / anti-guess)
   transforms.py  crop / 90° rotate / nearest-neighbour scale / bit merge
   iohelp.py      JSON/dir helpers + protected-colour guard
+  cardface.py    double-sided card faces + per-sheet credential codec
+  cards.py       signed card issuance / scanning / same-sheet pairing / tickets
+  witness.py     serial-less witness-clip (双面见证夹) certificate checks
+  receiving.py   receiving room, bag-scoped authorization, inventory
 issued.py        ← 发行制样 entry point
 verify.py        ← 证据复核 entry point
 framer.py          装帧师 helper (cuts pieces + swap sheet)
 run_scenario.py    full demonstrator
 test_platedoc.py   test suite (24 checks)
 spec_default.json / spec_reissue.json   publication specs
+card_issue.py      ← 双面卡发行制样 entry point
+card_scan.py       ← 装订工制卡 + 拍两面 entry point
+card_receive.py    ← 收货室验卡点库 entry point
+run_card_scenario.py   double-sided card demonstrator (receiving + adversarial)
+test_cards.py          card feature test suite
 ```
