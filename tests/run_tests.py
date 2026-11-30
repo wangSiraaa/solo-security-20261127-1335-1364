@@ -12,13 +12,23 @@ import traceback
 
 
 def main() -> int:
-    from tests import test_suite
+    import importlib
+    import os
+    import pkgutil
 
-    tests = [
-        (name, fn)
-        for name, fn in sorted(vars(test_suite).items())
-        if name.startswith("test_") and callable(fn)
-    ]
+    search_path = getattr(globals(), "__path__", [os.path.dirname(__file__)])
+    modules = []
+    for mod in pkgutil.iter_modules(search_path):
+        if mod.name.startswith("test_"):
+            modules.append(importlib.import_module(f"tests.{mod.name}"))
+
+    tests = []
+    for module in modules:
+        tests.extend(
+            (name, fn)
+            for name, fn in sorted(vars(module).items())
+            if name.startswith("test_") and callable(fn)
+        )
     failures = []
     for name, fn in tests:
         try:

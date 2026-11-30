@@ -10,8 +10,9 @@
 ## 快速开始
 
 ```bash
-python3 demo.py          # 逐条演示下面每个场景
-python3 -m tests.run_tests   # 35 项自检（无 pytest 也可运行）
+python3 demo.py               # 探头认证站：逐条演示每个场景
+python3 demo_hopperline.py    # 污染影响核算：隔离判定、两套架构、工坊与保管交接
+python3 -m tests.run_tests    # 全部自检（无 pytest 也可运行）
 ```
 
 ## 总体结构
@@ -25,8 +26,16 @@ probestation/
   plan.py       两路询问：预编并行计划 preplan / 在场点名器 rollcall
   calibrate.py  每支自己的分段标定曲线 + 读数单（未定名槽只留原始读数）
   scenarios.py  各演练场景的装配与“答案单”
-tests/          自检
-demo.py         端到端演示
+hopperline/      污染影响核算（料斗输送网的隔离判定，见下文）
+  model.py       角色密钥簿、签名信封、合格校验、不可变事实账本
+  derive.py      路由重建、清洁窗、单袋裁决与全量版本化推导（单一事实来源）
+  central.py     架构一：集中核算席，内容寻址版本 + 协调签收
+  segmented.py   架构二：段拥有者自维边界，可验签停用范围，fail-closed
+  workshop.py    独立教育工坊消费、课程委托领用、保管交接与“尚待发回”挂账
+  scenarios.py   基线与各变更/退化场景的事实装配
+tests/          自检（test_suite 探头站；test_hopperline 污染核算）
+demo.py         探头站端到端演示
+demo_hopperline.py  污染核算端到端演示
 ```
 
 ## 安全/物理模型（要点）
@@ -117,3 +126,74 @@ P-D4 10101   P-E5 11010   P-F6 11111
 - 承诺仅在“每槽整轮至多缺 1 格”内成立；越界时输出可查歧义而非猜测，且
   **任何已写出的名字在穷举 720 种插入下都正确**（`test_beyond_guarantee_never_wrong_on_exhaustive_scan`）。
 - 这是演练模拟：密钥、随机数与设备均为虚构，不作真实安全用途。
+
+---
+
+# 污染影响核算（`hopperline/`）：告示圈的不是“一条支路”
+
+检测席把完成检测的陶土样分三格运到馆内教育工坊；乙线途中经过 **同一个可拆
+料斗**，另两线各有旁道。问题是：一件已认证污染告示到达时，终点 **不能只停
+触发袋自己**——凡 **实际进过同一料斗、且落在未被真实清洁回执切断的时间窗
+内** 的别袋都要挂起。
+
+```
+python3 demo_hopperline.py
+```
+
+## 判定只认真实转运事实（不看名义标签）
+
+- 探头编号与名义线路名 **不能** 决定某袋走过哪条支路；路由只由料斗/段拥有者
+  各自 HMAC 签名的 `hopper_pass` / `bypass_pass` 事实重建（`derive.route_of`）。
+  - 名义挂丙线（有旁道）却实际签名过斗的袋，仍按过斗算
+    （`test_nominal_line_label_cannot_overrule_actual_route`）；
+  - 两类事实都没有 → `UNKNOWN`，fail-closed，登记 **依据不足·尚待发回**。
+- **“待清洁”登记不是清洁**：`clean_pending` 只标注空时间，不切断窗口；只有
+  `clean_receipt` 真实回执把前后批隔开（`test_pending_clean_does_not_cut_window`）。
+- 告示常事后补登（登记 seq 靠后），其生效清洁窗取 **触发袋实际过斗事件所在
+  窗**，与登记时刻无关（`test_notice_window_uses_trigger_bag_not_registration_seq`）。
+- 告示位置改到旁路、或来源换成真正另一轮时，隔离范围随实际证明改变
+  （`test_notice_moved_to_bypass_clears_hopper_bags`、
+  `test_notice_other_round_does_not_spread`）。
+
+## 基线四袋（`scenarios.baseline_world`）
+
+时间线：甲过斗 → 乙过斗 → 待清洁（不切断）→ 丙走物理旁路（凭单 V-丙）→
+真实清洁回执 → 丁过斗 → 四袋实到 → 检测席就甲出具告示。
+
+| 袋 | 实际路由 | 裁决 | 原因 |
+|----|----------|------|------|
+| 甲 | 料斗（窗0） | **挂起** | 触发袋，告示同窗 |
+| 乙 | 料斗（窗0） | **挂起** | 同斗同窗的别袋被连带 |
+| 丙 | 物理旁路 | 可交 | 旁路凭单，确定没过料斗 |
+| 丁 | 料斗（窗1） | 可交 | 真实清洁回执切断，前后批隔开 |
+
+独立去掉丁之前的清洁回执（保留待清洁登记）→ 丁也暂缓
+（`clean_receipt_removed`）。
+
+## 两套办理架构，对同一事实集裁决一致
+
+1. **集中污染影响核算席**（`central.ImpactDesk`）：合格事实汇入不可变账本，
+   每次变化从头重推全部受影响对象，产出 **内容寻址版本**；协调签收绑定具体
+   版本哈希，旧版本签收不被静默改写（`test_versions_are_immutable…`）。
+2. **段边界架构**（`segmented.SegmentMesh`）：每段拥有者在进、出、清洁时自维
+   边界，向邻段传递可验签停用范围；终止传播只凭 **真实清洁回执** 或 **物理
+   旁路凭单**。过站信号验签失败即 fail-closed，旧料不放行
+   （`test_segmented_unconfirmed_handoff_blocks_release`）。
+
+`test_architectures_agree_on_randomized_worlds` 对 60 个随机混合世界逐袋核对
+两架构一致。
+
+## 工坊与保管（`workshop.py`）
+
+- 工坊按到货顺序消费版本化结论；非 CLEAR 袋即使持有效课程委托也拒领，且
+  **不会被记成已领**（`test_affected_bag_claim_refused_and_not_faked_returned`）。
+- 至少一笔同轮、材料匹配的委托成功安全领用（丁、丙各一笔）。
+- 另一保管员登录后凭原告示查询，按路由证据分成可复核几组：**确定没过料斗**
+  （仅物理旁路凭单）、**实际过斗但被清洁隔开**、受影响挂起、**依据不足·尚待
+  发回**；后两类并为未回收件，绝不假装实物已收回，只有实物真正发回才能销账
+  （`test_custodian_handover_lists_unrecovered`、
+  `test_custodian_handover_marks_insufficient_grounds`）。
+- 伪造（未登记密钥）与越权（工坊签料斗事实）信封在资格层被账本拒收留痕；
+  合法签名但旁路缺凭单则进入账本并在业务层判 UNRESOLVED
+  （`test_forged_and_overreaching_envelopes_rejected`、
+  `test_missing_bypass_voucher_is_unresolved`）。
