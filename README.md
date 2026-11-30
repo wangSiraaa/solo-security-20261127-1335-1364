@@ -40,13 +40,13 @@
 ## 目录
 
 ```
-fwstack/            库代码（model/parser/analyzer/deliver/interpreter/cli）
+fwstack/            库代码（model/parser/analyzer/deliver/interpreter/calib/cli）
 examples/
   programs/         三份固件描述：基线 / 仅移动开放点的推迟版 / 宽区间版
   boards/           板卡描述：NANO、NANO_P（外设预留）、NANO_F（纯碎片）、MID（紧响应）
   events_baseline.json  短事件列
   demo.py           三幕端到端演示
-tests/              17 个单元测试
+tests/              25 个单元测试
 ```
 
 ## 快速上手
@@ -83,6 +83,37 @@ python3 -m unittest discover -s tests
 3. **恢复程序、仅给新外设留内存**：同一固件放到 NANO_P，响应承诺不变；共享栈仍
    放得下，隔离栈因保留区碎片放不下，缺口精确到栈区与空闲块尺寸。NANO_F 进一步
    演示“空闲总量够却纯因碎片失败”。
+
+## 校准表双半写入：哪一对坐标属于同一修订
+
+`fwstack/calib.py` 处理另一类一致性：校准表含两项坐标，分**前半 / 后半**存放，
+**每项各带自己的修订标记**。更新席先写前半、再写后半；巡视读口可能在任一半落定时
+读表。要点：
+
+- **两项各自曾获核，并不证明它们成对**——唯有两半修订标记相等且等于本轮目标修订
+  （`pair_is_verified`）才算已核；
+- 给出**可返回完整修订的读取边界证明**（`boundary_windows`）：写入前完整旧修订 /
+  两半之间必撕裂 / 两半落定后完整新修订；
+- 两种**有界**读法（禁止无限等待）：
+  - `read_single_table`：单份表，读取前后核对两半标记，撕裂时**至多一次可说明的
+    重读**——即“正常读口”，不增加内存；
+  - `read_double_buffer`：双份表，整表写好后再交换有效引用，读侧无需重读，但多占
+    一份表空间（`buffer_bytes`）；
+- 生成**双项卡**，读回时保住两项各自的修订标记；许可册（`release_card`）决定谁可
+  拿那一版：已从新版许可册撤名的来客，只把同一实测留在板内。
+
+```bash
+# 证明读取边界、生成本轮双项卡，并按许可册决定签出
+python3 -m fwstack.cli calib --out build/calib_card.json \
+    --program examples/programs/sampler.fw \
+    --board examples/boards/boards.fwboard:NANO
+```
+
+默认场景：前半在第一格（80us）落定、尾项在第二格（150us）落定；首次读取 100us
+恰夹在两半之间（撕裂），正常读口在第三格（200us）重读一次取回完整修订 2，早于
+第三格末 300us。对照“把新表尾项推迟到第四格”（350us 落定）：完整修订要到第 4 格
+才可得，晚于第三格末截止，拒绝签出。原有栈峰值与到期指标不受影响，校准表落在
+`calib` 保留区且与共享栈不重叠。
 
 ## 描述文件文法（节选）
 

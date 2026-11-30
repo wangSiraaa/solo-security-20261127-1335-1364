@@ -1,0 +1,122 @@
+{
+  "schema": "fwstack/calib-card/v1",
+  "measurement_id": "calib-card-0001",
+  "calibration_id": "calib-2026-11-30-r1712",
+  "revision": 2,
+  "method": "single-table/seqlock",
+  "read_boundary": "region:calib_window@calib_entry（正常读口）",
+  "items": [
+    {
+      "coords": [
+        150,
+        250
+      ],
+      "revision": 2
+    },
+    {
+      "coords": [
+        350,
+        450
+      ],
+      "revision": 2
+    }
+  ],
+  "revision_markers": [
+    2,
+    2
+  ],
+  "writes": [
+    {
+      "half": "first",
+      "revision": 2,
+      "coords": [
+        150,
+        250
+      ],
+      "at": 80,
+      "address": 896
+    },
+    {
+      "half": "second",
+      "revision": 2,
+      "coords": [
+        350,
+        450
+      ],
+      "at": 150,
+      "address": 908
+    }
+  ],
+  "read_windows": [
+    {
+      "start": 0,
+      "end": 80,
+      "torn": false,
+      "revision": 1,
+      "note": "两半均未改写，完整旧修订"
+    },
+    {
+      "start": 80,
+      "end": 150,
+      "torn": true,
+      "revision": null,
+      "note": "夹在两半写入之间，两半修订标记不一致（撕裂）"
+    },
+    {
+      "start": 150,
+      "end": null,
+      "torn": false,
+      "revision": 2,
+      "note": "两半都落定，完整新修订"
+    }
+  ],
+  "cells": {
+    "write_first": 1,
+    "write_second": 2,
+    "read_start": 2,
+    "retry": 3,
+    "deadline_cell": 3
+  },
+  "attempts": [
+    {
+      "at": 100,
+      "revision": null,
+      "consistent": false,
+      "pair": null
+    },
+    {
+      "at": 200,
+      "revision": 2,
+      "consistent": true,
+      "pair": [
+        [
+          150,
+          250
+        ],
+        [
+          350,
+          450
+        ]
+      ]
+    }
+  ],
+  "delivered_at": 200,
+  "board": "NANO",
+  "stack_plan": {
+    "model": "shared",
+    "fits": true,
+    "regions": [
+      {
+        "name": "main_stack",
+        "size": 704,
+        "start": 0,
+        "end": 704
+      }
+    ]
+  },
+  "calib_region": {
+    "name": "calib",
+    "start": 896,
+    "end": 960
+  }
+}

@@ -5,6 +5,21 @@ import tempfile
 import unittest
 
 from fwstack.analyzer import analyze
+from fwstack.calib import (
+    CalibItem,
+    CalibTable,
+    DoubleBuffer,
+    Recipient,
+    WritePhase,
+    WritePlan,
+    boundary_windows,
+    build_default_scenario,
+    card_from_scenario,
+    pair_is_verified,
+    read_double_buffer,
+    read_single_table,
+    release_card,
+)
 from fwstack.deliver import build_config, load_config, save_config, verify_fingerprints
 from fwstack.interpreter import ReplayError, replay
 from fwstack.model import ISOLATED, SHARED
@@ -211,6 +226,98 @@ class ReplaySemanticsTests(unittest.TestCase):
         rep = replay(cfg, events, mode="SAMPLE", base_dir=ROOT)
         self.assertFalse(rep.ok)
         self.assertTrue(any("超过最晚响应" in v for v in rep.violations))
+
+
+class CalibrationConsistencyTests(unittest.TestCase):
+    """双半写入下的成对坐标：哪些读取边界能返回完整修订。"""
+
+    def setUp(self):
+        self.prev = CalibTable(CalibItem((100, 200), 1), CalibItem((300, 400), 1))
+        self.plan = WritePlan(
+            revision=2,
+            first=WritePhase("first", 2, (150, 250), 80),
+            second=WritePhase("second", 2, (350, 450), 150),
+        )
+        self.sample = lambda t: self.plan.table_at(t, self.prev)
+
+    def test_boundary_windows_prove_where_full_revision_returns(self):
+        wins = boundary_windows(self.plan, self.prev.revision)
+        self.assertEqual(wins[0]["revision"], 1)
+        self.assertTrue(wins[1]["torn"])           # 夹在两半之间
+        self.assertEqual(wins[2]["revision"], 2)
+        # 只有落在非撕裂窗口的起点能取回完整修订
+        self.assertTrue(pair_is_verified(self.sample(50), 1))
+        self.assertFalse(pair_is_verified(self.sample(100)))   # 撕裂
+        self.assertTrue(pair_is_verified(self.sample(200), 2))
+
+    def test_same_pair_not_proven_by_each_item_verified(self):
+        torn = self.sample(100)
+        # 两半各自都是合法校准项（各自曾获核），但修订标记不同 -> 不成对
+        self.assertNotEqual(torn.first.revision, torn.second.revision)
+        self.assertFalse(pair_is_verified(torn))
+        self.assertFalse(pair_is_verified(torn, 2))
+
+    def test_single_table_retry_returns_pair_within_deadline(self):
+        cert = read_single_table(self.sample, 100, boundary="b", deadline=300,
+                                 expected_revision=2, retry_at=200)
+        self.assertTrue(cert.ok)
+        self.assertTrue(cert.within_deadline())
+        self.assertEqual([a.revision for a in cert.attempts], [None, 2])
+        # 读回时保住两项各自的修订标记，且都等于目标修订
+        self.assertEqual([it.revision for it in cert.items], [2, 2])
+
+    def test_delayed_tail_cannot_commit_before_third_cell(self):
+        delayed = WritePlan(
+            revision=2,
+            first=WritePhase("first", 2, (150, 250), 80),
+            second=WritePhase("second", 2, (350, 450), 350),
+        )
+        cert = read_single_table(lambda t: delayed.table_at(t, self.prev), 100,
+                                 boundary="b", deadline=300,
+                                 expected_revision=2, retry_at=350)
+        self.assertFalse(cert.ok)                  # 第四格尾项，赶不上第三格末
+        self.assertIn("晚于 300us 截止", cert.reason)
+
+    def test_bounded_reread_never_waits_forever(self):
+        # 尾项永远不落定 -> 至多一次重读后放弃
+        stuck = WritePlan(
+            revision=2,
+            first=WritePhase("first", 2, (150, 250), 80),
+            second=WritePhase("second", 2, (350, 450), 10_000),
+        )
+        cert = read_single_table(lambda t: stuck.table_at(t, self.prev), 100,
+                                 boundary="b", deadline=300,
+                                 expected_revision=2, retry_at=200)
+        self.assertFalse(cert.ok)
+        self.assertLessEqual(len(cert.attempts), 2)
+
+    def test_double_buffer_swap_returns_pair_without_retry(self):
+        buf = DoubleBuffer([self.prev, self.prev], active=0)
+        # 后台把整张新表建好后才交换有效引用
+        buf.publish(CalibTable(CalibItem((150, 250), 2), CalibItem((350, 450), 2)))
+        cert = read_double_buffer(buf, 200, boundary="b", deadline=300,
+                                  expected_revision=2)
+        self.assertTrue(cert.ok)
+        self.assertEqual(len(cert.attempts), 1)   # 不需重读
+        self.assertEqual([it.revision for it in cert.items], [2, 2])
+
+    def test_scenario_card_carries_both_revision_markers(self):
+        scenario = build_default_scenario()
+        self.assertFalse(scenario.delayed_tail.ok)
+        card = card_from_scenario(scenario)
+        data = card.to_dict()
+        self.assertEqual(data["revision"], 2)
+        self.assertEqual(data["revision_markers"], [2, 2])
+        self.assertEqual([it["coords"] for it in data["items"]],
+                         [[150, 250], [350, 450]])
+
+    def test_release_respects_revoked_guest(self):
+        card = card_from_scenario(build_default_scenario())
+        buyer = release_card(card, Recipient("buyer", allowed_revisions={2}))
+        self.assertTrue(buyer.released)
+        revoked = release_card(card, Recipient("guest", revoked=True))
+        self.assertFalse(revoked.released)
+        self.assertTrue(revoked.retained_on_board)   # 同一实测留在板内
 
 
 if __name__ == "__main__":

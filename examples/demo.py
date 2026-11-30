@@ -14,6 +14,12 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fwstack.analyzer import analyze
+from fwstack.calib import (
+    Recipient,
+    build_default_scenario,
+    card_from_scenario,
+    release_card,
+)
 from fwstack.deliver import build_config, save_config, verify_fingerprints
 from fwstack.interpreter import ReplayError, replay
 from fwstack.model import ISOLATED, SHARED
@@ -137,4 +143,35 @@ if __name__ == "__main__":
     cfg = act_one()
     act_two(cfg)
     act_three()
+    hr("幕四：校准表双半写入，正常读口取回同一修订的成对坐标")
+    scenario = build_default_scenario()
+    print(f"写入工序：前半 @{scenario.plan.first.at}us（第 {scenario.cells['write_first']} 格），"
+          f"尾项 @{scenario.plan.second.at}us（第 {scenario.cells['write_second']} 格）")
+    print("可返回完整修订的读取边界：")
+    for w in scenario.windows:
+        span = f"[{w['start']}, {w['end'] or '∞'})"
+        if w["torn"]:
+            print(f"  {span}  必撕裂：{w['note']}")
+        else:
+            print(f"  {span}  完整修订 {w['revision']}：{w['note']}")
+    print("正常读口（单份表 + 至多一次可说明的重读）：")
+    for a in scenario.cert.attempts:
+        tag = f"完整修订 {a.revision}" if a.consistent else "撕裂/不一致"
+        print(f"    第 {a.at // 100 + 1} 格 @{a.at}us -> {tag}")
+    print(f"  => {'可交付' if scenario.cert.ok else '拒绝'}；"
+          f"尾项推迟到第四格的对照：{'可交付' if scenario.delayed_tail.ok else '拒绝'}"
+          f"（{scenario.delayed_tail.reason}）")
+    card = card_from_scenario(scenario)
+    data = card.to_dict()
+    path = os.path.join(OUT, "calib_card_demo.json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+    print(f"已写 {os.path.relpath(path, ROOT)}：修订 {data['revision']}，"
+          f"两项修订标记 {data['revision_markers']}，坐标 {data['items']}")
+    buyer = release_card(card, Recipient("采购席", allowed_revisions={2}))
+    revoked = release_card(card, Recipient("已撤名来客", revoked=True))
+    print(f"许可册：采购席 {'签出' if buyer.released else '不签出'}；"
+          f"已撤名来客 {'签出' if revoked.released else '不签出'}"
+          f"（{revoked.reason}）")
     hr("演示结束")

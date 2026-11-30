@@ -6,6 +6,12 @@ import json
 import sys
 
 from .analyzer import analyze
+from .calib import (
+    Recipient,
+    build_default_scenario,
+    card_from_scenario,
+    release_card,
+)
 from .deliver import build_config, load_config, save_config, verify_fingerprints
 from .interpreter import ReplayError, replay
 from .model import ISOLATED, SHARED
@@ -144,6 +150,80 @@ def _cmd_check(args) -> int:
     return 0
 
 
+def _cmd_calib(args) -> int:
+    scenario = build_default_scenario()
+    print("校准表双半写入 / 正常读口一致性（时间单位 us，一格=%dus）" % 100)
+    print("=" * 72)
+    print(f"写入工序：前半 @ {scenario.plan.first.at}us（第 "
+          f"{scenario.cells['write_first']} 格），尾项 @ {scenario.plan.second.at}us（第 "
+          f"{scenario.cells['write_second']} 格）")
+    print("可返回完整修订的读取边界：")
+    for w in scenario.windows:
+        if w["torn"]:
+            print(f"  [{w['start']}, {w['end']})  撕裂：{w['note']}")
+        else:
+            end = "∞" if w["end"] is None else w["end"]
+            print(f"  [{w['start']}, {end})  完整修订 {w['revision']}：{w['note']}")
+    print("-" * 72)
+    for label, cert in (("本轮", scenario.cert),
+                        ("尾项推迟到第四格", scenario.delayed_tail)):
+        print(f"[{label}] 读口 {cert.method}  边界 {cert.boundary}")
+        for a in cert.attempts:
+            tag = f"完整修订 {a.revision}" if a.consistent else "撕裂/不一致"
+            print(f"    @{a.at}us（第 {a.at // 100 + 1} 格）-> {tag}")
+        verdict = "可交付" if cert.ok else f"拒绝：{cert.reason}"
+        print(f"    结论：{verdict}")
+    print("-" * 72)
+
+    # 绑定真实小板：栈布置可用、校准表落在 calib 保留区且不与栈冲突。
+    prog = parse_program_file(args.program)
+    brd = parse_board_file(_split_board_ref(args.board)[0],
+                           _split_board_ref(args.board)[1])
+    result = analyze(prog, brd)
+    plan = result.plans[SHARED]
+    calib = next((r for r in brd.reserved if r.name == "calib"), None)
+    stack_span = (min(r.start for r in plan.regions), max(r.end for r in plan.regions))
+    calib_span = (calib.start, calib.end) if calib else None
+    overlap = (calib is not None and plan.fits
+               and not (stack_span[1] <= calib.start or calib.end <= stack_span[0]))
+    print(f"装板：共享栈 {'可装入' if plan.fits else '放不进'}，布置 "
+          f"{[(r.name, r.size, (r.start, r.end)) for r in plan.regions]}")
+    if calib:
+        print(f"校准表所在 calib 保留区 [{calib.start},{calib.end})，"
+              f"与共享栈{'重叠！' if overlap else '不重叠'}")
+        if overlap:
+            print("✗ 校准表与栈布置冲突，拒绝生成双项卡", file=sys.stderr)
+            return 2
+    print("-" * 72)
+
+    card = card_from_scenario(scenario)
+    data = card.to_dict()
+    data["board"] = brd.name
+    data["stack_plan"] = {
+        "model": SHARED,
+        "fits": plan.fits,
+        "regions": [
+            {"name": r.name, "size": r.size, "start": r.start, "end": r.end}
+            for r in plan.regions
+        ],
+    }
+    data["calib_region"] = (
+        {"name": calib.name, "start": calib.start, "end": calib.end}
+        if calib else None)
+    with open(args.out, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+    print(f"双项卡已生成 {args.out}：修订 {card.revision}，两项修订标记 "
+          f"{data['revision_markers']}，坐标 {data['items']}")
+    for recipient in (Recipient("采购席", allowed_revisions={card.revision}),
+                      Recipient("已撤名来客", revoked=True)):
+        decision = release_card(card, recipient)
+        where = "板内保留" if decision.retained_on_board else "已签出"
+        print(f"  许可册 {recipient.name}: {'签出' if decision.released else '不签出'}"
+              f"（{where}）— {decision.reason}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="fwstack",
@@ -176,6 +256,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("config")
     p.add_argument("--base-dir", default=".")
     p.set_defaults(func=_cmd_check)
+
+    p = sub.add_parser("calib", help="校准表双半写入的一致读取证明，并生成双项卡")
+    p.add_argument("--out", required=True)
+    p.add_argument("--program", default="examples/programs/sampler.fw")
+    p.add_argument("--board", default="examples/boards/boards.fwboard:NANO")
+    p.set_defaults(func=_cmd_calib)
 
     args = parser.parse_args(argv)
     return args.func(args)
