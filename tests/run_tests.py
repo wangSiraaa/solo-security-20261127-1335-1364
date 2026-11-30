@@ -13,12 +13,16 @@ import traceback
 
 def main() -> int:
     from tests import test_suite
+    from tests import tolerance_suite
 
-    tests = [
-        (name, fn)
-        for name, fn in sorted(vars(test_suite).items())
-        if name.startswith("test_") and callable(fn)
-    ]
+    modules = [test_suite, tolerance_suite]
+    tests = []
+    for module in modules:
+        tests.extend(
+            (name, fn)
+            for name, fn in sorted(vars(module).items())
+            if name.startswith("test_") and callable(fn)
+        )
     failures = []
     for name, fn in tests:
         try:

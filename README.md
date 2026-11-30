@@ -10,8 +10,9 @@
 ## 快速开始
 
 ```bash
-python3 demo.py          # 逐条演示下面每个场景
-python3 -m tests.run_tests   # 35 项自检（无 pytest 也可运行）
+python3 demo.py                    # 逐条演示探头归属重建的每个场景
+python3 -m probestation.tolerance.demo   # 整数卡纸 + 有理附证的公差判决
+python3 -m tests.run_tests         # 58 项自检（无 pytest 也可运行）
 ```
 
 ## 总体结构
@@ -111,6 +112,69 @@ P-D4 10101   P-E5 11010   P-F6 11111
 `calibrate.issue_report`：仅对 **已定名** 的槽，用该身份自己的分段曲线换算
 当天的小整数；**未定名的槽只保留原始读数、绝不挑一个名字**。
 每行附证据（支撑拍与排除理由）以便复核归属。
+
+## 公差准入子系统（`probestation/tolerance/`）：卡纸只容整数，附证才是判决依据
+
+探头认清身份、出了读数单之后，下游还有一道问题：**老式纸卡只能印一个整数**，
+而客户验收要拿**有理原值**对照**到领件时才知道的界限**。本目录给出可独立重跑的
+演练，全程 `fractions.Fraction` 精确有理数，没有任何浮点进入判决；台面数据只由
+小整数测点和分数构成。
+
+```
+tolerance/
+  codec.py        Fraction 感知的规范化 JSON + HMAC-SHA256 令牌（分数按 num/den 封）
+  rational.py     纸卡取整（固定的半数离零规则）、精确单位表、精确上界比较
+  calibration.py  小整数测点+分数的分段曲线、所在分段记录、不可变版本登记簿
+  credential.py   两种附证载荷 + 签发器；纸卡与台账条目
+  sampling.py     采样台/制件窗口：角色权限、认证读数、按卡查回的旧流程
+  window.py       装模窗口：订单单位/等号策略/授权范围/器具，两种受限核验器
+  factory.py      题目点名数据：R1=49/10、R2=51/10、纸面均 5、等价值单位 1U=7/3V
+  demo.py         端到端判决演示
+```
+
+### 为什么同一张整数卡纸仍能正确发证
+
+- 纸卡只印 `nearest_integer(有理值)`：49/10 与 51/10 **都印 5**，所以纸卡本身
+  永远不足以判决。电子附证 HMAC 绑定 `(件号 item_id, 卡序列号, 探头, 原始整数,
+  纸面整数, 有理值, 单位, 标定版本)`。两件印同样整数的纸**不能互借软件精度**：
+  令牌对别的件号或别的原始读数一律判 `ITEM_MISMATCH`。
+- 装模窗口持有订单真正的单位、**界值相等策略**（含等号/不含等号）、客户代理
+  授权范围和当前所领器具，只凭**真实附证**走一个授权判决入口，返回交货或带
+  确定原因的超差单。
+
+### 题目各情形的落点（均有测试）
+
+| 情形 | 结果 | 测试 |
+| --- | --- | --- |
+| 49/10 与 51/10，纸面均 5，上限恰好 5（含等号） | 前者交货，后者超差 | `test_same_integer_forty_nine_admits_fifty_one_rejects` |
+| 交界正好 5 | 含等号交货；仅把订单改成不含等号即超差 | `test_boundary_exactly_five_is_admitted_when_inclusive` |
+| 采样端只把当前标定从 49/10 修订纠正为 51/10，纸面 5 与订单不变 | 放行翻转 | `test_calibration_correction_flips_release_but_keeps_paper_five` |
+| 纠正后，钉在旧 R1 版本的附证拿到现行窗口 | 拒收 `SUPERSEDED_REVISION` | `test_attachment_under_retired_revision_refused_for_new_admission` |
+| 恢复 49/10，仅撤去客户代理范围 | 测量仍有效但 `SCOPE_REVOKED` 不可交件 | `test_scope_revocation_blocks_an_otherwise_good_piece` |
+| 以等价值单位（1 U = 7/3 V）下新单 | 同一物理判决，界限精确换算为 15/7 V | `test_equivalent_unit_order_gives_same_physical_verdict` |
+| 原纸回旧台 | 仍按卡序列号走旧流程查回有理原值 | `test_legacy_paper_lookup_still_works_and_is_card_bound` |
+
+### 两种附证设计（判决必须一致）
+
+- **模式一 `standard`（在附证允许范围内标准化单位）**：采样端正确编译每种批准
+  曲线，令牌里封**标准化有理值 + 来源版本**；窗口只持批准版本清单和单位表，
+  不持有各家各异的旧标定规则。版本清单显示该版本已被纠正时拒收，不拿旧版凑数。
+- **模式二 `raw`（只封原始确认证据、所在分段、批准原单位）**：窗口的受限核验器
+  留存每个可交历史件的**分段解释与规则版本**，授权时从分段端点重走插值、把
+  界限精确转入原单位再比较。分段与本次探头/原始读数对不上即 `RAW_MISMATCH`；
+  被列为可交历史件却没留存其规则版本，也在重放时失败，绝不借用另一版本
+  （`test_mode_b_rejects_wrong_historical_segment`）。
+- 两种模式在 49/10 与 51/10 两个世界的判决逐项一致
+  （`test_mode_a_and_mode_b_reach_identical_verdicts`）。
+
+### 权限模型（授权接口不是普通精度查询）
+
+- 普通柜员 `Role.TELLER`：可走旧纸卡流程（取读数、按**本卡**查回），但
+  `inspect_curve` / `arbitrary_reading` 一律 `AccessDenied`，按别人件号查卡也被拒。
+- 装模窗口 `Role.WINDOW`：不能在采样端取读数或查标定，只能调窗口自己的授权
+  判决入口；篡改载荷破坏 HMAC，两种模式都判 `BAD_SIGNATURE`。
+- 标定版本**不可原地改写**：纠正 = 注册新版本并把旧版本降级为历史件；历史件
+  仍可在留存其规则的模式二窗口复核，但不能用于新的准入。
 
 ## 已知边界
 
