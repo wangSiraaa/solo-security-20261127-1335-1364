@@ -1,0 +1,38 @@
+{
+  "hall": "nested_classroom",
+  "horizon": 45,
+  "regions": [
+    {"name": "DISP", "start": "0x400", "size": 32, "users": ["urgent", "meter"]},
+    {"name": "PAGE", "start": "0x480", "size": 16, "users": ["urgent", "stamp", "meter"]}
+  ],
+  "jobs": [
+    {
+      "name": "L",
+      "level": "meter",
+      "release": 0,
+      "deadline": 40,
+      "compute": 12,
+      "ops": [
+        {"at": 1, "region": "PAGE", "hold": 8},
+        {"at": 3, "region": "DISP", "hold": 4}
+      ],
+      "note": "先拿 PAGE 再嵌套拿 DISP；DISP 先归还降一级，PAGE 再归还恢复本征级"
+    },
+    {
+      "name": "M",
+      "level": "stamp",
+      "release": 1,
+      "deadline": 35,
+      "compute": 4,
+      "ops": [{"at": 0, "region": "PAGE", "hold": 1}]
+    },
+    {
+      "name": "H",
+      "level": "urgent",
+      "release": 4,
+      "deadline": 12,
+      "compute": 4,
+      "ops": [{"at": 0, "region": "DISP", "hold": 1}]
+    }
+  ]
+}

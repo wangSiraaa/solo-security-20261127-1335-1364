@@ -1,0 +1,27 @@
+{
+  "hall": "no_urgent_window",
+  "horizon": 30,
+  "regions": [
+    {"name": "DISP", "start": "0x400", "size": 32, "users": ["stamp", "meter"]}
+  ],
+  "jobs": [
+    {
+      "name": "L",
+      "level": "meter",
+      "release": 0,
+      "deadline": 20,
+      "compute": 8,
+      "ops": [{"at": 1, "region": "DISP", "hold": 3}],
+      "note": "低级抄表员入区"
+    },
+    {
+      "name": "M",
+      "level": "stamp",
+      "release": 2,
+      "deadline": 18,
+      "compute": 5,
+      "ops": [{"at": 3, "region": "DISP", "hold": 1}],
+      "note": "中级抄印本开窗也要读同一显示位；无高级等待者"
+    }
+  ]
+}

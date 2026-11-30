@@ -1,0 +1,43 @@
+{
+  "schema": "screenhall/license/v1",
+  "hall": "three_job_classroom",
+  "admitted": true,
+  "chosen_protocol": "pip",
+  "checks": [
+    {
+      "name": "单屏口持证",
+      "passed": true,
+      "detail": "3 笔作业共用 1 个屏口，开窗 40 拍"
+    },
+    {
+      "name": "读件人持证一致",
+      "passed": true,
+      "detail": "DISP 声明持证 ['meter', 'urgent']，实际读件 ['meter', 'urgent']"
+    },
+    {
+      "name": "预留内存无冲突",
+      "passed": true,
+      "detail": "DISP[0x400,0x420) 落在空闲显示位"
+    },
+    {
+      "name": "显示许可",
+      "passed": true,
+      "detail": "可签发，防反转合同：优先级继承 PIP、优先级天花板 PCP"
+    }
+  ],
+  "regions": [
+    {
+      "name": "DISP",
+      "bits": [
+        1024,
+        1056
+      ],
+      "users": [
+        "urgent",
+        "meter"
+      ],
+      "ceiling_rank": 3
+    }
+  ],
+  "denied_reasons": []
+}

@@ -1,0 +1,58 @@
+{
+  "schema": "screenhall/page/v1",
+  "hall": "three_job_classroom",
+  "protocol": "pip",
+  "schedulable": true,
+  "pages": [
+    {
+      "job": "H",
+      "level": "urgent",
+      "release": 3,
+      "started": 3,
+      "finished": 9,
+      "deadline": 9,
+      "response": 6,
+      "on_time": true,
+      "holds": [
+        {
+          "region": "DISP",
+          "requested": 3,
+          "granted": 6,
+          "released": 7,
+          "wait_ticks": 3
+        }
+      ]
+    },
+    {
+      "job": "L",
+      "level": "meter",
+      "release": 0,
+      "started": 0,
+      "finished": 15,
+      "deadline": 25,
+      "response": 15,
+      "on_time": true,
+      "holds": [
+        {
+          "region": "DISP",
+          "requested": 1,
+          "granted": 1,
+          "released": 6,
+          "wait_ticks": 0
+        }
+      ]
+    },
+    {
+      "job": "M",
+      "level": "stamp",
+      "release": 1,
+      "started": 1,
+      "finished": 11,
+      "deadline": 20,
+      "response": 10,
+      "on_time": true,
+      "holds": []
+    }
+  ],
+  "excluded": []
+}

@@ -1,0 +1,46 @@
+{
+  "schema": "screenhall/license/v1",
+  "hall": "overrun_classroom",
+  "admitted": false,
+  "chosen_protocol": null,
+  "checks": [
+    {
+      "name": "单屏口持证",
+      "passed": true,
+      "detail": "3 笔作业共用 1 个屏口，开窗 40 拍"
+    },
+    {
+      "name": "读件人持证一致",
+      "passed": true,
+      "detail": "DISP 声明持证 ['meter', 'urgent']，实际读件 ['meter', 'urgent']"
+    },
+    {
+      "name": "预留内存无冲突",
+      "passed": true,
+      "detail": "DISP[0x400,0x420) 落在空闲显示位"
+    },
+    {
+      "name": "显示许可",
+      "passed": false,
+      "detail": "静态分析存在拒排/违约，课室从显示许可除名"
+    }
+  ],
+  "regions": [
+    {
+      "name": "DISP",
+      "bits": [
+        1024,
+        1056
+      ],
+      "users": [
+        "urgent",
+        "meter"
+      ],
+      "ceiling_rank": 3
+    }
+  ],
+  "denied_reasons": [
+    "响应违约: H（高级急报）最坏响应 14 拍 > 截止 8 拍（执行 4，入区阻塞 10，高等级干扰 0）",
+    "拒排: L 对 DISP[0x400,0x420) 的占区工序要到 11 拍才释放，已晚于急报 H 的截止 8 拍；按同一条件不能排课，原固件照旧，仅将该课室从显示许可除名，不出正式页"
+  ]
+}

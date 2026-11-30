@@ -1,0 +1,35 @@
+{
+  "hall": "overrun_classroom",
+  "horizon": 40,
+  "regions": [
+    {"name": "DISP", "start": "0x400", "size": 32, "users": ["urgent", "meter"]}
+  ],
+  "jobs": [
+    {
+      "name": "L",
+      "level": "meter",
+      "release": 0,
+      "deadline": 30,
+      "compute": 12,
+      "ops": [{"at": 1, "region": "DISP", "hold": 10}],
+      "note": "占区工序拉长：显示位要到第11拍才释放，越过急报截止"
+    },
+    {
+      "name": "M",
+      "level": "stamp",
+      "release": 1,
+      "deadline": 25,
+      "compute": 4,
+      "ops": []
+    },
+    {
+      "name": "H",
+      "level": "urgent",
+      "release": 3,
+      "deadline": 8,
+      "compute": 4,
+      "ops": [{"at": 0, "region": "DISP", "hold": 1}],
+      "note": "同一急报；低作业释放点11拍晚于其截止8拍，按同一条件不能排课"
+    }
+  ]
+}

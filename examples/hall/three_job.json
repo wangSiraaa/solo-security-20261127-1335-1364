@@ -1,0 +1,36 @@
+{
+  "hall": "three_job_classroom",
+  "horizon": 40,
+  "regions": [
+    {"name": "DISP", "start": "0x400", "size": 32, "users": ["urgent", "meter"]}
+  ],
+  "jobs": [
+    {
+      "name": "L",
+      "level": "meter",
+      "release": 0,
+      "deadline": 25,
+      "compute": 8,
+      "ops": [{"at": 1, "region": "DISP", "hold": 3}],
+      "note": "低级抄表员先入区，两道工序：第2拍起锁住显示位3拍，第4拍归还"
+    },
+    {
+      "name": "M",
+      "level": "stamp",
+      "release": 1,
+      "deadline": 20,
+      "compute": 4,
+      "ops": [],
+      "note": "中级抄印不用显示区，却能在急报被挡时不断抢在持有人前面"
+    },
+    {
+      "name": "H",
+      "level": "urgent",
+      "release": 3,
+      "deadline": 9,
+      "compute": 3,
+      "ops": [{"at": 0, "region": "DISP", "hold": 1}],
+      "note": "高级急报随后到达，恰要从同一显示位读，截止仅7拍"
+    }
+  ]
+}
