@@ -1,4 +1,10 @@
 {
+  "column_permissions_1based": {
+    "teacher_only": [
+      3,
+      6
+    ]
+  },
   "comps": [
     0,
     1,

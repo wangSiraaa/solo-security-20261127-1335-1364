@@ -33,6 +33,14 @@ DEFAULT_PROTECTED_COLOURS = [
 ]
 PROTECTED_BORDER = (128, 128, 128)
 
+# Per-column public permission (1-based).  A column listed here is
+# teacher-only: a student sample must never expose it.  Everything else is
+# public.  This is *publication policy*; a reissue may change it, and the strip
+# credential derives a column's permission from here -- never from the order.
+DEFAULT_COLUMN_PERMISSIONS = {
+    "teacher_only": [6],
+}
+
 ROLE_NAMES = ["base", "accent", "band", "line", "disc", "ring"]
 
 

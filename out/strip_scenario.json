@@ -1,0 +1,231 @@
+{
+  "adversarial_reissue": {
+    "message": "order's teacher-only set [6] does not match the published policy [3, 6]; cannot issue a credential",
+    "old_order_refused": true
+  },
+  "adversarial_short_cut": {
+    "authorised": false,
+    "carried": [
+      1,
+      2
+    ],
+    "complete": false,
+    "deliver": {
+      "ok": false,
+      "reason": "rejected strip: the complete plate in the 制版室 is not a delivered item"
+    },
+    "ledger_accepted": false,
+    "note": "the still-complete plate in the 制版室 is NOT a delivered item"
+  },
+  "calibration": {
+    "deviation_bound": 1,
+    "measured_deviation": 1,
+    "n_samples": 2,
+    "safety": 0
+  },
+  "case_must_fulfil": true,
+  "credential": {
+    "plate_pinned": "b17f1a75ebbf70ab",
+    "required": [
+      1,
+      2,
+      3
+    ],
+    "teacher_only": [
+      6
+    ],
+    "verifies": true
+  },
+  "delivery": {
+    "accepted": true,
+    "call_number": "STRIP-0001",
+    "deliver": {
+      "call_number": "STRIP-0001",
+      "ok": true,
+      "recallable": false,
+      "state": "delivered"
+    },
+    "safe_return": {
+      "call_number": "STRIP-0001",
+      "ok": true,
+      "reviewable_by": "制版室",
+      "state": "returned"
+    },
+    "status_delivered": {
+      "accepted": true,
+      "call_number": "STRIP-0001",
+      "complete": true,
+      "delivery_mark": "c0-e0",
+      "ok": true,
+      "recallable": false,
+      "state": "delivered"
+    },
+    "status_returned": {
+      "accepted": true,
+      "call_number": "STRIP-0001",
+      "complete": true,
+      "delivery_mark": "c0-e0",
+      "ok": true,
+      "recallable": true,
+      "state": "returned"
+    }
+  },
+  "inspector": {
+    "authorised": true,
+    "call_number": "STRIP-0006",
+    "carried": [
+      10,
+      11,
+      12
+    ],
+    "comp_edition": [
+      1,
+      2
+    ],
+    "credential_verifies": true,
+    "deliver": {
+      "call_number": "STRIP-0006",
+      "ok": true,
+      "recallable": false,
+      "state": "delivered"
+    },
+    "lookup_1": {
+      "accepted": true,
+      "call_number": "STRIP-0006",
+      "complete": true,
+      "delivery_mark": "c1-e2",
+      "ok": true,
+      "recallable": false,
+      "state": "delivered"
+    },
+    "lookup_2": {
+      "accepted": true,
+      "call_number": "STRIP-0006",
+      "complete": true,
+      "delivery_mark": "c1-e2",
+      "ok": true,
+      "recallable": false,
+      "state": "delivered"
+    },
+    "nominal_strip": [
+      10,
+      12
+    ],
+    "plan_feasible": true,
+    "required": [
+      10,
+      11
+    ],
+    "stable": true
+  },
+  "issuance_signed": true,
+  "plan": {
+    "best_strip": [
+      1,
+      3
+    ],
+    "feasible": true,
+    "nominal_strip": [
+      1,
+      4
+    ],
+    "possible_last_columns": [
+      3,
+      4,
+      5
+    ],
+    "reason": "ok",
+    "worst_strip": [
+      1,
+      5
+    ]
+  },
+  "possible_stops": [
+    {
+      "actual_last_col": 3,
+      "authorised": true,
+      "carried": [
+        1,
+        2,
+        3
+      ],
+      "complete": true,
+      "exposed_teacher": [],
+      "reasons": []
+    },
+    {
+      "actual_last_col": 4,
+      "authorised": true,
+      "carried": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "complete": true,
+      "exposed_teacher": [],
+      "reasons": []
+    },
+    {
+      "actual_last_col": 5,
+      "authorised": true,
+      "carried": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true,
+      "exposed_teacher": [],
+      "reasons": []
+    }
+  ],
+  "reissue_signed": true,
+  "two_paths": {
+    "bad_blank": {
+      "blank_ok": false,
+      "deliver": {
+        "ok": false,
+        "reason": "rejected strip: the complete plate in the 制版室 is not a delivered item"
+      },
+      "ledger_accepted": false
+    },
+    "copy_blank": {
+      "blank_occupancy": [
+        1,
+        4
+      ],
+      "blank_ok": true,
+      "carried": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "complete": true,
+      "deliver": {
+        "call_number": "STRIP-0004",
+        "ok": true,
+        "recallable": false,
+        "state": "delivered"
+      },
+      "edition_matches_lock": true
+    },
+    "direct": {
+      "carried": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "complete": true,
+      "deliver": {
+        "call_number": "STRIP-0003",
+        "ok": true,
+        "recallable": false,
+        "state": "delivered"
+      }
+    }
+  }
+}

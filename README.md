@@ -33,6 +33,9 @@ python3 verify.py --issuance out/issuance \
 # full end-to-end demo (issuance → framer → review → adversarial → reissue)
 python3 run_scenario.py
 
+# sample-strip workflow demo (credential → cut station → delivery → 2 paths)
+python3 run_strip_scenario.py
+
 # self-checking test suite
 python3 test_platedoc.py
 ```
@@ -120,6 +123,30 @@ The verifier's verdicts are:
 * `ambiguous_multiple_editions` — marks from two editions in one piece; request
   a clean sample.
 
+## Sample strips (教学样条): credential · cut station · delivery · copy blank
+
+`platedoc/strip.py` adds the strip workflow on top of the signed plates.  A
+*column* (列) is one 32-px block column, numbered 1..39.  The strip's LEFT edge
+is the plate's registered leading edge (anchored); the FREE right knife can
+stop one column short or long (the paper-slide error).  That single hazard is
+what the brief analyses.
+
+Four separations are modelled, and each one is enforced by real code:
+
+| Concept | Code | What it guarantees |
+|---|---|---|
+| **带件凭据** (credential) | `issue_credential` | Signed from a *truly-issued* plate: the PNG is hash-pinned to the signed manifest, and per-column permission is taken from the published `layout_spec.json` — never from the order. States target columns, blank/public columns, the plate, and the tolerable knife error. |
+| **裁切台** (cut station) | `CutStation` | An INDEPENDENT decision. Calibrates a deviation bound (`calibrate`), plans against the bound (`plan_cuts`), then judges the *real delivered pixels*: every required column present, no teacher column exposed, span inside the authorised range, and pixels identical to the authorised plate. |
+| **交付台** (delivery) | `DeliveryLedger` | Hands strips out by call number. A committed delivery cannot be recalled; a SAFE RETURN can travel back to the 制版室 for review. It REFUSES to deliver an incomplete strip — the still-complete plate in the 制版室 is not a delivered item. |
+| **复制坯** (copy blank) | `make_blank` / `verify_copy_blank` | The alternate release path: copy the published columns on a section that never entered the restricted bench, lay them out column-for-column, cut on the same station, and verify by original map. Requires a verifying credential, a deviation-proof plan, a never-restricted provenance, a source hash equal to the credential's, byte-identical paper occupancy, and a locked-edition match — else no delivery. |
+
+The headline case ("右刀拟落在第 4 列之后，本机误差至多一列 … 这笔应出") is
+worked exhaustively: with required = cols 1–3, public edge = 4–5, teacher = 6,
+right cut after col 4, and ±1 column of error, the possible last columns
+{3,4,5} all keep 1–3 and never reach col 6, so every stop is authorised.
+Changing only the publication to make col 3 teacher-only (via `spec_reissue.json`)
+makes the old `required=[1,2,3]` order unable to mint a credential at all.
+
 ## Reissue (只改保护范围)
 
 Change **only** the protected scope/values in a spec and re-issue. The layout
@@ -157,10 +184,12 @@ platedoc/
   verifylib.py   analysis engine (attribution / localisation / anti-guess)
   transforms.py  crop / 90° rotate / nearest-neighbour scale / bit merge
   iohelp.py      JSON/dir helpers + protected-colour guard
+  strip.py       sample-strip: credential / cut station / delivery / copy blank
 issued.py        ← 发行制样 entry point
 verify.py        ← 证据复核 entry point
 framer.py          装帧师 helper (cuts pieces + swap sheet)
 run_scenario.py    full demonstrator
-test_platedoc.py   test suite (24 checks)
-spec_default.json / spec_reissue.json   publication specs
+run_strip_scenario.py   sample-strip workflow demonstrator
+test_platedoc.py   test suite
+spec_default.json / spec_reissue.json   publication specs (incl. column policy)
 ```

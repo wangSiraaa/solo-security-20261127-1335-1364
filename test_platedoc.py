@@ -299,6 +299,140 @@ def test_strip_and_verify_via_entrypoints():
               bool(att.get("reprint")))
 
 
+def test_strip_workflow():
+    """The strip subsystem: credential / station / ledger / copy blank."""
+    from platedoc import strip
+    here = os.path.dirname(os.path.abspath(__file__))
+    with tempfile.TemporaryDirectory() as d:
+        iss = os.path.join(d, "iss")
+        reis = os.path.join(d, "reis")
+        subprocess.check_call([sys.executable, "issued.py", "--out", iss,
+                               "--editions", "0,1,2"], cwd=here,
+                              stdout=subprocess.DEVNULL)
+        subprocess.check_call([sys.executable, "issued.py", "--out", reis,
+                               "--spec", "spec_reissue.json",
+                               "--editions", "0,1,2"], cwd=here,
+                              stdout=subprocess.DEVNULL)
+        man = json.load(open(os.path.join(iss, "edition_manifest.json")))
+        plate = read_png(os.path.join(iss, "plates", "plate_c0_e0.png"))
+        bounds = strip.calibrate(
+            [{"intended_last_col": 4, "actual_last_col": 4},
+             {"intended_last_col": 4, "actual_last_col": 5}])
+        cred = strip.issue_credential(
+            iss, 0, 0, required=[1, 2, 3], allowed_blank=[],
+            allowed_public=[4, 5], teacher_only=[6], right_cut_col=4,
+            knife_error=1)
+        check("strip: credential verifies", strip.verify_credential(cred))
+        plan = strip.plan_cuts(cred, bounds)
+        check("strip: plan is deviation-proof over the bound",
+              plan["feasible"])
+        check("strip: possible stops are {3,4,5}",
+              plan["possible_last_columns"] == [3, 4, 5],
+              str(plan["possible_last_columns"]))
+        station = strip.CutStation(bounds)
+        # every possible stopping position keeps 1-3 and hides col 6
+        all_ok = True
+        for last in plan["possible_last_columns"]:
+            piece = strip.cut_columns(plate, 1, last)
+            r = station.judge(cred, plan, piece, man, plate, teacher_only=[6])
+            all_ok = all_ok and r["authorised"] and r["measured"]["complete"] \
+                and not r["measured"]["exposed_teacher"]
+        check("strip: every possible stop keeps band & hides col6", all_ok)
+
+        # reissue makes col 3 teacher-only -> old order cannot mint a credit
+        stale = False
+        try:
+            strip.issue_credential(reis, 0, 0, required=[1, 2, 3],
+                                   allowed_blank=[], allowed_public=[4, 5],
+                                   teacher_only=[6], right_cut_col=4,
+                                   knife_error=1)
+        except ValueError:
+            stale = True
+        check("strip: reissue blocks the stale order", stale)
+
+        # legal credential but the real cut only leaves 1-2 -> not delivered
+        short = strip.cut_columns(plate, 1, 2)
+        res = station.judge(cred, plan, short, man, plate, teacher_only=[6])
+        check("strip: short cut 1-2 refused (incomplete)",
+              res["authorised"] is False and
+              res["measured"]["complete"] is False)
+        led = strip.DeliveryLedger()
+        rec = led.accept(cred, plan, res, [6])
+        check("strip: counter will not deliver an incomplete strip",
+              led.deliver(rec["call_number"])["ok"] is False)
+
+        # headline order must be fulfilled; a delivered strip is
+        # non-recallable but a safe return can go back for review
+        piece = strip.cut_columns(plate, 1, plan["nominal_strip"][1])
+        res = station.judge(cred, plan, piece, man, plate, teacher_only=[6])
+        rec = led.accept(cred, plan, res, [6])
+        d1 = led.deliver(rec["call_number"])
+        ret = led.safe_return(rec["call_number"])
+        st = led.status(rec["call_number"])
+        check("strip: headline order delivered", d1["ok"] and
+              d1["state"] == "delivered")
+        check("strip: safe return is reviewable by 制版室",
+              ret["ok"] and st["recallable"])
+
+        # two release paths for the same 1-3 order
+        blank = strip.make_blank(cred, plan, plate)
+        vb = strip.verify_copy_blank(cred, plan, blank, plate, edition=0,
+                                     locked_edition=0)
+        check("strip: compliant copy blank verifies", vb["ok"])
+        bpiece = strip.cut_columns(blank["image"], 1,
+                                   plan["nominal_strip"][1])
+        bres = station.judge(cred, plan, bpiece, man, plate, teacher_only=[6])
+        check("strip: copy-blank path keeps cols 1-3",
+              bres["authorised"] and bres["measured"]["complete"])
+        bad = strip.make_blank(cred, plan, plate)
+        bad["columns"] = [1, 3]
+        check("strip: tampered blank occupancy rejected",
+              strip.verify_copy_blank(cred, plan, bad, plate,
+                                      edition=0)["ok"] is False)
+
+        # a cs the wrong cut for THIS plate (from another edition) must be
+        # rejected by the pixel-match guard: the actual paper differs.
+        other = read_png(os.path.join(iss, "plates", "plate_c0_e1.png"))
+        wrong = strip.cut_columns(other, 1, plan["nominal_strip"][1])
+        wres = station.judge(cred, plan, wrong, man, plate, teacher_only=[6])
+        check("strip: strip from a different plate is rejected",
+              wres["authorised"] is False,
+              str(wres["reasons"][:1]))
+
+        # a credential whose knife_error cannot hide col 6 is infeasible
+        big = strip.calibrate(
+            [{"intended_last_col": 4, "actual_last_col": 6}])
+        check("strip: bound that reaches col 6 is infeasible",
+              strip.plan_cuts(cred, big)["feasible"] is False)
+
+
+def test_strip_artifact_check():
+    """The scenario's key invariants hold in one consolidated assertion."""
+    from platedoc import strip
+    here = os.path.dirname(os.path.abspath(__file__))
+    with tempfile.TemporaryDirectory() as d:
+        iss = os.path.join(d, "iss")
+        subprocess.check_call([sys.executable, "issued.py", "--out", iss,
+                               "--editions", "0,1"], cwd=here,
+                              stdout=subprocess.DEVNULL)
+        man = json.load(open(os.path.join(iss, "edition_manifest.json")))
+        plate = read_png(os.path.join(iss, "plates", "plate_c0_e0.png"))
+        bounds = strip.calibrate(
+            [{"intended_last_col": 4, "actual_last_col": 5}])
+        # a non-default strip elsewhere on the same plate (cols 20-22)
+        cred = strip.issue_credential(
+            iss, 0, 0, required=[20, 21], allowed_blank=[22],
+            allowed_public=[23], teacher_only=[6], right_cut_col=22,
+            knife_error=1)
+        plan = strip.plan_cuts(cred, bounds)
+        station = strip.CutStation(bounds)
+        piece = strip.cut_columns(plate, 20, plan["nominal_strip"][1])
+        res = station.judge(cred, plan, piece, man, plate, teacher_only=[6])
+        check("strip: non-default position strip authorised + complete",
+              res["authorised"] and res["measured"]["complete"],
+              str(res["reasons"][:1]))
+
+
 def main():
     test_codec()
     test_ed25519()
@@ -313,6 +447,8 @@ def main():
     test_masking_never_guesses()
     test_reissue_protected_values()
     test_strip_and_verify_via_entrypoints()
+    test_strip_workflow()
+    test_strip_artifact_check()
     print("\n" + ("ALL TESTS PASSED" if not FAILED
                   else "FAILURES: %s" % FAILED))
     return 0 if not FAILED else 1

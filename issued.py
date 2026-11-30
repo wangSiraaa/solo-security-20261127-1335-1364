@@ -22,7 +22,9 @@ import sys
 from platedoc import issue, layout
 from platedoc.common import sha256_hex, BLOCK, MARK_CELL
 from platedoc.content import (PLATE_W, PLATE_H, DEFAULT_PROTECTED_RECTS,
-                              DEFAULT_PROTECTED_COLOURS, validate_protected_colours)
+                              DEFAULT_PROTECTED_COLOURS,
+                              DEFAULT_COLUMN_PERMISSIONS,
+                              validate_protected_colours)
 from platedoc.iohelp import save_json, ensure_dir, mark_safety_of_protected
 
 PUBLISHER_SEED = bytes.fromhex(
@@ -30,15 +32,19 @@ PUBLISHER_SEED = bytes.fromhex(
 
 
 def load_spec(path):
-    """Return (protected_rects, protected_colours).  Defaults if path None."""
+    """Return (protected_rects, protected_colours, column_permissions)."""
     if not path:
-        return list(DEFAULT_PROTECTED_RECTS), list(DEFAULT_PROTECTED_COLOURS)
+        return (list(DEFAULT_PROTECTED_RECTS), list(DEFAULT_PROTECTED_COLOURS),
+                dict(DEFAULT_COLUMN_PERMISSIONS))
     spec = __import__("json").load(open(path, encoding="utf-8"))
     rects = [tuple(r) for r in spec.get("protected_rects",
                                         DEFAULT_PROTECTED_RECTS)]
     cols = [tuple(c) for c in spec.get("protected_colours",
                                        DEFAULT_PROTECTED_COLOURS)]
-    return rects, cols
+    perms = spec.get("column_permissions_1based", DEFAULT_COLUMN_PERMISSIONS)
+    if "teacher_only" in perms:
+        perms = {"teacher_only": list(perms["teacher_only"])}
+    return rects, cols, perms
 
 
 def _sample_windows(comp, edition, rects, reg_blocks):
@@ -104,7 +110,7 @@ def main(argv=None):
 
     comps = [int(x) for x in args.comps.split(",") if x != ""]
     editions = [int(x) for x in args.editions.split(",") if x != ""]
-    rects, colours = load_spec(args.spec)
+    rects, colours, perms = load_spec(args.spec)
     ok, bad, why = validate_protected_colours(colours)
     if not ok:
         print("SPEC ERROR: protected colours unsafe:", bad, why)
@@ -124,7 +130,7 @@ def main(argv=None):
     with open(os.path.join(out, "publisher_pubkey.hex"), "w") as f:
         f.write(built["public_key_hex"] + "\n")
     save_json(os.path.join(out, "layout_spec.json"),
-              layout.layout_spec(rects, colours))
+              layout.layout_spec(rects, colours, perms))
 
     if not layout.verify_manifest(manifest, built["signature_hex"]):
         print("FATAL: manifest signature self-check failed")
@@ -191,6 +197,7 @@ def main(argv=None):
         "plate_hashes": plate_hashes,
         "protected_rects": [list(r) for r in rects],
         "protected_colours": [list(c) for c in colours],
+        "column_permissions_1based": perms,
         "protected_mark_safety_min_distance": safety[0],
         "notes": [
             "PNG: 8-bit RGB, non-interlaced, chunks IHDR/IDAT/IEND only.",

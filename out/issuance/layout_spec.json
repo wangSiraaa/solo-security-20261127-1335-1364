@@ -1,5 +1,11 @@
 {
   "block_px": 32,
+  "column_permissions_1based": {
+    "default": "public",
+    "teacher_only": [
+      6
+    ]
+  },
   "format": "platedoc-layout-v1",
   "grid": [
     39,

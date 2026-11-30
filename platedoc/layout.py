@@ -20,7 +20,7 @@ from . import ed25519
 from .common import (BLOCK, GRID_COLS, GRID_ROWS, MARK_STRIDE, MARK_CELL,
                      canonical_bytes, MARK_K)
 from .content import (PLATE_W, PLATE_H, DEFAULT_PROTECTED_RECTS,
-                      DEFAULT_PROTECTED_COLOURS)
+                      DEFAULT_PROTECTED_COLOURS, DEFAULT_COLUMN_PERMISSIONS)
 
 MARK_PX = MARK_K * MARK_CELL
 assert MARK_PX == BLOCK, "one mark must fill exactly one block"
@@ -75,16 +75,23 @@ def edition_mark_blocks(comp, edition, protected_rects=None):
     return blocks
 
 
-def layout_spec(protected_rects=None, protected_colours=None):
+def layout_spec(protected_rects=None, protected_colours=None,
+                column_permissions=None):
     protected_rects = (DEFAULT_PROTECTED_RECTS if protected_rects is None
                        else protected_rects)
     protected_colours = (DEFAULT_PROTECTED_COLOURS if protected_colours is None
                          else protected_colours)
+    column_permissions = (DEFAULT_COLUMN_PERMISSIONS
+                          if column_permissions is None else column_permissions)
     return {
         "format": "platedoc-layout-v1",
         "plate_size": [PLATE_W, PLATE_H],
         "block_px": BLOCK,
         "grid": [GRID_COLS, GRID_ROWS],
+        "column_permissions_1based": {
+            "teacher_only": sorted(column_permissions.get("teacher_only", [])),
+            "default": "public",
+        },
         "mark": {
             "cells": MARK_K, "cell_px": MARK_CELL, "px": MARK_PX,
             "anchors": {"origin": "red(0,0)", "x_axis": "green(K-1,0)",
