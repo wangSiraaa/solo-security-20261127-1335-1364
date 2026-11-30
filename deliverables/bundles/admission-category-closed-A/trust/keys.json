@@ -1,0 +1,11 @@
+{
+  "coop-governance-2026": "coop-governance-2026.pub.pem",
+  "old-witness-2023": "old-witness-2023.pub.pem",
+  "new-witness-2026": "new-witness-2026.pub.pem",
+  "registry-2026": "registry-2026.pub.pem",
+  "clerk-li-2025": "clerk-li-2025.pub.pem",
+  "owner-qixia": "owner-qixia.pub.pem",
+  "record-clerk-2026": "record-clerk-2026.pub.pem",
+  "registration-desk-2026": "registration-desk-2026.pub.pem",
+  "review-board-2026": "review-board-2026.pub.pem"
+}

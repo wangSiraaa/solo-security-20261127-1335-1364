@@ -1,0 +1,23 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "record-clerk-2026",
+  "data": {
+    "type": "participation-qualification",
+    "schema": "admission-qualification/1",
+    "event_id": "READERS-CHOICE-2027",
+    "category": "essay",
+    "manuscript_id": "QIXIA-KAO",
+    "edition": "v3",
+    "manuscript_sha256": "8c64830bd6138cbc7df156a03f49ced15c30411a46b3f3a3bfa1574ba730f066",
+    "scope": "single-event",
+    "evidence": {
+      "verified": true,
+      "verifier_exit": 0,
+      "evidence_bundle_sha256": "6880834eb76b0521421de3650bcefa66c70e562c60d5c2f799c4fc0e3181ba56",
+      "verified_at": "2027-02-10T09:00:00Z"
+    },
+    "submitted_at": "2027-02-10T09:00:00Z"
+  },
+  "signature_b64": "I+k8Kx7ByMYEYa+B9GSi8jYoy1ezFA4ACtzUm6bs3vw5ZkNCqcpaOUax5Pjoeoyu3UzuHVB2gAOIDftArUnOBQ=="
+}

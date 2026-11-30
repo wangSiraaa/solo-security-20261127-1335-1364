@@ -1,0 +1,16 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "registration-desk-2026",
+  "data": {
+    "type": "withdrawal-refusal",
+    "schema": "admission-withdrawal-refusal/1",
+    "event_id": "READERS-CHOICE-2026",
+    "seat_ref": "seat-2be901ba270116cc",
+    "result": "REFUSED_TICKETED",
+    "conditions_met": false,
+    "reason": "ticket-already-issued",
+    "issued_at": "2026-11-26T09:00:00Z"
+  },
+  "signature_b64": "GVRRlm9DMdY+AHHQ5FZJKa2lxasB3zr+Q7Bg4NFaX4HnuFIfgPy2eitFzYsQQY4GV5bFqJdRRuH/1Fvkh6hDDA=="
+}

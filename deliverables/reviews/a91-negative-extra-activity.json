@@ -1,0 +1,14 @@
+{
+  "case": "a91-negative-extra-activity",
+  "zip": "admission-negative-extra-activity.zip",
+  "route": "A",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "ok": false,
+  "failures": [
+    "qualification-extra-fields"
+  ],
+  "summary": "NOT VERIFIED (1 failure(s)); first: qualification-extra-fields.",
+  "expectation_failures": [],
+  "passed": true
+}

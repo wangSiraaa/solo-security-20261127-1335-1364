@@ -1,0 +1,17 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "record-clerk-2026",
+  "data": {
+    "type": "qualification-refusal",
+    "schema": "admission-qualification-refusal/1",
+    "event_id": "READERS-CHOICE-2026",
+    "category": "poetry",
+    "manuscript_sha256": "4801fda1f99611e208602f9d5d99d7ad5e42367c1bb223bdbbd114bc84e9c04b",
+    "replaces_edition": "v1-tui",
+    "result": "REFUSED",
+    "reason": "evidence-check did not verify; the first compliant original and its registration qualification are retained",
+    "issued_at": "2026-11-26T09:00:00Z"
+  },
+  "signature_b64": "ISbK3ZUZ4Idv1gjOxwXwbmSQcZObPYhTgqYJ3v465BH2h+9nP8I6wN2NxagIkN08lByWsVY7XFjKx4KuR2b5BA=="
+}

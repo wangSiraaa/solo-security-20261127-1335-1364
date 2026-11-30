@@ -1,0 +1,14 @@
+{
+  "case": "a95-negative-withdraw-after-ticket",
+  "zip": "admission-negative-withdraw-after-ticket.zip",
+  "route": "A",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "ok": false,
+  "failures": [
+    "withdrawn-seat-ticketed"
+  ],
+  "summary": "NOT VERIFIED (1 failure(s)); first: withdrawn-seat-ticketed.",
+  "expectation_failures": [],
+  "passed": true
+}

@@ -1,0 +1,15 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "coop-governance-2026",
+  "data": {
+    "type": "category-closure",
+    "event_id": "READERS-CHOICE-2026",
+    "category": "poetry",
+    "status": "closed",
+    "closed_at": "2026-11-26T09:00:00Z",
+    "effective_at": "2026-11-26T09:00:00Z",
+    "statement": "This event stops accepting this category; no ticket may be opened."
+  },
+  "signature_b64": "WNktljSZ0pNIslNTHOfik0Ipxf6JGlZXJKrzUdpcGnOaTqi9iKnmjCrkK6FZxn3kgR+vVeB/Ki4+yn1Z6SqBBw=="
+}

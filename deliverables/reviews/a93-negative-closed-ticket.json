@@ -1,0 +1,14 @@
+{
+  "case": "a93-negative-closed-ticket",
+  "zip": "admission-negative-closed-ticket.zip",
+  "route": "A",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "ok": false,
+  "failures": [
+    "closed-category-ticketed"
+  ],
+  "summary": "NOT VERIFIED (1 failure(s)); first: closed-category-ticketed.",
+  "expectation_failures": [],
+  "passed": true
+}

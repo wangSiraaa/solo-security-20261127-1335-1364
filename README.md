@@ -60,14 +60,22 @@ python3 "$tmp/qixia-crosslibrary/verify_independent.py" "$tmp/qixia-crosslibrary
 
 ```text
 cooplib/                 合作社/见证服务/场景生成代码（承办方）
+  admission.py           参评资格/入场/席位台账（活动层，不含私档外泄）
+  admission_scenario.py  用真实证据包生成参评资格 A/B 双路与变异包
 cabinet/private/         模拟私钥和私有工作副本，权限 700；外部核验不读取
 deliverables/            可交给陌生读者/异馆的实际交付物
-  verify_independent.py  独立验证器，仅标准库 + openssl
-  bundles/*.zip          自包含包、轻量链、负面变异
+  verify_independent.py  存证链独立验证器，仅标准库 + openssl
+  verify_admission.py    参评资格层独立验证器，仅标准库 + openssl
+  ADMISSION.md           参评资格层说明与两条路线
+  bundles/*.zip          自包含包、轻量链、负面变异、参评资格包
   reader-originals/      读者带来的两版差一字原稿
   reviews/               另一本地进程的实际复核报告
 scripts/external_review.py
-                         从 ZIP 暂存并启动新进程复核
+                         从 ZIP 暂存并启动新进程复核存证链
+scripts/admission_review.py
+                         从 ZIP 暂存并启动新进程复核参评资格（A/B 双路）
+scripts/mutation_sequence.py / admission_mutation_sequence.py
+                         连续破坏-恢复序列；证明语义违规也难逃拒绝
 scripts/online_flow.py   启动 HTTP 见证进程并办理在线正常稿
 ```
 
@@ -81,5 +89,21 @@ scripts/online_flow.py   启动 HTTP 见证进程并办理在线正常稿
 - 截止后重签的“最后一次续存”会被精确定位为 `renewal-4` / `deadline-anchor-late`。
 - 只有登记处今日说明、没有历次原始凭据时，声明类型 `registry-statement-only` 验证失败。
 - 登记处闭馆后，完整历史签名包仍可离线验证，但报告在线核对不可用。
+
+## 参评资格层（新增，独立于存证链）
+
+在存证链之上另有一个**只保留本届公开参评资格**的有限凭件与入场层，详见
+[`deliverables/ADMISSION.md`](deliverables/ADMISSION.md)。它：
+
+- 由记录岗按**同一独立验证器**核对真实存证包后才签发“单活动有限资格”；
+- 只让评稿组看到本次活动所需的最小字段（拒绝私档、拒绝别家征集的参加情况）；
+- 一人同版只占一座，重复投递/失回执申诉都折回原座；
+- 换活动前未见证的后修同名稿则核验失败、不发资格；
+- 单独停接某类目后，评稿端不能再开票；
+- 跨届公开观察只限“不同决策编号”；两条路线（A 活动内标识 / B 每次入场占用回写）
+  都保住席位唯一，且不给评稿组稳定报名识别量；
+- 能处理“受理→资格占用”之间断开（丢回执/崩溃），幂等恢复仍只一座。
+
+独立复核见 `reviews/ADMISSION_REVIEW.md` 与 `reviews/ADMISSION_MUTATION_SEQUENCE.md`。
 
 具体交割选择和谁持有材料见 [`deliverables/DECISION.md`](deliverables/DECISION.md)；陌生读者操作说明见 [`deliverables/README.md`](deliverables/README.md)。

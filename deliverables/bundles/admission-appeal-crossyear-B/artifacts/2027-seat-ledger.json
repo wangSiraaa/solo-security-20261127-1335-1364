@@ -1,0 +1,40 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "record-clerk-2026",
+  "data": {
+    "type": "seat-ledger",
+    "schema": "admission-seat-ledger/1",
+    "event_id": "READERS-CHOICE-2027",
+    "route": "B",
+    "seats": [
+      {
+        "seat_ref": "seat-ce347d5523b209c3",
+        "registration_no": "reg-fb4d61c8af1b1a68",
+        "event_id": "READERS-CHOICE-2027",
+        "category": "essay",
+        "manuscript_sha256": "8c64830bd6138cbc7df156a03f49ced15c30411a46b3f3a3bfa1574ba730f066",
+        "edition": "v3",
+        "status": "TICKETED",
+        "decision_no": "REV-2027-0001",
+        "withdrawable": false
+      }
+    ],
+    "decisions": [
+      {
+        "type": "decision",
+        "schema": "admission-decision/1",
+        "decision_no": "REV-2027-0001",
+        "event_id": "READERS-CHOICE-2027",
+        "seat_ref": "seat-ce347d5523b209c3",
+        "registration_no": "reg-fb4d61c8af1b1a68",
+        "category": "essay",
+        "manuscript_sha256": "8c64830bd6138cbc7df156a03f49ced15c30411a46b3f3a3bfa1574ba730f066",
+        "issued_at": "2027-02-10T09:00:00Z",
+        "category_open_at_issue": true
+      }
+    ],
+    "closure": null
+  },
+  "signature_b64": "GkxrnyYg05ujb9HmUgwhWptNWDMaPZ/7d3iMM5v5+jg0pQ8ic5jHaKL/jnzZgC2/pVieeNZeZswTYpjynqBvDQ=="
+}

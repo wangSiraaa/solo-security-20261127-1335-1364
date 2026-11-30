@@ -1,0 +1,21 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "registration-desk-2026",
+  "data": {
+    "type": "withdrawal",
+    "schema": "admission-withdrawal/1",
+    "event_id": "READERS-CHOICE-2026",
+    "seat_ref": "seat-292f720c1c638625",
+    "registration_no": "reg-fb2132d89f31cb7a",
+    "result": "WITHDRAWN",
+    "conditions_met": true,
+    "conditions": [
+      "before_decision_issued",
+      "not_already_ticketed"
+    ],
+    "issued_at": "2026-11-26T09:00:00Z",
+    "reason": "registrant-withdrawal"
+  },
+  "signature_b64": "FTh9k/zo/PXD2urEyDnkE0cXX2oqK+ab3ACqUYSoB5phQI1xWtNVvzsEDKHCFnjBUksav+SaPECNvrpbUUnoBQ=="
+}

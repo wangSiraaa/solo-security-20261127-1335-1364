@@ -1,0 +1,27 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "record-clerk-2026",
+  "data": {
+    "type": "participation-qualification",
+    "schema": "admission-qualification/1",
+    "event_id": "READERS-CHOICE-2026",
+    "category": "poetry",
+    "manuscript_id": "DENG-YING-LU",
+    "edition": "v1-tui",
+    "manuscript_sha256": "9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
+    "scope": "single-event",
+    "evidence": {
+      "verified": true,
+      "verifier_exit": 0,
+      "evidence_bundle_sha256": "4215ed74816eee74dca2606b2a8f672456f8895fae6d176b021283c71485f5ac",
+      "verified_at": "2026-11-26T09:00:00Z"
+    },
+    "submitted_at": "2026-11-26T09:00:00Z",
+    "participation_id": "pid-5b81d83537d01613441576eeb497b6f2",
+    "other_activities": [
+      "ANOTHER-CONTEST-2026"
+    ]
+  },
+  "signature_b64": "c/V2rnzohmC6cd4WSyKlnYgdzhCMwpqO7EH03JLfbj6gn+gtCojNRGCVAWkLaCDBStPAxqpMryKl6N9GXUHCBg=="
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "registration-desk-2026",
+  "data": {
+    "type": "lost-receipt-appeal",
+    "schema": "admission-appeal/1",
+    "event_id": "READERS-CHOICE-2026",
+    "entry": "same-normal-entry",
+    "reported": "lost-initial-admission-record",
+    "already_recorded": true,
+    "seat_ref": "seat-2464119c361267d9",
+    "registration_no": "reg-f7b175bc9d403960",
+    "accepted_duplicate": true,
+    "at": "2026-11-26T09:00:00Z"
+  },
+  "signature_b64": "fd+S+mICDw+wQ/LV0bTdlLD6zxTCKQE+JodFVuRHW4HrfiN+IhoweSbpvPgBG6xrFfT34lIXobt1ZS1BqNAGAw=="
+}

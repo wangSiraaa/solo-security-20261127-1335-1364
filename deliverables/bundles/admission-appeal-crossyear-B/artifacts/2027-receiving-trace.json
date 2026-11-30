@@ -1,0 +1,31 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "record-clerk-2026",
+  "data": {
+    "type": "receiving-trace",
+    "schema": "admission-receiving-trace/1",
+    "event_id": "READERS-CHOICE-2027",
+    "route": "B",
+    "entries": [
+      {
+        "seq": 1,
+        "action": "occupy",
+        "result": "CLAIMED",
+        "at": "2027-02-10T09:00:00Z",
+        "seat_ref": "seat-ce347d5523b209c3",
+        "registration_no": "reg-fb4d61c8af1b1a68"
+      },
+      {
+        "seq": 2,
+        "action": "decide",
+        "result": "ISSUED",
+        "at": "2027-02-10T09:00:00Z",
+        "seat_ref": "seat-ce347d5523b209c3",
+        "registration_no": "reg-fb4d61c8af1b1a68",
+        "decision_no": "REV-2027-0001"
+      }
+    ]
+  },
+  "signature_b64": "pjBXyqXdVfqDZGgRxkRERiEHzByrsznE3OZ3d30gn+B9wX9qxKqOxsyPz7/uQfVhSnwzPHoCSPhawZs2xPl6Dg=="
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "coop-governance-2026",
+  "data": {
+    "type": "event-policy",
+    "schema": "admission-event-policy/1",
+    "event_id": "READERS-CHOICE-2027",
+    "title": "年度读本评稿 2027",
+    "categories": {
+      "poetry": {
+        "capacity": 2,
+        "open": true
+      },
+      "essay": {
+        "capacity": 2,
+        "open": true
+      }
+    },
+    "registration_deadline": "2027-02-08T23:59:59Z",
+    "rules": {
+      "one_seat_per_registrant_per_exact_version": true,
+      "reject_later_unwitnessed_edition": true,
+      "closed_category_cannot_open_ticket": true,
+      "cross_event_traces_carry_no_stable_registrant_id": true,
+      "receipt_loss_duplicate_folds_to_single_seat": true,
+      "withdrawal_only_before_ticket": true
+    },
+    "withdrawable_conditions": [
+      "before_decision_issued",
+      "not_already_ticketed"
+    ],
+    "generated_at": "2027-02-10T09:00:00Z"
+  },
+  "signature_b64": "k4jDw7dx7ArBbBIZM5KhJNDsvo0iCJw/4mMpgLWaKGx4v2yDfwerW5vD/KtDBQFaTUy93y0mwHcaOExJf67SBg=="
+}

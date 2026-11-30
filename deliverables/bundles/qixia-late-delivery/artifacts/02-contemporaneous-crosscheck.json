@@ -16,7 +16,7 @@
     "result": "match",
     "old_receipt": {
       "artifact_id": "old-receipt",
-      "sha256": "d31c23824c7a6c0b5f07539f9565b369688ab6c3ecf952b00f2d3aa1bceac8b4"
+      "sha256": "7e3f53b271bbf3e843b712d764bfffa53819b10b77d56a58b81a2bec94013232"
     },
     "materials": [
       {
@@ -27,9 +27,9 @@
       {
         "kind": "old-receipt-envelope",
         "path": "artifacts/01-old-timestamp-receipt.json",
-        "sha256": "d31c23824c7a6c0b5f07539f9565b369688ab6c3ecf952b00f2d3aa1bceac8b4"
+        "sha256": "7e3f53b271bbf3e843b712d764bfffa53819b10b77d56a58b81a2bec94013232"
       }
     ]
   },
-  "signature_b64": "IQO98G5SqL7pZO+aLXi2H2LW+nQhhHHe98YtvA8jZVUJqH7d+/vmA3ajPbLHZd3sOfY0kNx7HNIrdmBkj/2iDg=="
+  "signature_b64": "DNS5w70nBekRDeQ6aLXidicsn5/x4kJQSOhk2xgkuHsnL/vfTwzCHYIapdq7cojUFzrMameDwj7pox2aJIYyDA=="
 }

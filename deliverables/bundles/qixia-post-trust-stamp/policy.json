@@ -41,6 +41,21 @@
         "role": "manuscript-owner-custody-key",
         "valid_from": "2025-01-01T00:00:00Z",
         "trust_not_after": null
+      },
+      "record-clerk-2026": {
+        "role": "event-record-clerk",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "registration-desk-2026": {
+        "role": "event-registration-desk",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "review-board-2026": {
+        "role": "event-review-board",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
       }
     },
     "rules": {
@@ -50,5 +65,5 @@
       "hash_algorithm": "sha-256"
     }
   },
-  "signature_b64": "PEmNEdevM94byIMfhkW6RmEUfnKTUWQDcL4ei3ClMVqSuX9y+3EJ26Xw+bFZNhV5nwQBsn5Z184RHcvFUcqMBQ=="
+  "signature_b64": "NN7oIuNr4hnYOhkUBUYyGpB3NHRfbjDhmYz4KmrMHtWxAgYps/L3A9VEXGqZdPoAHK01nHV6tFNxKjkJrz7iDA=="
 }

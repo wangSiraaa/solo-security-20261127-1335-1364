@@ -1,0 +1,14 @@
+{
+  "case": "a92-negative-double-seat",
+  "zip": "admission-negative-double-seat.zip",
+  "route": "A",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "ok": false,
+  "failures": [
+    "multiple-seats"
+  ],
+  "summary": "NOT VERIFIED (1 failure(s)); first: multiple-seats.",
+  "expectation_failures": [],
+  "passed": true
+}

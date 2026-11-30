@@ -1,0 +1,56 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "record-clerk-2026",
+  "data": {
+    "type": "receiving-trace",
+    "schema": "admission-receiving-trace/1",
+    "event_id": "READERS-CHOICE-2026",
+    "route": "A",
+    "entries": [
+      {
+        "seq": 1,
+        "action": "occupy",
+        "result": "CLAIMED",
+        "at": "2026-11-26T09:00:00Z",
+        "seat_ref": "seat-efe034984f012ece",
+        "registration_no": "reg-8a0c4aaea1a7cb32"
+      },
+      {
+        "seq": 2,
+        "action": "withdraw",
+        "result": "WITHDRAWN",
+        "at": "2026-11-26T09:00:00Z",
+        "seat_ref": "seat-efe034984f012ece",
+        "registration_no": "reg-8a0c4aaea1a7cb32",
+        "reason": "registrant-withdrawal"
+      },
+      {
+        "seq": 3,
+        "action": "occupy",
+        "result": "CLAIMED",
+        "at": "2026-11-26T09:00:00Z",
+        "seat_ref": "seat-687eaffe76ff100e",
+        "registration_no": "reg-2fabeb7be6583e12"
+      },
+      {
+        "seq": 4,
+        "action": "decide",
+        "result": "ISSUED",
+        "at": "2026-11-26T09:00:00Z",
+        "seat_ref": "seat-687eaffe76ff100e",
+        "registration_no": "reg-2fabeb7be6583e12",
+        "decision_no": "REV-2026-0001"
+      },
+      {
+        "seq": 5,
+        "action": "withdraw",
+        "result": "REFUSED_TICKETED",
+        "at": "2026-11-26T09:00:00Z",
+        "seat_ref": "seat-687eaffe76ff100e",
+        "registration_no": "reg-2fabeb7be6583e12"
+      }
+    ]
+  },
+  "signature_b64": "fuItWL/n//8pih+eN0cNOZnMUZjJ4JUgUJc8FfN6ngFNOiBiaPWwLhfHTdinpVBwZcQTEWP/aTtQGkBspli7CA=="
+}

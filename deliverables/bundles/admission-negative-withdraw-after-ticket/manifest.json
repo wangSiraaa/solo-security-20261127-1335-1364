@@ -1,0 +1,46 @@
+{
+  "schema": "admission-manifest/1",
+  "event_id": "READERS-CHOICE-2026",
+  "route": "A",
+  "claim": "negative-withdraw-after-ticket",
+  "event_policy": "event-policy.json",
+  "authority": "admission-authority.json",
+  "trust_dir": "trust",
+  "artifacts": [
+    {
+      "id": "admission-authority",
+      "path": "admission-authority.json"
+    },
+    {
+      "id": "event-policy",
+      "path": "event-policy.json"
+    },
+    {
+      "id": "qualification",
+      "path": "artifacts/qualification.json"
+    },
+    {
+      "id": "admission-slip",
+      "path": "artifacts/admission-slip.json"
+    },
+    {
+      "id": "decision",
+      "path": "artifacts/decision.json"
+    },
+    {
+      "id": "seat-ledger",
+      "path": "artifacts/seat-ledger.json"
+    },
+    {
+      "id": "receiving-trace",
+      "path": "artifacts/receiving-trace.json"
+    },
+    {
+      "id": "withdrawal",
+      "path": "artifacts/withdrawal.json"
+    }
+  ],
+  "expect": {
+    "requires_usable_qualification": true
+  }
+}

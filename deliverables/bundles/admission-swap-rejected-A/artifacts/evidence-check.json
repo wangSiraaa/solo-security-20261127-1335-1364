@@ -1,0 +1,21 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "record-clerk-2026",
+  "data": {
+    "type": "evidence-check",
+    "schema": "admission-evidence-check/1",
+    "event_id": "READERS-CHOICE-2026",
+    "manuscript_id": "DENG-YING-LU",
+    "edition": "v2-qiao",
+    "manuscript_sha256": "4801fda1f99611e208602f9d5d99d7ad5e42367c1bb223bdbbd114bc84e9c04b",
+    "replaces_edition": "v1-tui",
+    "evidence_bundle_sha256": "4215ed74816eee74dca2606b2a8f672456f8895fae6d176b021283c71485f5ac",
+    "verifier_exit": 2,
+    "verified": false,
+    "reason": "reader supplied a later re-edited same-name version; its digest is not bound by any original-time receipt",
+    "break_at": "reader-original",
+    "checked_at": "2026-11-26T09:00:00Z"
+  },
+  "signature_b64": "5TZ3JviYHs73AxLOvxRDPqxduasnwztg6trmDHrEeltwenszPhzLBurJTqssqyS1JR4tMFw87421vJvDmLjzDg=="
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "coop-governance-2026",
+  "data": {
+    "type": "public-observation",
+    "schema": "admission-public-observation/1",
+    "route": "B",
+    "events": [
+      {
+        "event_id": "READERS-CHOICE-2026",
+        "decision_no": "REV-2026-0001"
+      },
+      {
+        "event_id": "READERS-CHOICE-2027",
+        "decision_no": "REV-2027-0001"
+      }
+    ],
+    "note": "Across events, public observation is limited to these different decision numbers."
+  },
+  "signature_b64": "Hadi/2YMhhswdzw6ltz1QALwFreDACFQtHRo8djjwgDhKcpqJpLonXCyc1Ce2hHhoot+FTAVAqd88RFgny+HBQ=="
+}

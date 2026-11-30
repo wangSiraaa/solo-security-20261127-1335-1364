@@ -1,0 +1,12 @@
+{
+  "case": "a12-withdrawal-B",
+  "zip": "admission-withdrawal-B.zip",
+  "route": "B",
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "ok": true,
+  "failures": [],
+  "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+  "expectation_failures": [],
+  "passed": true
+}

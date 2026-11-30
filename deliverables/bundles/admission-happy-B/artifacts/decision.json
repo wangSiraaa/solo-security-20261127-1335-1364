@@ -1,0 +1,18 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "review-board-2026",
+  "data": {
+    "type": "decision",
+    "schema": "admission-decision/1",
+    "decision_no": "REV-2026-0001",
+    "event_id": "READERS-CHOICE-2026",
+    "seat_ref": "seat-7168cfc005c6aeb6",
+    "registration_no": "reg-f17569c93c09b3e3",
+    "category": "poetry",
+    "manuscript_sha256": "9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
+    "issued_at": "2026-11-26T09:00:00Z",
+    "category_open_at_issue": true
+  },
+  "signature_b64": "K8wFHUjfHaYwO1Ewlu1jYqJs9gabiNEEApXkCjbdBwPpe5U+V5lyME5BR1gW3aHdxzrAN68GSw9p0FB8R8UDDQ=="
+}

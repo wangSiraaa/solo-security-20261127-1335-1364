@@ -51,6 +51,18 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return subprocess.call(cmd)
 
 
+def cmd_verify_admission(args: argparse.Namespace) -> int:
+    verifier = DELIVERABLES / "verify_admission.py"
+    cmd = [sys.executable, str(verifier), args.bundle]
+    if args.now:
+        cmd += ["--now", args.now]
+    if args.json:
+        cmd += ["--json"]
+    if args.out:
+        cmd += ["--out", args.out]
+    return subprocess.call(cmd)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Archive Cooperative simulation and evidence builder")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -74,6 +86,13 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--json", action="store_true")
     v.add_argument("--out")
     v.set_defaults(func=cmd_verify)
+
+    va = sub.add_parser("verify-admission", help="verify an event admission bundle independently")
+    va.add_argument("bundle")
+    va.add_argument("--now")
+    va.add_argument("--json", action="store_true")
+    va.add_argument("--out")
+    va.set_defaults(func=cmd_verify_admission)
 
     args = p.parse_args(argv)
     return args.func(args)

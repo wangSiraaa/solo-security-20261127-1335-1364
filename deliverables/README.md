@@ -5,14 +5,19 @@
 ## 先看结论
 
 - 交割选择、期限、谁持有什么：[`DECISION.md`](DECISION.md)
+- 参评资格层（只保留本届公开资格、A/B 双路、席位唯一）：[`ADMISSION.md`](ADMISSION.md)
 - 实际交付 ZIP 的跨进程复核结果：[`reviews/EXTERNAL_REVIEW.md`](reviews/EXTERNAL_REVIEW.md)
+- 参评资格层独立复核：[`reviews/ADMISSION_REVIEW.md`](reviews/ADMISSION_REVIEW.md)
 - “先验证 → 移晚续存 → 恢复日期 → 换第二版”的连续操作报告：[`reviews/MUTATION_SEQUENCE.md`](reviews/MUTATION_SEQUENCE.md)
+- 参评资格层的连续破坏-恢复报告：[`reviews/ADMISSION_MUTATION_SEQUENCE.md`](reviews/ADMISSION_MUTATION_SEQUENCE.md)
 - 公钥指纹：[`trust/FINGERPRINTS.txt`](trust/FINGERPRINTS.txt)
 
 ## 目录
 
 - `verify_independent.py`：零 Python 第三方依赖的独立验证器；调用系统 `openssl` 验 Ed25519 签名。
+- `verify_admission.py`：参评资格层独立验证器，同样零第三方依赖；校签、校最小披露、校席位唯一、校停接/申诉/断点恢复/跨届不可比。
 - `policy.json`：签名制度策略，规定各见证员有效期和替代见证生效日。
+- `ADMISSION.md`：参评资格与入场层的完整说明（两条路线、申诉、跨届、断点处理）。
 - `trust/`：公开钥匙、钥匙映射和指纹固定文件。
 - `bundles/*.zip`：可直接拿走的证据包。
 - `reader-originals/`：模拟“读者/复核进程自己带来的原件”，包括只差一字的 v1/v2。它们**不在** `dengying-registry-timely.zip` 轻量证据包内；放在这里只是让本题跨进程复核可重复，真实流程中应由持件读者自行提供。
@@ -79,6 +84,20 @@ python3 verify_independent.py bundles/registry-statement-only
 ```
 
 预期退出码 `2`。当前说明即使有登记处签名，也不能替代历次原时点回条。
+
+## 核验参评资格 / 入场单（活动层）
+
+参评资格包与存证链包结构类似，但用 `verify_admission.py` 复核（A/B 双路写法见
+[`ADMISSION.md`](ADMISSION.md)）：
+
+```bash
+python3 verify_admission.py bundles/admission-happy-A.zip --now 2026-11-26T10:00:00Z
+python3 verify_admission.py bundles/admission-appeal-crossyear-B.zip --now 2027-03-01T10:00:00Z
+```
+
+预期：正常/去重/停接/申诉跨届/断点恢复包退出码 `0`；而签名正确但语义违规的
+`bundles/admission-negative-*.zip`（泄私档、塞别活动、双座、停接仍开票、先票后占）
+退出码 `2`，并给出对应失败 ID。可用 `./coop verify-admission <zip>` 走同一验证器。
 
 ## 签名与摘要协议
 

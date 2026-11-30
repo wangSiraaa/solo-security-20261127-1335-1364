@@ -1,0 +1,100 @@
+{
+  "schema": "admission-manifest/1",
+  "event_id": "READERS-CHOICE-2026",
+  "route": "A",
+  "claim": "appeal-crossyear",
+  "event_policy": "event-policy.json",
+  "authority": "admission-authority.json",
+  "trust_dir": "trust",
+  "artifacts": [
+    {
+      "id": "admission-authority",
+      "path": "admission-authority.json"
+    },
+    {
+      "id": "event-policy",
+      "path": "event-policy.json"
+    },
+    {
+      "id": "event-policy-2027",
+      "path": "event-policy-2027.json"
+    },
+    {
+      "id": "2026-qualification",
+      "path": "artifacts/2026-qualification.json"
+    },
+    {
+      "id": "2026-slip-original",
+      "path": "artifacts/2026-slip-original.json"
+    },
+    {
+      "id": "2026-appeal",
+      "path": "artifacts/2026-appeal.json"
+    },
+    {
+      "id": "2026-slip-reissued",
+      "path": "artifacts/2026-slip-reissued.json"
+    },
+    {
+      "id": "2026-decision",
+      "path": "artifacts/2026-decision.json"
+    },
+    {
+      "id": "2027-qualification",
+      "path": "artifacts/2027-qualification.json"
+    },
+    {
+      "id": "2027-slip",
+      "path": "artifacts/2027-slip.json"
+    },
+    {
+      "id": "2027-decision",
+      "path": "artifacts/2027-decision.json"
+    },
+    {
+      "id": "2026-seat-ledger",
+      "path": "artifacts/2026-seat-ledger.json"
+    },
+    {
+      "id": "2027-seat-ledger",
+      "path": "artifacts/2027-seat-ledger.json"
+    },
+    {
+      "id": "2026-receiving-trace",
+      "path": "artifacts/2026-receiving-trace.json"
+    },
+    {
+      "id": "2027-receiving-trace",
+      "path": "artifacts/2027-receiving-trace.json"
+    },
+    {
+      "id": "public-observation",
+      "path": "artifacts/public-observation.json"
+    }
+  ],
+  "expect": {
+    "requires_usable_qualification": true,
+    "reissue_same_seat": true,
+    "seats_total": 2,
+    "decisions_total": 2,
+    "cross_event": {
+      "event_ids": [
+        "READERS-CHOICE-2026",
+        "READERS-CHOICE-2027"
+      ],
+      "unlinkable": true
+    },
+    "digest_category_counts": [
+      {
+        "digest": "9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
+        "category": "poetry",
+        "count": 1
+      },
+      {
+        "digest": "8c64830bd6138cbc7df156a03f49ced15c30411a46b3f3a3bfa1574ba730f066",
+        "category": "essay",
+        "count": 1
+      }
+    ]
+  }
+}

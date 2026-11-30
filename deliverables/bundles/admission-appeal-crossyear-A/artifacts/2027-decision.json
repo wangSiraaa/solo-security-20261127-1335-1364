@@ -1,0 +1,19 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "review-board-2026",
+  "data": {
+    "type": "decision",
+    "schema": "admission-decision/1",
+    "decision_no": "REV-2027-0001",
+    "event_id": "READERS-CHOICE-2027",
+    "seat_ref": "seat-b3d8f06ac7dba639",
+    "registration_no": "reg-a204471587f2f03d",
+    "category": "essay",
+    "manuscript_sha256": "8c64830bd6138cbc7df156a03f49ced15c30411a46b3f3a3bfa1574ba730f066",
+    "issued_at": "2027-02-10T09:00:00Z",
+    "category_open_at_issue": true,
+    "participation_id": "pid-a539891c7c2940dc4d880e1c52269fa2"
+  },
+  "signature_b64": "c/avzXz3yA58LEmjXIDdRGHsJ46YniWHONKe60R3r7PSNcKVNmhFFXm2XlqwqpwaDuCUexJ51SIXuYuLfYKXAA=="
+}

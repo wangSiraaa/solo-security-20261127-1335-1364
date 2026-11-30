@@ -1,0 +1,79 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "coop-governance-2026",
+  "data": {
+    "type": "admission-authority",
+    "schema": "admission-authority/1",
+    "authorities": {
+      "record-clerk-2026": {
+        "role": "event-record-clerk",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "registration-desk-2026": {
+        "role": "event-registration-desk",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "review-board-2026": {
+        "role": "event-review-board",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      },
+      "coop-governance-2026": {
+        "role": "event-governance",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": null
+      }
+    },
+    "artifact_signers": {
+      "event-policy": [
+        "coop-governance-2026"
+      ],
+      "admission-authority": [
+        "coop-governance-2026"
+      ],
+      "participation-qualification": [
+        "record-clerk-2026"
+      ],
+      "admission-slip": [
+        "registration-desk-2026"
+      ],
+      "decision": [
+        "review-board-2026"
+      ],
+      "occupancy-notice": [
+        "registration-desk-2026"
+      ],
+      "category-closure": [
+        "coop-governance-2026"
+      ],
+      "evidence-check": [
+        "record-clerk-2026"
+      ],
+      "qualification-refusal": [
+        "record-clerk-2026"
+      ],
+      "lost-receipt-appeal": [
+        "registration-desk-2026"
+      ],
+      "public-observation": [
+        "coop-governance-2026"
+      ],
+      "seat-ledger": [
+        "record-clerk-2026"
+      ],
+      "receiving-trace": [
+        "record-clerk-2026"
+      ],
+      "withdrawal": [
+        "registration-desk-2026"
+      ],
+      "withdrawal-refusal": [
+        "registration-desk-2026"
+      ]
+    }
+  },
+  "signature_b64": "ejBveEsElQrnZ/ddLQYHv4VCZ9p+XU+G0Pd47JXRVxS4HLtJUPMHYhRpW2KgIMS9JmVypZYj1yqydMXztzxdBA=="
+}

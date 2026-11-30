@@ -1,0 +1,40 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "record-clerk-2026",
+  "data": {
+    "type": "seat-ledger",
+    "schema": "admission-seat-ledger/1",
+    "event_id": "READERS-CHOICE-2026",
+    "route": "B",
+    "seats": [
+      {
+        "seat_ref": "seat-7168cfc005c6aeb6",
+        "registration_no": "reg-f17569c93c09b3e3",
+        "event_id": "READERS-CHOICE-2026",
+        "category": "poetry",
+        "manuscript_sha256": "9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
+        "edition": "v1-tui",
+        "status": "TICKETED",
+        "decision_no": "REV-2026-0001",
+        "withdrawable": false
+      }
+    ],
+    "decisions": [
+      {
+        "type": "decision",
+        "schema": "admission-decision/1",
+        "decision_no": "REV-2026-0001",
+        "event_id": "READERS-CHOICE-2026",
+        "seat_ref": "seat-7168cfc005c6aeb6",
+        "registration_no": "reg-f17569c93c09b3e3",
+        "category": "poetry",
+        "manuscript_sha256": "9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
+        "issued_at": "2026-11-26T09:00:00Z",
+        "category_open_at_issue": true
+      }
+    ],
+    "closure": null
+  },
+  "signature_b64": "vsHqLeHhJzlQTUmEgBS4rWQrzokJFE8Q5F4YHt+S7kOGIF0bu8Vc9qzU77MDmmEm4uPQJXzrxqPFirhZCQvWDw=="
+}

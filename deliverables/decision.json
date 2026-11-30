@@ -60,6 +60,31 @@
   "reviews": {
     "external": "reviews/EXTERNAL_REVIEW.md",
     "external_json": "reviews/external-review-summary.json",
-    "mutation_sequence": "reviews/MUTATION_SEQUENCE.md"
+    "mutation_sequence": "reviews/MUTATION_SEQUENCE.md",
+    "admission": "reviews/ADMISSION_REVIEW.md",
+    "admission_json": "reviews/admission-review-summary.json",
+    "admission_mutation_sequence": "reviews/ADMISSION_MUTATION_SEQUENCE.md"
+  },
+  "admission_layer": {
+    "purpose": "Produce a limited, single-event participation qualification from a real verified evidence chain, hand it to the event registration desk for a downloadable independent admission slip, and let the review board open exactly one category ticket per registrant's exact version.",
+    "minimal_disclosure": "Committee-visible artifacts may carry only this event's qualification fields; private handles/seeds and other solicitation activities are rejected by verify_admission.py (private-handle-leak, qualification-extra-fields).",
+    "routes": {
+      "A": "Issuance side keeps a per-event internal participation_id (H(seed,event) -> H(handle,'pid')); the review board deduplicates by it. Values never recur across events.",
+      "B": "The review board receives no stable registrant id; the trustee records post performs one idempotent occupancy per formal admission and writes back a terminal state (CLAIMED/ALREADY) the board acts on."
+    },
+    "seat_uniqueness": "Seat key is (event handle, exact-version SHA-256, category). Duplicate same-version submission folds to the existing seat; a decision must bind the same version/category as its seat.",
+    "swap_rejection": "A later re-edited same-name edition fails the evidence check (verify_independent.py exit 2, break reader-original / digest-mismatch), so no qualification, seat, or ticket is issued.",
+    "closed_category": "A category-closure by governance blocks any further ticket even for an already-issued slip (closed-category-ticketed).",
+    "appeal_and_break": "A lost-receipt appeal at the same normal entry confirms prior recording and folds to the same seat. An acceptance->occupancy write-back interruption is recovered idempotently; decision cannot precede the occupancy terminal (decision-before-occupancy).",
+    "bundle_cases": {
+      "happy": ["admission-happy-A.zip", "admission-happy-B.zip"],
+      "duplicate": ["admission-duplicate-A.zip", "admission-duplicate-B.zip"],
+      "category_closed": ["admission-category-closed-A.zip", "admission-category-closed-B.zip"],
+      "swap_rejected": ["admission-swap-rejected-A.zip"],
+      "appeal_crossyear": ["admission-appeal-crossyear-A.zip", "admission-appeal-crossyear-B.zip"],
+      "occupancy_break": ["admission-occupancy-break-B.zip"],
+      "withdrawal": ["admission-withdrawal-A.zip", "admission-withdrawal-B.zip"],
+      "negatives": ["admission-negative-leak-handle.zip", "admission-negative-extra-activity.zip", "admission-negative-double-seat.zip", "admission-negative-closed-ticket.zip", "admission-negative-late-decision-before-occupancy.zip", "admission-negative-withdraw-after-ticket.zip"]
+    }
   }
 }

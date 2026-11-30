@@ -1,0 +1,50 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "record-clerk-2026",
+  "data": {
+    "type": "receiving-trace",
+    "schema": "admission-receiving-trace/1",
+    "event_id": "READERS-CHOICE-2026",
+    "route": "A",
+    "entries": [
+      {
+        "seq": 1,
+        "action": "evidence-check",
+        "result": "VERIFIED",
+        "edition": "v1-tui",
+        "at": "2026-11-26T09:00:00Z",
+        "verifier_exit": 0
+      },
+      {
+        "seq": 2,
+        "action": "occupy",
+        "result": "CLAIMED",
+        "at": "2026-11-26T09:00:00Z"
+      },
+      {
+        "seq": 3,
+        "action": "admission-slip",
+        "result": "ISSUED",
+        "edition": "v1-tui",
+        "at": "2026-11-26T09:00:00Z"
+      },
+      {
+        "seq": 4,
+        "action": "evidence-check",
+        "result": "FAILED",
+        "edition": "v2-qiao",
+        "at": "2026-11-26T09:00:00Z",
+        "verifier_exit": 2
+      },
+      {
+        "seq": 5,
+        "action": "qualification-refusal",
+        "result": "REFUSED",
+        "edition": "v2-qiao",
+        "at": "2026-11-26T09:00:00Z"
+      }
+    ]
+  },
+  "signature_b64": "xdbkgvTJNd27XKibUzP0/OKG/BprpJ/wzUfGLTupdU/dHUy2+IUNm9joUxnjKFEiaOMRVvIPJmR6mfxABY3BBQ=="
+}

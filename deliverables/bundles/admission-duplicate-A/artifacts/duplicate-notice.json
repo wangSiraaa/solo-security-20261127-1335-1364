@@ -1,0 +1,17 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "registration-desk-2026",
+  "data": {
+    "type": "occupancy-notice",
+    "schema": "admission-occupancy-notice/1",
+    "event_id": "READERS-CHOICE-2026",
+    "result": "ALREADY",
+    "seat_ref": "seat-2d2d85eb4d9957b0",
+    "registration_no": "reg-6df66b22087553ab",
+    "manuscript_sha256": "9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
+    "issued_at": "2026-11-26T09:00:00Z",
+    "statement": "Same registrant submitted the same exact version again; folds to the existing single seat."
+  },
+  "signature_b64": "MHhmf/bun812Bgy/u6ZhkGqwPDTGeBE3ImpFV5pqdKAPcA6Ied0PDhyk/W/3BiJqGVc9e+8w4RIZ4oKIpf1lAQ=="
+}

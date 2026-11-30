@@ -1,0 +1,28 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "record-clerk-2026",
+  "data": {
+    "type": "seat-ledger",
+    "schema": "admission-seat-ledger/1",
+    "event_id": "READERS-CHOICE-2026",
+    "route": "A",
+    "seats": [
+      {
+        "seat_ref": "seat-08e326b0dd880fcd",
+        "registration_no": "reg-513fdb1bb30726a7",
+        "event_id": "READERS-CHOICE-2026",
+        "category": "poetry",
+        "manuscript_sha256": "9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
+        "edition": "v1-tui",
+        "status": "ADMITTED",
+        "decision_no": null,
+        "withdrawable": true,
+        "participation_id": "pid-a14e9ab110a8fd6ba5eba08502a9f171"
+      }
+    ],
+    "decisions": [],
+    "closure": null
+  },
+  "signature_b64": "xG1CwFkEz903I+pFgeNcdNsrU3KrWSKSXNYshzborK9O2zkjNyr0leXM0OjTwV2FdZcCjMnuixaXZ0AhFDkDAA=="
+}

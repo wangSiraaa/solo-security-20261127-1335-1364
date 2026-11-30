@@ -1,0 +1,14 @@
+{
+  "case": "a94-negative-decision-before-occupancy",
+  "zip": "admission-negative-late-decision-before-occupancy.zip",
+  "route": "A",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "ok": false,
+  "failures": [
+    "decision-before-occupancy"
+  ],
+  "summary": "NOT VERIFIED (1 failure(s)); first: decision-before-occupancy.",
+  "expectation_failures": [],
+  "passed": true
+}

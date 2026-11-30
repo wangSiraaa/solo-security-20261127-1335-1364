@@ -1,0 +1,65 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "record-clerk-2026",
+  "data": {
+    "type": "receiving-trace",
+    "schema": "admission-receiving-trace/1",
+    "event_id": "READERS-CHOICE-2026",
+    "route": "B",
+    "entries": [
+      {
+        "seq": 1,
+        "action": "occupy",
+        "result": "CLAIMED",
+        "at": "2026-11-26T09:00:00Z",
+        "seat_ref": "seat-836d04ce3ed4be17",
+        "registration_no": "reg-d08e8d80515bbf21"
+      },
+      {
+        "seq": 2,
+        "action": "ticket-accept",
+        "result": "PENDING_OCCUPANCY",
+        "at": "2026-11-26T09:00:00Z",
+        "seat_ref": "seat-836d04ce3ed4be17",
+        "registration_no": "reg-d08e8d80515bbf21"
+      },
+      {
+        "seq": 3,
+        "action": "writeback-interrupt",
+        "result": "INTERRUPTED",
+        "at": "2026-11-26T09:00:00Z",
+        "seat_ref": "seat-836d04ce3ed4be17",
+        "registration_no": "reg-d08e8d80515bbf21",
+        "reason": "lost-receipt-between-acceptance-and-occupancy"
+      },
+      {
+        "seq": 4,
+        "action": "occupy",
+        "result": "ALREADY",
+        "at": "2026-11-26T09:00:00Z",
+        "seat_ref": "seat-836d04ce3ed4be17",
+        "registration_no": "reg-d08e8d80515bbf21",
+        "note": "same registrant + exact version already occupies a seat"
+      },
+      {
+        "seq": 5,
+        "action": "occupancy-complete",
+        "result": "ALREADY",
+        "at": "2026-11-26T09:00:00Z",
+        "seat_ref": "seat-836d04ce3ed4be17",
+        "registration_no": "reg-d08e8d80515bbf21"
+      },
+      {
+        "seq": 6,
+        "action": "decide",
+        "result": "ISSUED",
+        "at": "2026-11-26T09:00:00Z",
+        "seat_ref": "seat-836d04ce3ed4be17",
+        "registration_no": "reg-d08e8d80515bbf21",
+        "decision_no": "REV-2026-0001"
+      }
+    ]
+  },
+  "signature_b64": "vmzVW7iR8eqU1YADLLC4QOMFXiGzQ6SrfspidY3VfeNzgrRMtbaGAfbp21PDJQy+1ogu8gBJchcJdI6qmQPYCw=="
+}

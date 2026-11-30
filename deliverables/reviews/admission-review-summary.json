@@ -1,0 +1,235 @@
+{
+  "passed": 18,
+  "total": 18,
+  "results": [
+    {
+      "case": "a01-happy-A",
+      "zip": "admission-happy-A.zip",
+      "route": "A",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "failures": [],
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a02-happy-B",
+      "zip": "admission-happy-B.zip",
+      "route": "B",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "failures": [],
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a03-duplicate-A",
+      "zip": "admission-duplicate-A.zip",
+      "route": "A",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "failures": [],
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a04-duplicate-B",
+      "zip": "admission-duplicate-B.zip",
+      "route": "B",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "failures": [],
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a05-category-closed-A",
+      "zip": "admission-category-closed-A.zip",
+      "route": "A",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "failures": [],
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a06-category-closed-B",
+      "zip": "admission-category-closed-B.zip",
+      "route": "B",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "failures": [],
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a07-swap-rejected-A",
+      "zip": "admission-swap-rejected-A.zip",
+      "route": "A",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "failures": [],
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a08-appeal-crossyear-A",
+      "zip": "admission-appeal-crossyear-A.zip",
+      "route": "A",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "failures": [],
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a09-appeal-crossyear-B",
+      "zip": "admission-appeal-crossyear-B.zip",
+      "route": "B",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "failures": [],
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a10-occupancy-break-B",
+      "zip": "admission-occupancy-break-B.zip",
+      "route": "B",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "failures": [],
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a11-withdrawal-A",
+      "zip": "admission-withdrawal-A.zip",
+      "route": "A",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "failures": [],
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a12-withdrawal-B",
+      "zip": "admission-withdrawal-B.zip",
+      "route": "B",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "failures": [],
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a90-negative-leak-handle",
+      "zip": "admission-negative-leak-handle.zip",
+      "route": "A",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "ok": false,
+      "failures": [
+        "private-handle-leak",
+        "qualification-extra-fields"
+      ],
+      "summary": "NOT VERIFIED (2 failure(s)); first: private-handle-leak.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a91-negative-extra-activity",
+      "zip": "admission-negative-extra-activity.zip",
+      "route": "A",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "ok": false,
+      "failures": [
+        "qualification-extra-fields"
+      ],
+      "summary": "NOT VERIFIED (1 failure(s)); first: qualification-extra-fields.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a92-negative-double-seat",
+      "zip": "admission-negative-double-seat.zip",
+      "route": "A",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "ok": false,
+      "failures": [
+        "multiple-seats"
+      ],
+      "summary": "NOT VERIFIED (1 failure(s)); first: multiple-seats.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a93-negative-closed-ticket",
+      "zip": "admission-negative-closed-ticket.zip",
+      "route": "A",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "ok": false,
+      "failures": [
+        "closed-category-ticketed"
+      ],
+      "summary": "NOT VERIFIED (1 failure(s)); first: closed-category-ticketed.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a94-negative-decision-before-occupancy",
+      "zip": "admission-negative-late-decision-before-occupancy.zip",
+      "route": "A",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "ok": false,
+      "failures": [
+        "decision-before-occupancy"
+      ],
+      "summary": "NOT VERIFIED (1 failure(s)); first: decision-before-occupancy.",
+      "expectation_failures": [],
+      "passed": true
+    },
+    {
+      "case": "a95-negative-withdraw-after-ticket",
+      "zip": "admission-negative-withdraw-after-ticket.zip",
+      "route": "A",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "ok": false,
+      "failures": [
+        "withdrawn-seat-ticketed"
+      ],
+      "summary": "NOT VERIFIED (1 failure(s)); first: withdrawn-seat-ticketed.",
+      "expectation_failures": [],
+      "passed": true
+    }
+  ]
+}

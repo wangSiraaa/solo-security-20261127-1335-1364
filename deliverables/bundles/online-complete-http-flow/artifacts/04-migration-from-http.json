@@ -15,20 +15,20 @@
     },
     "old_receipt": {
       "artifact_id": "old-receipt",
-      "sha256": "be8ca621706ee7c0efa14a73e2e4761760c1f9d128fa6413fc0ef658a495351c"
+      "sha256": "c0e33a8f54657e138b2ce4ad694c448f061d05c58b800e6ac8d19c6f8b86ef7c"
     },
     "crosschecks": [
       {
         "artifact_id": "crosscheck",
-        "sha256": "10fc85c63dcd808526103fbea52680d1a67982d21f2e9a6b6969d1d932190dab"
+        "sha256": "1f94295b53c4087e98f895ac0ef26dd4de8065d37aa191f340e9b60eb9fa38b4"
       }
     ],
     "handover": {
       "artifact_id": "handover",
-      "sha256": "fb414b237a7c213052c8b43956fc2d1be363d1b4b84d1964bfad6a4ca0acccff"
+      "sha256": "51beac37783d512fc5fe40f9e8ef6f6fcdd786c24cb6937766d61df14ab26358"
     },
     "issued_at": "2026-11-19T15:00:00Z",
     "simulated_online_receipt": true
   },
-  "signature_b64": "PnSNRL7YW+JdpUYVAvJQ/A9tXvMEeKZgMXGwY9EDB5mD8tB5x+wheo3YvNp0heZo0wfKJT2POkOoV/So9QXMDQ=="
+  "signature_b64": "fhWIUynTDjLZcJW1azdYuUYngV0Pk6hgT+/PVTX+crN4mfPjh0TF41obdBo4N/2KSJjfmikJGXdMs1JFxLJJAw=="
 }

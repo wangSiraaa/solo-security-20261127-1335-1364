@@ -1,0 +1,15 @@
+{
+  "case": "a90-negative-leak-handle",
+  "zip": "admission-negative-leak-handle.zip",
+  "route": "A",
+  "exit_code": 2,
+  "expected_exit_code": 2,
+  "ok": false,
+  "failures": [
+    "private-handle-leak",
+    "qualification-extra-fields"
+  ],
+  "summary": "NOT VERIFIED (2 failure(s)); first: private-handle-leak.",
+  "expectation_failures": [],
+  "passed": true
+}

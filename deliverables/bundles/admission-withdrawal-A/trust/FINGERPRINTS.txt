@@ -1,0 +1,12 @@
+# Archive Cooperative public-key fingerprints
+# Distribute this file through a second/out-of-band channel in a real deployment.
+
+023288d843a6012c4b4e62a906d2efc308ad2d4b3b7ff75c4e1edb857c11671e  coop-governance-2026.pub.pem  # coop-governance-2026
+51f7914caece7f9a8ebd7ad6f46ce86e8b89a3366b14a28d9a0acd31a23561c1  old-witness-2023.pub.pem  # old-witness-2023
+def33bdee6cd01c2330fef20e9b5477a6e85c08ad0dd9ca957b09ea724e7afd4  new-witness-2026.pub.pem  # new-witness-2026
+14a6f9dc5c496f5cb5449a7ff3d7847ece860c60930c5d6f5e43272c62ebd13f  registry-2026.pub.pem  # registry-2026
+1ec15e414c4dd2e6a7a85caedce150d18fd85ace4531e808cae469550a0e0445  clerk-li-2025.pub.pem  # clerk-li-2025
+36a2e93056260a7e10e0ef87063f033bb88031e660abe858054462c26abf8d56  owner-qixia.pub.pem  # owner-qixia
+cc79f59153344e2cb55515259c9e1b7a41ab9a2dfadf0d986e2e08f88dfb7d39  record-clerk-2026.pub.pem  # record-clerk-2026
+be234c60ccb9c69626b135286016a32293a6c13fd2177a46a8bb3a216d96c16c  registration-desk-2026.pub.pem  # registration-desk-2026
+73e41bff53c5842c446dda4d04ad3d39a3b4c071715abc5994206ca4671c413a  review-board-2026.pub.pem  # review-board-2026

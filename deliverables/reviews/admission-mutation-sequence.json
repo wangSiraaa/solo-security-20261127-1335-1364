@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "step": "1-baseline-happy",
+      "passed": true,
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "ok": true,
+      "expected_ok": true,
+      "failures": [],
+      "expected_fail_id": null,
+      "summary": "VERIFIED: admission artifacts are signed by authorised desks; the event-limited qualification is grounded in a verified evidence bundle; one seat per exact version; re-issues and lost-receipt appeals fold to the existing seat; a closed category cannot be ticketed; and no stable registrant identifier links separate events."
+    },
+    {
+      "step": "2-edit-decision-no-resign",
+      "passed": true,
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "ok": false,
+      "expected_ok": false,
+      "failures": [
+        "signature-invalid",
+        "seat-decision-digest-mismatch"
+      ],
+      "expected_fail_id": "signature-invalid",
+      "summary": "NOT VERIFIED (2 failure(s)); first: signature-invalid."
+    },
+    {
+      "step": "3-honest-resigned-second-seat",
+      "passed": true,
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "ok": false,
+      "expected_ok": false,
+      "failures": [
+        "multiple-seats"
+      ],
+      "expected_fail_id": "multiple-seats",
+      "summary": "NOT VERIFIED (1 failure(s)); first: multiple-seats."
+    },
+    {
+      "step": "4-swap-slip-digest-cross-binding",
+      "passed": true,
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "ok": false,
+      "expected_ok": false,
+      "failures": [
+        "seat-decision-digest-mismatch"
+      ],
+      "expected_fail_id": "seat-decision-digest-mismatch",
+      "summary": "NOT VERIFIED (1 failure(s)); first: seat-decision-digest-mismatch."
+    }
+  ]
+}

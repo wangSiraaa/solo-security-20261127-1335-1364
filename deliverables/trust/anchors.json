@@ -1,26 +1,38 @@
 {
   "coop-governance-2026": {
     "public_key": "coop-governance-2026.pub.pem",
-    "sha256": "6e0826edb2a494e9146bc2de7049d657e7d8205aa3de2206b33ee21cf130a012"
+    "sha256": "023288d843a6012c4b4e62a906d2efc308ad2d4b3b7ff75c4e1edb857c11671e"
   },
   "old-witness-2023": {
     "public_key": "old-witness-2023.pub.pem",
-    "sha256": "58e69a7e495cd895703dde683224154c6c876646ff648297be1b474901f3862a"
+    "sha256": "51f7914caece7f9a8ebd7ad6f46ce86e8b89a3366b14a28d9a0acd31a23561c1"
   },
   "new-witness-2026": {
     "public_key": "new-witness-2026.pub.pem",
-    "sha256": "6c09c12b7020f49eadbf79a230b5a7e7e5d2ab1dac21666527442fca816e738f"
+    "sha256": "def33bdee6cd01c2330fef20e9b5477a6e85c08ad0dd9ca957b09ea724e7afd4"
   },
   "registry-2026": {
     "public_key": "registry-2026.pub.pem",
-    "sha256": "be5612baf9bbb4fba8de25e13d1933d8e6b0da6b02f27a715be790c5b6d49e9c"
+    "sha256": "14a6f9dc5c496f5cb5449a7ff3d7847ece860c60930c5d6f5e43272c62ebd13f"
   },
   "clerk-li-2025": {
     "public_key": "clerk-li-2025.pub.pem",
-    "sha256": "f7ce8480d568f0786ccd78f46d422d56ed0e53183d2455ce8c57e6a1255bc244"
+    "sha256": "1ec15e414c4dd2e6a7a85caedce150d18fd85ace4531e808cae469550a0e0445"
   },
   "owner-qixia": {
     "public_key": "owner-qixia.pub.pem",
-    "sha256": "d1b0313e1f7b5a8e2b9227d7849cf99647df27d927ad6964c855fee16ee18552"
+    "sha256": "36a2e93056260a7e10e0ef87063f033bb88031e660abe858054462c26abf8d56"
+  },
+  "record-clerk-2026": {
+    "public_key": "record-clerk-2026.pub.pem",
+    "sha256": "cc79f59153344e2cb55515259c9e1b7a41ab9a2dfadf0d986e2e08f88dfb7d39"
+  },
+  "registration-desk-2026": {
+    "public_key": "registration-desk-2026.pub.pem",
+    "sha256": "be234c60ccb9c69626b135286016a32293a6c13fd2177a46a8bb3a216d96c16c"
+  },
+  "review-board-2026": {
+    "public_key": "review-board-2026.pub.pem",
+    "sha256": "73e41bff53c5842c446dda4d04ad3d39a3b4c071715abc5994206ca4671c413a"
   }
 }

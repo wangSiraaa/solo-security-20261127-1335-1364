@@ -1,4 +1,4 @@
-.PHONY: all demo build online review mutation verify clean
+.PHONY: all demo build online review mutation verify admission admission-review admission-mutation clean
 
 all: demo
 
@@ -14,9 +14,19 @@ online:
 review:
 	python3 scripts/external_review.py
 	python3 scripts/mutation_sequence.py
+	python3 scripts/admission_review.py
+	python3 scripts/admission_mutation_sequence.py
 
 mutation:
 	python3 scripts/mutation_sequence.py
+
+admission:
+	python3 scripts/admission_review.py
+
+admission-review: admission
+
+admission-mutation:
+	python3 scripts/admission_mutation_sequence.py
 
 verify:
 	@test -n "$(BUNDLE)" || (echo "usage: make verify BUNDLE=path [ORIGINAL=path]"; exit 2)

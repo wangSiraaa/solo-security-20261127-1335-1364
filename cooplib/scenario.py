@@ -73,6 +73,28 @@ AUTHORITIES: dict[str, dict[str, Any]] = {
         "valid_from": "2025-01-01T00:00:00Z",
         "trust_not_after": None,
     },
+    # --- Event admission subsystem (separate from the archive evidence chain) ---
+    # The record clerk verifies the real evidence chain and issues the
+    # event-limited qualification and the qualification-occupancy receipt.
+    "record-clerk-2026": {
+        "role": "event-record-clerk",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    # The registration desk receives the qualification and issues the
+    # downloadable, independently verifiable admission slip.
+    "registration-desk-2026": {
+        "role": "event-registration-desk",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
+    # The review board opens a category ticket on the basis of a valid
+    # admission slip, subject to the event's category rules.
+    "review-board-2026": {
+        "role": "event-review-board",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "trust_not_after": None,
+    },
 }
 
 QIXIA_TEXT = """\
@@ -657,7 +679,7 @@ def publish_permissions() -> None:
             chmod_if_needed(Path(root) / d, 0o755)
         for name in files:
             p = Path(root) / name
-            if name == "verify_independent.py" or p.suffix == ".sh":
+            if name in ("verify_independent.py", "verify_admission.py") or p.suffix == ".sh":
                 chmod_if_needed(p, 0o755)
             else:
                 chmod_if_needed(p, 0o644)
@@ -677,8 +699,12 @@ def build_all(clean: bool = True) -> dict[str, Any]:
     closed = build_registry_closed_variant()
     qixia_closed = build_qixia_registry_closed_variant()
     statement_only = build_registry_statement_only()
+    # Event admission layer (separate from the archive evidence chain).  It
+    # grounds its qualifications in the just-built published evidence ZIPs.
+    from .admission_scenario import build_all_admission
+    admission = build_all_admission()
     publish_permissions()
-    return {
+    result: dict[str, Any] = {
         "qixia_timely": qixia_ok,
         "qixia_late_delivery": qixia_late,
         "qixia_post_trust_stamp": qixia_post,
@@ -690,4 +716,6 @@ def build_all(clean: bool = True) -> dict[str, Any]:
         "registry_closed": closed,
         "qixia_registry_closed": qixia_closed,
         "statement_only": statement_only,
+        **{f"admission_{k}": v for k, v in admission.items()},
     }
+    return result

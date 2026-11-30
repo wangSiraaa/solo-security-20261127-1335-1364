@@ -1,0 +1,20 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "registration-desk-2026",
+  "data": {
+    "type": "admission-slip",
+    "schema": "admission-slip/1",
+    "event_id": "READERS-CHOICE-2027",
+    "category": "essay",
+    "registration_no": "reg-fb4d61c8af1b1a68",
+    "seat_ref": "seat-ce347d5523b209c3",
+    "manuscript_sha256": "8c64830bd6138cbc7df156a03f49ced15c30411a46b3f3a3bfa1574ba730f066",
+    "edition": "v3",
+    "qualification_sha256": "5632bbc48f37929474aad4e3a68d133c039fbf39d286a92484f5b3496883b700",
+    "issued_at": "2027-02-10T09:00:00Z",
+    "downloadable": true,
+    "route": "B"
+  },
+  "signature_b64": "O8IN16nY6+RqQJhN7mroy1DyNn2m7XtHIA1Dn7hxVpha1xpF5mJtl85XI0wILtBbHnxzsAD3l+1nyXLWDD7+Cw=="
+}

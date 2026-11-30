@@ -1,0 +1,21 @@
+{
+  "schema": "archive-coop-envelope/1",
+  "algorithm": "Ed25519",
+  "key_id": "registration-desk-2026",
+  "data": {
+    "type": "admission-slip",
+    "schema": "admission-slip/1",
+    "event_id": "READERS-CHOICE-2026",
+    "category": "poetry",
+    "registration_no": "reg-8efd1d47f45510a3",
+    "seat_ref": "seat-20f8c34e6d2c69ed",
+    "manuscript_sha256": "9ee3973c7709b880827181cc8225cc01d18d522a0a8921e4ce773b3f853bd93e",
+    "edition": "v1-tui",
+    "qualification_sha256": "253285bdc2d1d48519a208fac028b605faff5e139d60f57813e8bf0fdbda2af8",
+    "issued_at": "2026-11-26T09:00:00Z",
+    "downloadable": true,
+    "route": "A",
+    "participation_id": "pid-0e14f19d42c9468831618bea92352191"
+  },
+  "signature_b64": "UmLU9F2+A8qf2Z2ZPMYIDlaDJw9WiRjoPnf69A0IqR4qjPyOWJTlyki5bmPpb4mOWsx62IDqSqgBLtyn/sBwBA=="
+}
