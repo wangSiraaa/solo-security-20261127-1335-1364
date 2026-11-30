@@ -1,0 +1,29 @@
+{
+  "_comment": "双端复验的两张工单：甲先到场、比预约晚一格；甲站先发收再核参考件，乙站恰好相反先核参考件再发收。双方截止前各留一格宽限。",
+  "orders": [
+    {
+      "order_id": "REV-JIA",
+      "station_end": "A",
+      "line": "R1",
+      "steps": ["send_recv", "reference"],
+      "booked_start_slot": 9,
+      "arrival_delay_slots": 1,
+      "deadline_slot": 11,
+      "grace_slots": 1,
+      "materials_complete": true,
+      "recovery_after_send_recv_slots": 1
+    },
+    {
+      "order_id": "REV-YI",
+      "station_end": "B",
+      "line": "R2",
+      "steps": ["reference", "send_recv"],
+      "booked_start_slot": 11,
+      "arrival_delay_slots": 0,
+      "deadline_slot": 13,
+      "grace_slots": 1,
+      "materials_complete": true,
+      "recovery_after_send_recv_slots": 0
+    }
+  ]
+}

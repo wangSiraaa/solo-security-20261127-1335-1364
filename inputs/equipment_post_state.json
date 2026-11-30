@@ -1,0 +1,10 @@
+{
+  "_comment": "设备岗既有状态：已售出的参考件器材时段、独立到岗授权、已完成复验记录（重开工具后据此避免重复签发）。",
+  "sold_ref_part_slots": [2, 3],
+  "on_duty_authorization": {
+    "authorized": true,
+    "valid_slot_window": [0, 24],
+    "granted_by": "馆方独立到岗授权"
+  },
+  "completed_verifications": []
+}

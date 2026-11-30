@@ -1,0 +1,114 @@
+{
+  "scheme": "joint_commitment",
+  "calibration_version": "REF-0dB50/cal-1",
+  "requirements": [
+    {
+      "order_id": "REV-JIA",
+      "line": "R1",
+      "station_end": "A",
+      "step_order": [
+        "send_recv",
+        "reference"
+      ],
+      "calibration_version": "REF-0dB50/cal-1",
+      "borrow_window": [
+        8,
+        18
+      ],
+      "booked_start_slot": 9,
+      "arrival_delay_slots": 1,
+      "arrival_slot": 10,
+      "deadline_slot": 11,
+      "grace_slots": 1,
+      "effective_deadline": 12,
+      "bounded_idle_slots": 0,
+      "recovery_idle_slots": 1,
+      "materials_complete": true,
+      "planned_steps": [
+        {
+          "step": "send_recv",
+          "slot": 10,
+          "resource": "receipt_station_A",
+          "line": "R1",
+          "reading_db": [
+            1.86,
+            2.46
+          ]
+        },
+        {
+          "step": "reference",
+          "slot": 12,
+          "resource": "reference_part",
+          "line": "R1",
+          "calibration_version": "REF-0dB50/cal-1",
+          "borrow_window": [
+            8,
+            18
+          ],
+          "reading_db": [
+            0.46,
+            0.48
+          ]
+        }
+      ],
+      "feasible": true,
+      "batch_committed": true,
+      "individually_feasible": true,
+      "individual_failure": null
+    },
+    {
+      "order_id": "REV-YI",
+      "line": "R2",
+      "station_end": "B",
+      "step_order": [
+        "reference",
+        "send_recv"
+      ],
+      "calibration_version": "REF-0dB50/cal-1",
+      "borrow_window": [
+        8,
+        18
+      ],
+      "booked_start_slot": 11,
+      "arrival_delay_slots": 0,
+      "arrival_slot": 11,
+      "deadline_slot": 13,
+      "grace_slots": 1,
+      "effective_deadline": 14,
+      "bounded_idle_slots": 0,
+      "recovery_idle_slots": 0,
+      "materials_complete": true,
+      "planned_steps": [
+        {
+          "step": "reference",
+          "slot": 11,
+          "resource": "reference_part",
+          "line": "R2",
+          "calibration_version": "REF-0dB50/cal-1",
+          "borrow_window": [
+            8,
+            18
+          ],
+          "reading_db": [
+            0.46,
+            0.48
+          ]
+        },
+        {
+          "step": "send_recv",
+          "slot": 13,
+          "resource": "receipt_station_B",
+          "line": "R2",
+          "reading_db": [
+            5.05,
+            5.65
+          ]
+        }
+      ],
+      "feasible": true,
+      "batch_committed": true,
+      "individually_feasible": true,
+      "individual_failure": null
+    }
+  ]
+}

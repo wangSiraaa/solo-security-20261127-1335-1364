@@ -95,6 +95,7 @@ def main() -> None:
         json.dump(switch_log, fh, indent=2, ensure_ascii=False)
 
     # 校正参考件：已知反射系数的标准接头，用于核验区间宽度与距离格标定。
+    # 双端复验另需校正版本与借用窗口（该线可借参考件的时隙区间）。
     ref = {
         "_comment": "校正参考件：参考损耗 0.50dB，巡测读数应落在给定容差带内。",
         "reference_part_id": "REF-0dB50",
@@ -103,6 +104,9 @@ def main() -> None:
         "observed_reading_db": 0.47,
         "distance_km_known": 1.5,
         "observed_distance_bin_km": float(distance_bin(JOINT_POSITIONS_KM["j1"])),
+        "calibration_version": "REF-0dB50/cal-1",
+        "borrowing_window": {"open_slot": 8, "close_slot": 18},
+        "borrowing_window_by_line": {},
     }
     with open(os.path.join(ROOT, "inputs", "reference_part.json"), "w") as fh:
         json.dump(ref, fh, indent=2, ensure_ascii=False)

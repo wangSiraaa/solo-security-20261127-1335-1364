@@ -1,0 +1,15 @@
+{
+  "_comment": "反事实：换用另一版校准材料——乙线(R2)的参考件借用窗口后移到 13 号格之后，使乙必用参考件跨过它的截止（甲线 R1 不受影响）。",
+  "reference_part_id": "REF-0dB50",
+  "known_loss_db": 0.5,
+  "accepted_reading_interval_db": [
+    0.42,
+    0.58
+  ],
+  "observed_reading_db": 0.47,
+  "distance_km_known": 1.5,
+  "observed_distance_bin_km": 1.5,
+  "calibration_version": "REF-0dB50/cal-2",
+  "borrowing_window": {"open_slot": 8, "close_slot": 18},
+  "borrowing_window_by_line": {"R1": [8, 18], "R2": [15, 18]}
+}

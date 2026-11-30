@@ -23,6 +23,10 @@
 | 缓冲区重建目录页/样件、回执、逾窗核实 | CRC32 分片重组 + SHA256 清单核对 + 截止期审计 | `src/framing.py`、`src/driver.py` |
 | 反事实一：换一笔回波所属分支 | 叠合回波改挂 solo，边缘时隙收回，承诺件仍按时 | `src/training.py: reassign_echo_branch` |
 | 反事实二：仅换慢恢复接收器 | r=2 顶掉 ACK 窗强制留空并登记逾窗，目录页仍按时 | `inputs/stage2_receivers_slow.json` |
+| 两工单共用一只参考件、两站回条台 | 甲先发收后核参考件、乙相反；参考件独占、端口不并发 | `src/reverification.py` |
+| 联合承诺 vs 分次受理两方案 | 原子两阶段提交 / 逐步受理失败归还并重受理，选定联合承诺 | `src/reverification_runner.py` |
+| 复验要求交设备岗、归还/领用/签发 | 校正版本 + 借用窗口 + 空等格数；前脚归还后脚领用 | `outputs/reverification_requirement.json`、`reverification_execution.json` |
+| 重开工具后逐格查询 | 只读持久化测量日志：哪一格真正测得了哪条线 | `src/reverification.py: query_slot/query_line` |
 
 ## 二、两阶段与门禁
 
@@ -65,6 +69,8 @@ src/
   scheduler.py                  半双工时隙调度（两方案）
   driver.py                     物理层仿真 + 双独立驱动 + 闭环 ACK 档
   verify.py                     接入台总编排与核验（阶段二）
+  reverification.py             双端复验调度核心（工单/参考件/占用账本/两方案/要求签发）
+  reverification_runner.py      双端复验编排与两笔反事实（阶段二扩展）
 tools/make_observations.py      由虚构真值生成区间观测
 tests/                          数值核心自测 + 端到端回归（含门禁测试）
 outputs/                        维护依据、凸包、移交约束、载荷、核验报告
@@ -79,8 +85,10 @@ run_all.sh                      一键离线复跑
 python3 tools/make_observations.py
 python3 src/patrol_analysis.py
 python3 src/verify.py
+python3 src/reverification_runner.py
 python3 tests/test_lp_core.py
 python3 tests/test_end_to_end.py
+python3 tests/test_reverification.py
 ```
 
 ## 六、关键结论（一次复跑的代表性输出）
@@ -94,3 +102,32 @@ python3 tests/test_end_to_end.py
 
 所有数值经 `tests/test_lp_core.py` 的 2000 个随机可行 LP（可行性、目标值与解严格
 一致、随机可行点最优性）与顶点/范围交叉一致性校验。
+
+## 七、双端复验（同一只参考件、两种办理方案）
+
+`src/reverification_runner.py` 在既有维护依据之上再跑一层“双端复验”：
+
+- **两工单**（`inputs/reverification_orders.json`）：甲站先「发收」后「核参考件」，
+  乙站相反。甲先到场但比预约晚一格；双方截止前各留一格宽限。
+- **唯一资源**：全场只有一只可携行参考件（独占），单一模拟测量端口同格不并发，
+  两站回条台各一（互不干扰）。参考件的校正版本与按线借用窗口来自校准材料。
+- **方案一 联合承诺（选定）**：整组占位作为一次可恢复的两阶段提交，两台都
+  确认才使全单生效；任一未确认则恢复现场、不签发。调度已计入甲的迟到，故甲迟到
+  不会拖住尚未见过甲的乙。
+- **方案二 分次受理**：两单分次登记，按同一资源次序领用有限期占位；失败归还本单
+  已取得的部分占用并及时重新受理，绝不互相占住对方要用的最后一件器材。
+- **要求交设备岗**：每单说清所用参考件校正版本、借用窗口、需空等的格数（到场后
+  空等 + 发收后恢复空等）。设备岗凭独立的到岗授权安排「前脚归还、后脚领用」，
+  从模拟端口取读数，按申请分别签「可复验」结论。
+- **重开后查询**：逐格测量日志落盘为 `outputs/reverification_slot_query.json`，
+  `query_slot/query_line` 只读日志即可还原哪一格真正测得了哪条线。
+
+两笔反事实（均按分次受理逐单归因，便于隔离责任方）：
+
+- **仅换校准材料**（`reference_part_recalibrated.json`）：乙线借用窗口后移到
+  `[15,18]`，乙必用参考件跨过其截止 → 设备岗不给乙发完成单；甲不受影响。
+- **合规试验占用甲站回条台**（`compliance_test_occupancy.json`）：甲无法发收 →
+  即使材料齐全也不能认定甲已核实；乙仍可完成。
+
+代表性结果：甲 slot 10 发收、slot 12 核参考件；乙 slot 11 核参考件、slot 13 发收；
+唯一参考件在 slot 11/12 先后交接，端口逐格不并发，占用时段与完成结论均落盘。

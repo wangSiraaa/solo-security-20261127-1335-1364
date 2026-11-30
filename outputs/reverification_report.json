@@ -1,0 +1,1239 @@
+{
+  "scheme": "joint_commitment",
+  "committed": true,
+  "note": "两台均确认，整单生效；占用已落账",
+  "calibration_version": "REF-0dB50/cal-1",
+  "requirements": [
+    {
+      "order_id": "REV-JIA",
+      "line": "R1",
+      "station_end": "A",
+      "step_order": [
+        "send_recv",
+        "reference"
+      ],
+      "calibration_version": "REF-0dB50/cal-1",
+      "borrow_window": [
+        8,
+        18
+      ],
+      "booked_start_slot": 9,
+      "arrival_delay_slots": 1,
+      "arrival_slot": 10,
+      "deadline_slot": 11,
+      "grace_slots": 1,
+      "effective_deadline": 12,
+      "bounded_idle_slots": 0,
+      "recovery_idle_slots": 1,
+      "materials_complete": true,
+      "planned_steps": [
+        {
+          "step": "send_recv",
+          "slot": 10,
+          "resource": "receipt_station_A",
+          "line": "R1",
+          "reading_db": [
+            1.86,
+            2.46
+          ]
+        },
+        {
+          "step": "reference",
+          "slot": 12,
+          "resource": "reference_part",
+          "line": "R1",
+          "calibration_version": "REF-0dB50/cal-1",
+          "borrow_window": [
+            8,
+            18
+          ],
+          "reading_db": [
+            0.46,
+            0.48
+          ]
+        }
+      ],
+      "feasible": true,
+      "batch_committed": true,
+      "individually_feasible": true,
+      "individual_failure": null
+    },
+    {
+      "order_id": "REV-YI",
+      "line": "R2",
+      "station_end": "B",
+      "step_order": [
+        "reference",
+        "send_recv"
+      ],
+      "calibration_version": "REF-0dB50/cal-1",
+      "borrow_window": [
+        8,
+        18
+      ],
+      "booked_start_slot": 11,
+      "arrival_delay_slots": 0,
+      "arrival_slot": 11,
+      "deadline_slot": 13,
+      "grace_slots": 1,
+      "effective_deadline": 14,
+      "bounded_idle_slots": 0,
+      "recovery_idle_slots": 0,
+      "materials_complete": true,
+      "planned_steps": [
+        {
+          "step": "reference",
+          "slot": 11,
+          "resource": "reference_part",
+          "line": "R2",
+          "calibration_version": "REF-0dB50/cal-1",
+          "borrow_window": [
+            8,
+            18
+          ],
+          "reading_db": [
+            0.46,
+            0.48
+          ]
+        },
+        {
+          "step": "send_recv",
+          "slot": 13,
+          "resource": "receipt_station_B",
+          "line": "R2",
+          "reading_db": [
+            5.05,
+            5.65
+          ]
+        }
+      ],
+      "feasible": true,
+      "batch_committed": true,
+      "individually_feasible": true,
+      "individual_failure": null
+    }
+  ],
+  "placements": [
+    {
+      "order_id": "REV-JIA",
+      "ok": true,
+      "steps": [
+        {
+          "step": "send_recv",
+          "slot": 10,
+          "resource": "receipt_station_A",
+          "line": "R1",
+          "reading_db": [
+            1.86,
+            2.46
+          ]
+        },
+        {
+          "step": "reference",
+          "slot": 12,
+          "resource": "reference_part",
+          "line": "R1",
+          "calibration_version": "REF-0dB50/cal-1",
+          "borrow_window": [
+            8,
+            18
+          ],
+          "reading_db": [
+            0.46,
+            0.48
+          ]
+        }
+      ],
+      "journal": [
+        {
+          "slot": 10,
+          "line": "R1",
+          "order_id": "REV-JIA",
+          "kind": "send_recv",
+          "reading_db": [
+            1.86,
+            2.46
+          ],
+          "resource": "receipt_station_A"
+        },
+        {
+          "slot": 12,
+          "line": "R1",
+          "order_id": "REV-JIA",
+          "kind": "reference",
+          "reading_db": [
+            0.46,
+            0.48
+          ],
+          "resource": "reference_part"
+        }
+      ],
+      "failure": null
+    },
+    {
+      "order_id": "REV-YI",
+      "ok": true,
+      "steps": [
+        {
+          "step": "reference",
+          "slot": 11,
+          "resource": "reference_part",
+          "line": "R2",
+          "calibration_version": "REF-0dB50/cal-1",
+          "borrow_window": [
+            8,
+            18
+          ],
+          "reading_db": [
+            0.46,
+            0.48
+          ]
+        },
+        {
+          "step": "send_recv",
+          "slot": 13,
+          "resource": "receipt_station_B",
+          "line": "R2",
+          "reading_db": [
+            5.05,
+            5.65
+          ]
+        }
+      ],
+      "journal": [
+        {
+          "slot": 11,
+          "line": "R2",
+          "order_id": "REV-YI",
+          "kind": "reference",
+          "reading_db": [
+            0.46,
+            0.48
+          ],
+          "resource": "reference_part"
+        },
+        {
+          "slot": 13,
+          "line": "R2",
+          "order_id": "REV-YI",
+          "kind": "send_recv",
+          "reading_db": [
+            5.05,
+            5.65
+          ],
+          "resource": "receipt_station_B"
+        }
+      ],
+      "failure": null
+    }
+  ],
+  "occupancy": [
+    {
+      "resource": "measurement_port",
+      "start": 10,
+      "end": 10,
+      "order_id": "REV-JIA",
+      "purpose": "发收：模拟端口读数"
+    },
+    {
+      "resource": "measurement_port",
+      "start": 11,
+      "end": 11,
+      "order_id": "REV-YI",
+      "purpose": "核参考件：模拟端口读数"
+    },
+    {
+      "resource": "measurement_port",
+      "start": 12,
+      "end": 12,
+      "order_id": "REV-JIA",
+      "purpose": "核参考件：模拟端口读数"
+    },
+    {
+      "resource": "measurement_port",
+      "start": 13,
+      "end": 13,
+      "order_id": "REV-YI",
+      "purpose": "发收：模拟端口读数"
+    },
+    {
+      "resource": "receipt_station_A",
+      "start": 10,
+      "end": 10,
+      "order_id": "REV-JIA",
+      "purpose": "发收：读该线损耗区间"
+    },
+    {
+      "resource": "receipt_station_B",
+      "start": 13,
+      "end": 13,
+      "order_id": "REV-YI",
+      "purpose": "发收：读该线损耗区间"
+    },
+    {
+      "resource": "reference_part",
+      "start": 11,
+      "end": 11,
+      "order_id": "REV-YI",
+      "purpose": "核参考件（REF-0dB50/cal-1）"
+    },
+    {
+      "resource": "reference_part",
+      "start": 12,
+      "end": 12,
+      "order_id": "REV-JIA",
+      "purpose": "核参考件（REF-0dB50/cal-1）"
+    }
+  ],
+  "journal": [
+    {
+      "slot": 10,
+      "line": "R1",
+      "order_id": "REV-JIA",
+      "kind": "send_recv",
+      "reading_db": [
+        1.86,
+        2.46
+      ],
+      "resource": "receipt_station_A"
+    },
+    {
+      "slot": 12,
+      "line": "R1",
+      "order_id": "REV-JIA",
+      "kind": "reference",
+      "reading_db": [
+        0.46,
+        0.48
+      ],
+      "resource": "reference_part"
+    },
+    {
+      "slot": 11,
+      "line": "R2",
+      "order_id": "REV-YI",
+      "kind": "reference",
+      "reading_db": [
+        0.46,
+        0.48
+      ],
+      "resource": "reference_part"
+    },
+    {
+      "slot": 13,
+      "line": "R2",
+      "order_id": "REV-YI",
+      "kind": "send_recv",
+      "reading_db": [
+        5.05,
+        5.65
+      ],
+      "resource": "receipt_station_B"
+    }
+  ],
+  "issued_results": [
+    {
+      "order_id": "REV-YI",
+      "line": "R2",
+      "calibration_version": "REF-0dB50/cal-1",
+      "reference_part": {
+        "order_id": "REV-YI",
+        "picked_up_at_slot": 11,
+        "returned_at_slot": 11,
+        "borrowed_from_returned_at_slot": null,
+        "borrow_window": [
+          8,
+          18
+        ],
+        "physical_order": 1
+      },
+      "measurements": [
+        {
+          "step": "reference",
+          "slot": 11,
+          "reading_db": [
+            0.46,
+            0.48
+          ]
+        },
+        {
+          "step": "send_recv",
+          "slot": 13,
+          "reading_db": [
+            5.05,
+            5.65
+          ]
+        }
+      ],
+      "conclusion": "可复验",
+      "issued_by": "设备岗（独立到岗授权）",
+      "authorization_window": [
+        0,
+        24
+      ]
+    },
+    {
+      "order_id": "REV-JIA",
+      "line": "R1",
+      "calibration_version": "REF-0dB50/cal-1",
+      "reference_part": {
+        "order_id": "REV-JIA",
+        "picked_up_at_slot": 12,
+        "returned_at_slot": 12,
+        "borrowed_from_returned_at_slot": 11,
+        "borrow_window": [
+          8,
+          18
+        ],
+        "physical_order": 2
+      },
+      "measurements": [
+        {
+          "step": "send_recv",
+          "slot": 10,
+          "reading_db": [
+            1.86,
+            2.46
+          ]
+        },
+        {
+          "step": "reference",
+          "slot": 12,
+          "reading_db": [
+            0.46,
+            0.48
+          ]
+        }
+      ],
+      "conclusion": "可复验",
+      "issued_by": "设备岗（独立到岗授权）",
+      "authorization_window": [
+        0,
+        24
+      ]
+    }
+  ],
+  "withheld": [],
+  "_counterfactuals": {
+    "cf1_recalibrated": {
+      "scheme": "incremental",
+      "calibration_version": "REF-0dB50/cal-2",
+      "committed": false,
+      "requirements": [
+        {
+          "order_id": "REV-JIA",
+          "line": "R1",
+          "station_end": "A",
+          "step_order": [
+            "send_recv",
+            "reference"
+          ],
+          "calibration_version": "REF-0dB50/cal-2",
+          "borrow_window": [
+            8,
+            18
+          ],
+          "booked_start_slot": 9,
+          "arrival_delay_slots": 1,
+          "arrival_slot": 10,
+          "deadline_slot": 11,
+          "grace_slots": 1,
+          "effective_deadline": 12,
+          "bounded_idle_slots": 0,
+          "recovery_idle_slots": 1,
+          "materials_complete": true,
+          "planned_steps": [
+            {
+              "step": "send_recv",
+              "slot": 10,
+              "resource": "receipt_station_A",
+              "line": "R1",
+              "reading_db": [
+                1.86,
+                2.46
+              ]
+            },
+            {
+              "step": "reference",
+              "slot": 12,
+              "resource": "reference_part",
+              "line": "R1",
+              "calibration_version": "REF-0dB50/cal-2",
+              "borrow_window": [
+                8,
+                18
+              ],
+              "reading_db": [
+                0.46,
+                0.48
+              ]
+            }
+          ],
+          "feasible": true,
+          "batch_committed": false,
+          "individually_feasible": true,
+          "individual_failure": null
+        },
+        {
+          "order_id": "REV-YI",
+          "line": "R2",
+          "station_end": "B",
+          "step_order": [
+            "reference",
+            "send_recv"
+          ],
+          "calibration_version": "REF-0dB50/cal-2",
+          "borrow_window": [
+            15,
+            18
+          ],
+          "booked_start_slot": 11,
+          "arrival_delay_slots": 0,
+          "arrival_slot": 11,
+          "deadline_slot": 13,
+          "grace_slots": 1,
+          "effective_deadline": 14,
+          "bounded_idle_slots": null,
+          "recovery_idle_slots": 0,
+          "materials_complete": true,
+          "planned_steps": [],
+          "feasible": false,
+          "batch_committed": false,
+          "individually_feasible": false,
+          "individual_failure": "最后一步在 16 格，晚于含宽限截止 14",
+          "infeasible_reason": "最后一步在 16 格，晚于含宽限截止 14"
+        }
+      ],
+      "results": {
+        "REV-JIA": {
+          "done": true,
+          "steps": [
+            {
+              "step": "send_recv",
+              "slot": 10,
+              "resource": "receipt_station_A",
+              "line": "R1",
+              "reading_db": [
+                1.86,
+                2.46
+              ]
+            },
+            {
+              "step": "reference",
+              "slot": 12,
+              "resource": "reference_part",
+              "line": "R1",
+              "calibration_version": "REF-0dB50/cal-2",
+              "borrow_window": [
+                8,
+                18
+              ],
+              "reading_db": [
+                0.46,
+                0.48
+              ]
+            }
+          ],
+          "attempt": 1,
+          "occupancy": [
+            {
+              "resource": "measurement_port",
+              "start": 10,
+              "end": 10,
+              "order_id": "REV-JIA",
+              "purpose": "发收：模拟端口读数"
+            },
+            {
+              "resource": "measurement_port",
+              "start": 12,
+              "end": 12,
+              "order_id": "REV-JIA",
+              "purpose": "核参考件：模拟端口读数"
+            },
+            {
+              "resource": "receipt_station_A",
+              "start": 10,
+              "end": 10,
+              "order_id": "REV-JIA",
+              "purpose": "发收：读该线损耗区间"
+            },
+            {
+              "resource": "reference_part",
+              "start": 12,
+              "end": 12,
+              "order_id": "REV-JIA",
+              "purpose": "核参考件（REF-0dB50/cal-2）"
+            }
+          ]
+        },
+        "REV-YI": {
+          "done": false,
+          "attempt": 2,
+          "failure": "最后一步在 16 格，晚于含宽限截止 14",
+          "returned_occupancy": [
+            {
+              "resource": "measurement_port",
+              "start": 15,
+              "end": 15,
+              "order_id": "REV-YI",
+              "purpose": "核参考件：模拟端口读数"
+            },
+            {
+              "resource": "measurement_port",
+              "start": 16,
+              "end": 16,
+              "order_id": "REV-YI",
+              "purpose": "发收：模拟端口读数"
+            },
+            {
+              "resource": "receipt_station_B",
+              "start": 16,
+              "end": 16,
+              "order_id": "REV-YI",
+              "purpose": "发收：读该线损耗区间"
+            },
+            {
+              "resource": "reference_part",
+              "start": 15,
+              "end": 15,
+              "order_id": "REV-YI",
+              "purpose": "核参考件（REF-0dB50/cal-2）"
+            }
+          ],
+          "requeued": true
+        }
+      },
+      "issued_results": [
+        {
+          "order_id": "REV-JIA",
+          "line": "R1",
+          "calibration_version": "REF-0dB50/cal-2",
+          "reference_part": {
+            "order_id": "REV-JIA",
+            "picked_up_at_slot": 12,
+            "returned_at_slot": 12,
+            "borrowed_from_returned_at_slot": null,
+            "borrow_window": [
+              8,
+              18
+            ],
+            "physical_order": 1
+          },
+          "measurements": [
+            {
+              "step": "send_recv",
+              "slot": 10,
+              "reading_db": [
+                1.86,
+                2.46
+              ]
+            },
+            {
+              "step": "reference",
+              "slot": 12,
+              "reading_db": [
+                0.46,
+                0.48
+              ]
+            }
+          ],
+          "conclusion": "可复验",
+          "issued_by": "设备岗（独立到岗授权）",
+          "authorization_window": [
+            0,
+            24
+          ]
+        }
+      ],
+      "withheld": [
+        {
+          "order_id": "REV-YI",
+          "reason": "复验要求不可行，无法安排参考件归还/再领"
+        }
+      ],
+      "journal": [
+        {
+          "slot": 10,
+          "line": "R1",
+          "order_id": "REV-JIA",
+          "kind": "send_recv",
+          "reading_db": [
+            1.86,
+            2.46
+          ],
+          "resource": "receipt_station_A"
+        },
+        {
+          "slot": 12,
+          "line": "R1",
+          "order_id": "REV-JIA",
+          "kind": "reference",
+          "reading_db": [
+            0.46,
+            0.48
+          ],
+          "resource": "reference_part"
+        }
+      ]
+    },
+    "cf2_receipt_hold": {
+      "scheme": "incremental",
+      "calibration_version": "REF-0dB50/cal-1",
+      "compliance_occupancy": {
+        "_comment": "反事实：另一项合规试验临时占用了甲站的回条台，使甲无法完成发收（即使材料齐全）。",
+        "station_end": "A",
+        "window": [
+          10,
+          13
+        ],
+        "reason": "另一项合规试验占用甲站回条台"
+      },
+      "committed": false,
+      "requirements": [
+        {
+          "order_id": "REV-JIA",
+          "line": "R1",
+          "station_end": "A",
+          "step_order": [
+            "send_recv",
+            "reference"
+          ],
+          "calibration_version": "REF-0dB50/cal-1",
+          "borrow_window": [
+            8,
+            18
+          ],
+          "booked_start_slot": 9,
+          "arrival_delay_slots": 1,
+          "arrival_slot": 10,
+          "deadline_slot": 11,
+          "grace_slots": 1,
+          "effective_deadline": 12,
+          "bounded_idle_slots": null,
+          "recovery_idle_slots": 1,
+          "materials_complete": true,
+          "planned_steps": [],
+          "feasible": false,
+          "batch_committed": false,
+          "individually_feasible": false,
+          "individual_failure": "A 站回条台/测量端口在截止前无空闲格",
+          "infeasible_reason": "A 站回条台/测量端口在截止前无空闲格"
+        },
+        {
+          "order_id": "REV-YI",
+          "line": "R2",
+          "station_end": "B",
+          "step_order": [
+            "reference",
+            "send_recv"
+          ],
+          "calibration_version": "REF-0dB50/cal-1",
+          "borrow_window": [
+            8,
+            18
+          ],
+          "booked_start_slot": 11,
+          "arrival_delay_slots": 0,
+          "arrival_slot": 11,
+          "deadline_slot": 13,
+          "grace_slots": 1,
+          "effective_deadline": 14,
+          "bounded_idle_slots": 0,
+          "recovery_idle_slots": 0,
+          "materials_complete": true,
+          "planned_steps": [
+            {
+              "step": "reference",
+              "slot": 11,
+              "resource": "reference_part",
+              "line": "R2",
+              "calibration_version": "REF-0dB50/cal-1",
+              "borrow_window": [
+                8,
+                18
+              ],
+              "reading_db": [
+                0.46,
+                0.48
+              ]
+            },
+            {
+              "step": "send_recv",
+              "slot": 12,
+              "resource": "receipt_station_B",
+              "line": "R2",
+              "reading_db": [
+                5.05,
+                5.65
+              ]
+            }
+          ],
+          "feasible": true,
+          "batch_committed": false,
+          "individually_feasible": true,
+          "individual_failure": null
+        }
+      ],
+      "results": {
+        "REV-JIA": {
+          "done": false,
+          "attempt": 2,
+          "failure": "A 站回条台/测量端口在截止前无空闲格",
+          "returned_occupancy": [],
+          "requeued": true
+        },
+        "REV-YI": {
+          "done": true,
+          "steps": [
+            {
+              "step": "reference",
+              "slot": 11,
+              "resource": "reference_part",
+              "line": "R2",
+              "calibration_version": "REF-0dB50/cal-1",
+              "borrow_window": [
+                8,
+                18
+              ],
+              "reading_db": [
+                0.46,
+                0.48
+              ]
+            },
+            {
+              "step": "send_recv",
+              "slot": 12,
+              "resource": "receipt_station_B",
+              "line": "R2",
+              "reading_db": [
+                5.05,
+                5.65
+              ]
+            }
+          ],
+          "attempt": 1,
+          "occupancy": [
+            {
+              "resource": "measurement_port",
+              "start": 11,
+              "end": 11,
+              "order_id": "REV-YI",
+              "purpose": "核参考件：模拟端口读数"
+            },
+            {
+              "resource": "measurement_port",
+              "start": 12,
+              "end": 12,
+              "order_id": "REV-YI",
+              "purpose": "发收：模拟端口读数"
+            },
+            {
+              "resource": "receipt_station_B",
+              "start": 12,
+              "end": 12,
+              "order_id": "REV-YI",
+              "purpose": "发收：读该线损耗区间"
+            },
+            {
+              "resource": "reference_part",
+              "start": 11,
+              "end": 11,
+              "order_id": "REV-YI",
+              "purpose": "核参考件（REF-0dB50/cal-1）"
+            }
+          ]
+        }
+      },
+      "issued_results": [
+        {
+          "order_id": "REV-YI",
+          "line": "R2",
+          "calibration_version": "REF-0dB50/cal-1",
+          "reference_part": {
+            "order_id": "REV-YI",
+            "picked_up_at_slot": 11,
+            "returned_at_slot": 11,
+            "borrowed_from_returned_at_slot": null,
+            "borrow_window": [
+              8,
+              18
+            ],
+            "physical_order": 1
+          },
+          "measurements": [
+            {
+              "step": "reference",
+              "slot": 11,
+              "reading_db": [
+                0.46,
+                0.48
+              ]
+            },
+            {
+              "step": "send_recv",
+              "slot": 12,
+              "reading_db": [
+                5.05,
+                5.65
+              ]
+            }
+          ],
+          "conclusion": "可复验",
+          "issued_by": "设备岗（独立到岗授权）",
+          "authorization_window": [
+            0,
+            24
+          ]
+        }
+      ],
+      "withheld": [
+        {
+          "order_id": "REV-JIA",
+          "reason": "复验要求不可行，无法安排参考件归还/再领"
+        }
+      ],
+      "journal": [
+        {
+          "slot": 11,
+          "line": "R2",
+          "order_id": "REV-YI",
+          "kind": "reference",
+          "reading_db": [
+            0.46,
+            0.48
+          ],
+          "resource": "reference_part"
+        },
+        {
+          "slot": 12,
+          "line": "R2",
+          "order_id": "REV-YI",
+          "kind": "send_recv",
+          "reading_db": [
+            5.05,
+            5.65
+          ],
+          "resource": "receipt_station_B"
+        }
+      ]
+    },
+    "incremental_scheme": {
+      "scheme": "incremental",
+      "calibration_version": "REF-0dB50/cal-1",
+      "committed": true,
+      "attempts": 1,
+      "deadlock_avoided": false,
+      "results": {
+        "REV-JIA": {
+          "done": true,
+          "steps": [
+            {
+              "step": "send_recv",
+              "slot": 10,
+              "resource": "receipt_station_A",
+              "line": "R1",
+              "reading_db": [
+                1.86,
+                2.46
+              ]
+            },
+            {
+              "step": "reference",
+              "slot": 12,
+              "resource": "reference_part",
+              "line": "R1",
+              "calibration_version": "REF-0dB50/cal-1",
+              "borrow_window": [
+                8,
+                18
+              ],
+              "reading_db": [
+                0.46,
+                0.48
+              ]
+            }
+          ],
+          "attempt": 1,
+          "occupancy": [
+            {
+              "resource": "measurement_port",
+              "start": 10,
+              "end": 10,
+              "order_id": "REV-JIA",
+              "purpose": "发收：模拟端口读数"
+            },
+            {
+              "resource": "measurement_port",
+              "start": 12,
+              "end": 12,
+              "order_id": "REV-JIA",
+              "purpose": "核参考件：模拟端口读数"
+            },
+            {
+              "resource": "receipt_station_A",
+              "start": 10,
+              "end": 10,
+              "order_id": "REV-JIA",
+              "purpose": "发收：读该线损耗区间"
+            },
+            {
+              "resource": "reference_part",
+              "start": 12,
+              "end": 12,
+              "order_id": "REV-JIA",
+              "purpose": "核参考件（REF-0dB50/cal-1）"
+            }
+          ]
+        },
+        "REV-YI": {
+          "done": true,
+          "steps": [
+            {
+              "step": "reference",
+              "slot": 11,
+              "resource": "reference_part",
+              "line": "R2",
+              "calibration_version": "REF-0dB50/cal-1",
+              "borrow_window": [
+                8,
+                18
+              ],
+              "reading_db": [
+                0.46,
+                0.48
+              ]
+            },
+            {
+              "step": "send_recv",
+              "slot": 13,
+              "resource": "receipt_station_B",
+              "line": "R2",
+              "reading_db": [
+                5.05,
+                5.65
+              ]
+            }
+          ],
+          "attempt": 1,
+          "occupancy": [
+            {
+              "resource": "measurement_port",
+              "start": 11,
+              "end": 11,
+              "order_id": "REV-YI",
+              "purpose": "核参考件：模拟端口读数"
+            },
+            {
+              "resource": "measurement_port",
+              "start": 13,
+              "end": 13,
+              "order_id": "REV-YI",
+              "purpose": "发收：模拟端口读数"
+            },
+            {
+              "resource": "receipt_station_B",
+              "start": 13,
+              "end": 13,
+              "order_id": "REV-YI",
+              "purpose": "发收：读该线损耗区间"
+            },
+            {
+              "resource": "reference_part",
+              "start": 11,
+              "end": 11,
+              "order_id": "REV-YI",
+              "purpose": "核参考件（REF-0dB50/cal-1）"
+            }
+          ]
+        }
+      },
+      "occupancy": [
+        {
+          "resource": "measurement_port",
+          "start": 10,
+          "end": 10,
+          "order_id": "REV-JIA",
+          "purpose": "发收：模拟端口读数"
+        },
+        {
+          "resource": "measurement_port",
+          "start": 11,
+          "end": 11,
+          "order_id": "REV-YI",
+          "purpose": "核参考件：模拟端口读数"
+        },
+        {
+          "resource": "measurement_port",
+          "start": 12,
+          "end": 12,
+          "order_id": "REV-JIA",
+          "purpose": "核参考件：模拟端口读数"
+        },
+        {
+          "resource": "measurement_port",
+          "start": 13,
+          "end": 13,
+          "order_id": "REV-YI",
+          "purpose": "发收：模拟端口读数"
+        },
+        {
+          "resource": "receipt_station_A",
+          "start": 10,
+          "end": 10,
+          "order_id": "REV-JIA",
+          "purpose": "发收：读该线损耗区间"
+        },
+        {
+          "resource": "receipt_station_B",
+          "start": 13,
+          "end": 13,
+          "order_id": "REV-YI",
+          "purpose": "发收：读该线损耗区间"
+        },
+        {
+          "resource": "reference_part",
+          "start": 11,
+          "end": 11,
+          "order_id": "REV-YI",
+          "purpose": "核参考件（REF-0dB50/cal-1）"
+        },
+        {
+          "resource": "reference_part",
+          "start": 12,
+          "end": 12,
+          "order_id": "REV-JIA",
+          "purpose": "核参考件（REF-0dB50/cal-1）"
+        }
+      ],
+      "journal": [
+        {
+          "slot": 10,
+          "line": "R1",
+          "order_id": "REV-JIA",
+          "kind": "send_recv",
+          "reading_db": [
+            1.86,
+            2.46
+          ],
+          "resource": "receipt_station_A"
+        },
+        {
+          "slot": 12,
+          "line": "R1",
+          "order_id": "REV-JIA",
+          "kind": "reference",
+          "reading_db": [
+            0.46,
+            0.48
+          ],
+          "resource": "reference_part"
+        },
+        {
+          "slot": 11,
+          "line": "R2",
+          "order_id": "REV-YI",
+          "kind": "reference",
+          "reading_db": [
+            0.46,
+            0.48
+          ],
+          "resource": "reference_part"
+        },
+        {
+          "slot": 13,
+          "line": "R2",
+          "order_id": "REV-YI",
+          "kind": "send_recv",
+          "reading_db": [
+            5.05,
+            5.65
+          ],
+          "resource": "receipt_station_B"
+        }
+      ],
+      "issued_results": [
+        {
+          "order_id": "REV-YI",
+          "line": "R2",
+          "calibration_version": "REF-0dB50/cal-1",
+          "reference_part": {
+            "order_id": "REV-YI",
+            "picked_up_at_slot": 11,
+            "returned_at_slot": 11,
+            "borrowed_from_returned_at_slot": null,
+            "borrow_window": [
+              8,
+              18
+            ],
+            "physical_order": 1
+          },
+          "measurements": [
+            {
+              "step": "reference",
+              "slot": 11,
+              "reading_db": [
+                0.46,
+                0.48
+              ]
+            },
+            {
+              "step": "send_recv",
+              "slot": 13,
+              "reading_db": [
+                5.05,
+                5.65
+              ]
+            }
+          ],
+          "conclusion": "可复验",
+          "issued_by": "设备岗（独立到岗授权）",
+          "authorization_window": [
+            0,
+            24
+          ]
+        },
+        {
+          "order_id": "REV-JIA",
+          "line": "R1",
+          "calibration_version": "REF-0dB50/cal-1",
+          "reference_part": {
+            "order_id": "REV-JIA",
+            "picked_up_at_slot": 12,
+            "returned_at_slot": 12,
+            "borrowed_from_returned_at_slot": 11,
+            "borrow_window": [
+              8,
+              18
+            ],
+            "physical_order": 2
+          },
+          "measurements": [
+            {
+              "step": "send_recv",
+              "slot": 10,
+              "reading_db": [
+                1.86,
+                2.46
+              ]
+            },
+            {
+              "step": "reference",
+              "slot": 12,
+              "reading_db": [
+                0.46,
+                0.48
+              ]
+            }
+          ],
+          "conclusion": "可复验",
+          "issued_by": "设备岗（独立到岗授权）",
+          "authorization_window": [
+            0,
+            24
+          ]
+        }
+      ],
+      "withheld": []
+    }
+  }
+}

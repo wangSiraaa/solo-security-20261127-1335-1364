@@ -24,8 +24,13 @@ echo "== 3b/4 接入台用移交半平面独立重建复核 =="
 python3 src/access_desk_check.py
 
 echo
+echo "== 3c/4 双端复验：两工单共用参考件 + 两种办理方案 + 两笔反事实 =="
+python3 src/reverification_runner.py
+
+echo
 echo "== 4/4 端到端回归断言 =="
 python3 tests/test_end_to_end.py
+python3 tests/test_reverification.py
 
 echo
 echo "全部完成。产物见 outputs/ ："

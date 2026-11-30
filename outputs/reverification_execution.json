@@ -1,0 +1,119 @@
+{
+  "issued_results": [
+    {
+      "order_id": "REV-YI",
+      "line": "R2",
+      "calibration_version": "REF-0dB50/cal-1",
+      "reference_part": {
+        "order_id": "REV-YI",
+        "picked_up_at_slot": 11,
+        "returned_at_slot": 11,
+        "borrowed_from_returned_at_slot": null,
+        "borrow_window": [
+          8,
+          18
+        ],
+        "physical_order": 1
+      },
+      "measurements": [
+        {
+          "step": "reference",
+          "slot": 11,
+          "reading_db": [
+            0.46,
+            0.48
+          ]
+        },
+        {
+          "step": "send_recv",
+          "slot": 13,
+          "reading_db": [
+            5.05,
+            5.65
+          ]
+        }
+      ],
+      "conclusion": "可复验",
+      "issued_by": "设备岗（独立到岗授权）",
+      "authorization_window": [
+        0,
+        24
+      ]
+    },
+    {
+      "order_id": "REV-JIA",
+      "line": "R1",
+      "calibration_version": "REF-0dB50/cal-1",
+      "reference_part": {
+        "order_id": "REV-JIA",
+        "picked_up_at_slot": 12,
+        "returned_at_slot": 12,
+        "borrowed_from_returned_at_slot": 11,
+        "borrow_window": [
+          8,
+          18
+        ],
+        "physical_order": 2
+      },
+      "measurements": [
+        {
+          "step": "send_recv",
+          "slot": 10,
+          "reading_db": [
+            1.86,
+            2.46
+          ]
+        },
+        {
+          "step": "reference",
+          "slot": 12,
+          "reading_db": [
+            0.46,
+            0.48
+          ]
+        }
+      ],
+      "conclusion": "可复验",
+      "issued_by": "设备岗（独立到岗授权）",
+      "authorization_window": [
+        0,
+        24
+      ]
+    }
+  ],
+  "withheld": [],
+  "custody_chain": [
+    {
+      "order_id": "REV-YI",
+      "picked_up_at_slot": 11,
+      "returned_at_slot": 11,
+      "borrowed_from_returned_at_slot": null,
+      "borrow_window": [
+        8,
+        18
+      ],
+      "physical_order": 1
+    },
+    {
+      "order_id": "REV-JIA",
+      "picked_up_at_slot": 12,
+      "returned_at_slot": 12,
+      "borrowed_from_returned_at_slot": 11,
+      "borrow_window": [
+        8,
+        18
+      ],
+      "physical_order": 2
+    }
+  ],
+  "completed_verifications": [
+    {
+      "order_id": "REV-YI",
+      "calibration_version": "REF-0dB50/cal-1"
+    },
+    {
+      "order_id": "REV-JIA",
+      "calibration_version": "REF-0dB50/cal-1"
+    }
+  ]
+}
