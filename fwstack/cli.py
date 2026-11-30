@@ -1,4 +1,4 @@
-"""命令行入口：analyze / deliver / replay / check，全程离线。"""
+"""命令行入口：analyze / contract / deliver / replay / check，全程离线。"""
 from __future__ import annotations
 
 import argparse
@@ -6,6 +6,7 @@ import json
 import sys
 
 from .analyzer import analyze
+from .contract import build_contract
 from .deliver import build_config, load_config, save_config, verify_fingerprints
 from .interpreter import ReplayError, replay
 from .model import ISOLATED, SHARED
@@ -69,6 +70,34 @@ def _cmd_analyze(args) -> int:
     return 0 if result.ok else 2
 
 
+def _cmd_contract(args) -> int:
+    prog = parse_program_file(args.program)
+    board = parse_board_file(*_split_board_ref(args.board))
+    result = analyze(prog, board)
+    contract = build_contract(result)
+    print(f"程序 {prog.name} @ 板卡 {board.name} 的事件服务合同"
+          f"（课表每格 {contract.period_us}us，每周期最少占用 "
+          f"{contract.period_load_us}us，空闲 {contract.spare_us}us）")
+    print("=" * 72)
+    for lc in contract.levels.values():
+        print(f"[{lc.role} {lc.level}] 每格正单份额 {lc.arrivals_per_period}  "
+              f"挂起槽位 {lc.queue_slots}  单笔处理 {lc.service_us}us")
+        print(f"    最迟启动 {lc.worst_latency_us}us  最坏响应 "
+              f"{lc.worst_response_us}us  期限 {lc.deadline_us}us  "
+              f"-> 应答后预算占用至 到达+{lc.worst_response_us}us")
+    print("-" * 72)
+    print("合同条款：")
+    for c in contract.clauses:
+        print(f"  {c}")
+    if contract.gaps:
+        print("注意：固件当前超出允许界限，以下违约项会写进合同：")
+        for g in contract.gaps:
+            print(f"  ✗ {g}")
+        return 2
+    print("固件在允许界限内，合同全部条款可兑现。")
+    return 0
+
+
 def _cmd_deliver(args) -> int:
     prog = parse_program_file(args.program)
     board = parse_board_file(*_split_board_ref(args.board))
@@ -98,11 +127,12 @@ def _cmd_replay(args) -> int:
         event_list = json.load(fh)
     try:
         result = replay(cfg, event_list, mode=args.mode,
-                        base_dir=args.base_dir)
+                        base_dir=args.base_dir, periods=args.periods)
     except ReplayError as exc:
         print(f"回放被拒绝: {exc}", file=sys.stderr)
         return 3
-    print(f"回放记录（模式 {result.mode}，栈接法 {result.stack_model}）")
+    print(f"回放记录（模式 {result.mode}，栈接法 {result.stack_model}，"
+          f"课表 {result.periods} 格）")
     print("-" * 72)
     for rec in result.records:
         print(f"#{rec.seq} {rec.level:4s} 到达={rec.arrival:5d}us "
@@ -125,6 +155,7 @@ def _cmd_replay(args) -> int:
             "peak_bytes": result.peak_bytes,
             "capacity_bytes": result.capacity_bytes,
             "finished_at": result.finished_at,
+            "periods": result.periods,
             "records": [rec.__dict__ for rec in result.records],
             "violations": result.violations,
         }
@@ -156,6 +187,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("board", nargs="?")
     p.set_defaults(func=_cmd_analyze)
 
+    p = sub.add_parser("contract", help="打印事件服务合同（可接序列/在途占用/期限条款）")
+    p.add_argument("program")
+    p.add_argument("board")
+    p.set_defaults(func=_cmd_contract)
+
     p = sub.add_parser("deliver", help="生成可回放的交付配置 JSON")
     p.add_argument("program")
     p.add_argument("board")
@@ -164,11 +200,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--force", action="store_true", help="有非内存缺口时仍尝试交付")
     p.set_defaults(func=_cmd_deliver)
 
-    p = sub.add_parser("replay", help="用本地解释器回放短事件列，取回采样记录")
+    p = sub.add_parser("replay", help="用本地解释器在课表上回放短事件列，取回采样记录")
     p.add_argument("config")
     p.add_argument("events")
     p.add_argument("--mode")
     p.add_argument("--base-dir", default=".")
+    p.add_argument("--periods", type=int, default=1, help="课表格数（默认 1 格）")
     p.add_argument("--json-out")
     p.set_defaults(func=_cmd_replay)
 

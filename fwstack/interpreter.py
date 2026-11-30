@@ -1,8 +1,13 @@
-"""本地解释器：按交付配置回放一个采样周期内的短事件列。
+"""本地解释器：按交付配置在课表（采样周期格）上回放短事件列。
 
 VM 逐语句步进，仅在开放中断点（call 边界、irq on、region 入口）派发挂起
 事件；调用者帧原样保留在栈上，中断返回后按帧上记录的屏蔽掩码恢复现场，
 因此高打断低的嵌套返回可被真实观测。work 是函数体末尾的隐式计时语句。
+
+课表跨多格时，前台入口每格重跑一次；格与格之间的空闲段里到达的事件立即
+兑付（机器空闲），上一格没兑付完的积压自然跨过边界，把下一格的前台往后推。
+受理处签发的信用凭据（credit_allow）可按格放宽到达上界，物理兑付结果仍以
+实测回执为准。
 """
 from __future__ import annotations
 
@@ -58,6 +63,7 @@ class ReplayResult:
     overflow: bool
     finished_at: int
     records: list[EventRecord]
+    periods: int = 1
     violations: list[str] = field(default_factory=list)
 
 
@@ -74,11 +80,12 @@ def _load_sources(cfg: dict, base_dir: str):
 
 class _VM:
     def __init__(self, prog: Program, board, cfg: dict, mode: str,
-                 events: list[Event]):
+                 events: list[Event], periods: int = 1):
         self.prog = prog
         self.board = board
         self.cfg = cfg
         self.mode = mode
+        self.periods = periods
         self.model = cfg["stack_model"]
         self.events = sorted(events, key=lambda e: (e.at, -_PRIORITY[e.level]))
         self.t = 0
@@ -240,21 +247,45 @@ class _VM:
                 owner.mask = old
             # 区间内不允许直接 work（work 属于具体函数帧）
 
-    def run(self) -> ReplayResult:
-        entry = self.prog.functions[self.cfg["modes"][self.mode]]
-        self._push_frame(entry)
-        self._run()
-        # 前台结束后继续抽空：按到达时刻注入并处理周期内剩余事件
+    def _drain(self, advance_to: int | None = None) -> None:
+        """抽空已到达的挂起事件。
+
+        advance_to 给定时，机器处于空闲段：可快进到该时刻之前到达的事件
+        处继续兑付（上一格末尾的积压就这样跨过格子边界）。
+        """
         while True:
             self._inject()
             pending = [ev for ev in self.queued.values() if ev is not None]
-            if not pending:
-                break
-            level = HIGH if self.queued[HIGH] is not None else LOW
-            self.ctx = level
-            self._enter_isr(level)
+            if pending:
+                level = HIGH if self.queued[HIGH] is not None else LOW
+                self.ctx = level
+                self._enter_isr(level)
+                self._run()
+                self._leave_isr(level)
+                continue
+            if advance_to is None:
+                return
+            nxt = min((ev.at for ev in self.events
+                       if self.records[ev.seq].state == "arrived"
+                       and ev.at < advance_to),
+                      default=None)
+            if nxt is None:
+                return
+            if self.t < nxt:
+                self.t = nxt                     # 空闲快进到下一个到达点
+
+    def run(self) -> ReplayResult:
+        period = self.board.sample_period
+        entry = self.prog.functions[self.cfg["modes"][self.mode]]
+        for p in range(self.periods):
+            self._drain(advance_to=p * period)   # 上一格空闲尾到达的积压先兑付
+            if self.t < p * period:
+                self.t = p * period              # 空闲快进到本格起点
+            self._inject()
+            self._push_frame(entry)              # 前台入口每格重跑一次
             self._run()
-            self._leave_isr(level)
+            self._drain()                        # 抽空本格前台期间到达的
+        self._drain(advance_to=self.periods * period)   # 末格空闲尾到达的
         for rec in self.records.values():
             if rec.state == "arrived":
                 rec.state = "deferred_overflow"
@@ -268,6 +299,7 @@ class _VM:
             overflow=self.overflow,
             finished_at=self.t,
             records=sorted(self.records.values(), key=lambda r: r.seq),
+            periods=self.periods,
             violations=violations,
         )
 
@@ -283,30 +315,48 @@ class _VM:
                        f"超过最晚响应 {dl}us")
         if self.overflow:
             yield f"物理栈溢出：实测峰值 {self.peak}B 超过配置容量 {self.capacity}B"
-        if self.t > self.board.sample_period:
-            yield f"回放历时 {self.t}us 超过采样周期 {self.board.sample_period}us"
+        span = self.periods * self.board.sample_period
+        if self.t > span:
+            yield f"回放历时 {self.t}us 超过课表总长 {self.periods} 格 × " \
+                  f"{self.board.sample_period}us = {span}us"
 
 
 def replay(cfg: dict, event_list: list[dict], mode: str | None = None,
-           base_dir: str = ".") -> ReplayResult:
+           base_dir: str = ".", periods: int = 1,
+           credit_allow: dict | None = None) -> ReplayResult:
+    """在课表上回放事件列。
+
+    periods 为课表格数（默认 1，行为与旧版一致）；事件到达时刻按绝对时间
+    给在 [0, periods*采样周期) 内。credit_allow 是受理处签发的信用凭据：
+    {(等级, 格号): 额外可接笔数}，仅受理处在核算共享信用后使用。
+    """
     prog, board = _load_sources(cfg, base_dir)
     mode = mode or next(iter(cfg["modes"]))
     if mode not in cfg["modes"]:
         raise ReplayError(f"配置中没有模式 {mode!r}，可选 {sorted(cfg['modes'])}")
+    if periods < 1:
+        raise ReplayError(f"课表格数必须 >= 1，实际 {periods}")
+    span = periods * board.sample_period
     events = [Event(at=int(e["at"]), level=e["level"], seq=i)
               for i, e in enumerate(event_list)]
     for ev in events:
         if ev.level not in LEVELS:
             raise ReplayError(f"事件等级 {ev.level!r} 非法")
-        if not 0 <= ev.at < board.sample_period:
+        if not 0 <= ev.at < span:
             raise ReplayError(
-                f"事件 #{ev.seq} 到达 {ev.at}us 超出采样周期 [0,{board.sample_period})"
+                f"事件 #{ev.seq} 到达 {ev.at}us 超出课表范围 [0,{span})"
+                f"（{periods} 格 × {board.sample_period}us）"
             )
-    for lvl in LEVELS:
-        n = sum(1 for e in events if e.level == lvl)
-        bound = cfg["guarantees"]["arrivals_per_period"][lvl]
-        if n > bound:
-            raise ReplayError(
-                f"{lvl} 事件 {n} 个超过交付承诺的每周期 {bound} 个；该事件列不在保证范围内"
-            )
-    return _VM(prog, board, cfg, mode, events).run()
+    credit_allow = credit_allow or {}
+    for p in range(periods):
+        lo, hi = p * board.sample_period, (p + 1) * board.sample_period
+        for lvl in LEVELS:
+            n = sum(1 for e in events if e.level == lvl and lo <= e.at < hi)
+            bound = cfg["guarantees"]["arrivals_per_period"][lvl]
+            bound += int(credit_allow.get((lvl, p), 0))
+            if n > bound:
+                raise ReplayError(
+                    f"第 {p} 格 {lvl} 事件 {n} 个超过交付承诺的每周期 "
+                    f"{bound} 个；该事件列不在保证范围内"
+                )
+    return _VM(prog, board, cfg, mode, events, periods).run()

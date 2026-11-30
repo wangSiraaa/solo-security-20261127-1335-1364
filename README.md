@@ -37,16 +37,38 @@
 
 静态峰值是**安全上界**；本地回放给出某条具体事件列的实测峰值，实测永远不超过上界。
 
+## 事件服务合同与板边受理处
+
+静态分析之外，工具还能回答：**上一轮末尾的积压还没消，下一轮新来的合格事件怎样兑付？**
+
+- **事件服务合同**（`fwstack/contract.py`）：从同一份静态分析推导——每级每格
+  可接正单份额、同级挂起槽位数、由中断开放范围算出的最迟启动/最坏响应，
+  以及"已应答但没完成的请求后续还占什么"：其等级账位与处理预算保留到
+  `到达 + 最坏响应` 为止，**跨周期翻页不回收，同一保证不得重复出让**。
+- **板边受理处**（`fwstack/desk.py`）：观察口（运行模式）先按格登记预约
+  （来源核准），受理处对照合同、本地已预约时间、当前所剩队列发**接件凭据**
+  （accepted / waitlisted / rejected），获准的单子交解释器在课表上真实回放，
+  按**原名下的回执**查清是办完还是候补（待办）。
+- **两种账位政策**：`static` 为各抢占路径静态留出互不挪用的保证（迟来的普通
+  候补多等本等级未来份额）；`credit` 用两格账位管理跨期占用与**可归还的共享
+  信用**——观察口没有未处理的紧急件时，普通补单可借紧急保留容量的信用即格
+  兑付，紧急件到达即收回。两种政策按同一课表、同一板、同一接件权兑现已受理
+  的普通与紧急正单。
+
+解释器支持 `--periods N` 跨格课表：前台入口每格重跑，格间空闲段到达的事件
+立即兑付，上一格没兑付完的积压自然跨过边界把下一格前台往后推。
+
 ## 目录
 
 ```
-fwstack/            库代码（model/parser/analyzer/deliver/interpreter/cli）
+fwstack/            库代码（model/parser/analyzer/contract/desk/deliver/interpreter/cli）
 examples/
-  programs/         三份固件描述：基线 / 仅移动开放点的推迟版 / 宽区间版
+  programs/         四份固件描述：基线 / 仅移动开放点的推迟版 / 宽区间版 / 加重上游低级处理版
   boards/           板卡描述：NANO、NANO_P（外设预留）、NANO_F（纯碎片）、MID（紧响应）
   events_baseline.json  短事件列
-  demo.py           三幕端到端演示
-tests/              17 个单元测试
+  demo.py           三幕端到端演示（装板）
+  demo_desk.py      四幕受理处演示（跨期积压/保留急件/两种账位政策）
+tests/              33 个单元测试
 ```
 
 ## 快速上手
@@ -66,8 +88,18 @@ python3 -m fwstack.cli check build/cfg.json
 # 本地解释器回放短事件列，取回采样记录
 python3 -m fwstack.cli replay build/cfg.json examples/events_baseline.json --mode SAMPLE
 
+# 打印事件服务合同（可接序列 / 在途占用 / 期限条款）
+python3 -m fwstack.cli contract examples/programs/sampler.fw \
+    examples/boards/boards.fwboard:NANO
+
+# 跨格课表回放：事件按绝对时刻给，--periods 指定课表格数
+python3 -m fwstack.cli replay build/cfg.json events_cross.json --mode SAMPLE --periods 11
+
 # 一键三幕演示
 python3 examples/demo.py
+
+# 一键四幕受理处演示（积压跨格 / 保留急件 / 两种账位政策）
+python3 examples/demo_desk.py
 
 # 测试
 python3 -m unittest discover -s tests
@@ -82,7 +114,22 @@ python3 -m unittest discover -s tests
    high 最坏响应 1640us 超过 1400us，该组合被标记响应违约并禁止交付。
 3. **恢复程序、仅给新外设留内存**：同一固件放到 NANO_P，响应承诺不变；共享栈仍
    放得下，隔离栈因保留区碎片放不下，缺口精确到栈区与空闲块尺寸。NANO_F 进一步
-   演示“空闲总量够却纯因碎片失败”。
+   演示”空闲总量够却纯因碎片失败”。
+
+## 四幕受理处演示对应关系（demo_desk.py）
+
+1. **基准**：第 9 格尾来一笔普通、第 10 格刚来一笔紧急，各在自己登记的周期内，
+   都被受理并在解释器上真实兑付（跨格实交）。
+2. **加重上游低级处理**：`sampler_heavy.fw` 只把 `lo_service`
+   从 170us 加重到 1220us（静态上 high 最坏响应 1420us 超出 1400us 界限，合同
+   标注违约）。相同两单重放：普通件的处理跨过格子边界（旧积压），急件走独立
+   保留容量照常按期兑付，第 10 格新来的普通件因账位仍被在途占用而挪到待办。
+3. **恢复允许的固件界限**：回到基线固件，合法急件 U-9 先领走余量（其保证跨期
+   不回收）；U-10a 领到的是另一空格而非同一保证；U-10b 时本格紧急保证已许完，
+   不得收到同一空格的承诺，挪到待办。
+4. **两种账位政策**：同一课表/板/接件权下，静态政策让普通补单等本等级未来
+   份额（多等），信用政策借紧急余量让补单即格兑付；两笔紧急件到达时信用被
+   收回、补单回到待办。两种政策兑现已受理正单的结果完全一致。
 
 ## 描述文件文法（节选）
 
