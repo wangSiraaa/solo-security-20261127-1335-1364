@@ -171,6 +171,46 @@ def main() -> None:
     p2 = QueryEndpoint(mixed_state).person("p2", "2026-11-27")
     print("After exact A locker arrives, p2 =>", p2["locker_number"])
 
+    print_header("7. Position history: previous holder and a valid supplement")
+    from duty_tape.arbitration import ArbitrationDesk, Case, Reviewer
+
+    postings_body = (EXAMPLES / "postings" / "postings.csv").read_text(encoding="utf-8")
+    hist_state = demo_root / "postings-terminal"
+    lockers = build_artifact(
+        batch="B-POST", kind="lockers", generation=2,
+        body=read_example("new", "lockers.csv"), issued_at=NOW,
+    )
+    postings = build_artifact(
+        batch="B-POST", kind="postings", generation=1,
+        body=postings_body, issued_at=NOW, dependencies=[dependency_pin(lockers)],
+    )
+    for art in (lockers, postings):
+        seal_artifact(art, SEALER)
+    feed_artifacts(hist_state, [lockers, postings])
+    qp = QueryEndpoint(hist_state)
+    at9 = qp.handlers("REVIEW-A", "2026-11-27T09:00:00+00:00")
+    print("After supplement, 09:00 handler(s):", at9["person_ids"],
+          "lockers:", at9["locker_numbers"])
+    sealed = make_terminal(hist_state).seal_snapshot(
+        demo_root / "sealed", note="complaint dispute window"
+    )
+    print("Sealed applicable versions:", {k: (v or {}).get("generation") for k, v in sealed["sealed"].items()})
+
+    print_header("8. Private arbitration: self-recusal and a single slot")
+    desk = ArbitrationDesk(
+        [Reviewer("A", "甲", 2), Reviewer("B", "乙", 1)], ledger_path=demo_root / "arb.jsonl"
+    )
+    case = Case("C-001", filed_at="2026-11-27T09:05:00+00:00",
+                handlers=tuple(at9["person_ids"]))
+    planned = desk.plan([case])
+    print("Handler(s) at 09:00 =", list(case.handlers), "=> assignment:", planned.assignments)
+    result = desk.open(case, [case])
+    again = desk.open(case, [case])
+    print("Open then reopen:", result["status"], "/", again["status"],
+          "| slot consumed again?", again["slot_consumed"])
+    print("Applicant receipt (no recusals exposed):",
+          json.dumps(desk.public_receipt(result), ensure_ascii=False))
+
     print("\nAll demo assertions/queries completed. Run `python3 -m unittest discover -s tests -v`.")
 
 

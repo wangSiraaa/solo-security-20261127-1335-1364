@@ -8,6 +8,7 @@ import os
 from typing import Any, Dict, List
 
 from .canonical import sha256_text
+from .postings import PostingsTable
 from .receiver import RecoveryTerminal
 
 
@@ -21,6 +22,14 @@ class TableUnavailable(QueryError):
 
 class DependencyMismatch(QueryError):
     pass
+
+
+class PostingDataHeld(QueryError):
+    """A postings table exists but cannot be interpreted without a dependency.
+
+    This is deliberately distinct from "no one handled the post": a missing
+    locker dependency must hold the question, never be read as an empty set.
+    """
 
 
 def parse_csv(body: str) -> List[Dict[str, str]]:
@@ -204,3 +213,132 @@ class QueryEndpoint:
         if not result.get("abbreviation_available") and not result.get("duty_available"):
             raise TableUnavailable("neither independent contacts nor a safe duty pair is mounted")
         return result
+
+    # ------------------------------------------------------------- postings
+
+    def _postings(self) -> tuple[PostingsTable, Dict[str, Any], Dict[str, Any]]:
+        """Load the mounted postings table, enforcing its locker dependency.
+
+        Returns the parsed table plus the manifest entries for postings and
+        lockers.  If postings is mounted but its locker dependency is not the
+        active one, raises :class:`PostingDataHeld` (and never an empty result).
+        """
+        manifest = self.terminal.current_manifest()
+        entry = manifest.get("artifacts", {}).get("postings")
+        if entry is None:
+            # A verified postings artifact may exist but be held back because
+            # its locker dependency is incomplete or a different generation.
+            # That is a hold, not an empty result: never report "no handler".
+            for art in self.terminal.verified_artifacts():
+                if art["header"]["kind"] != "postings":
+                    continue
+                if self.terminal.is_revoked(art):
+                    continue
+                readiness = self.terminal.readiness_for(art)
+                if not readiness["ready"]:
+                    raise PostingDataHeld(
+                        "postings table "
+                        f"{art['artifact_id']} is verified but held: "
+                        + "; ".join(readiness["reasons"])
+                    )
+            raise TableUnavailable("postings table is not mounted")
+
+        art = self.terminal.get_artifact(entry["digest"])
+        if art is None:
+            raise QueryError("postings receipted artifact is absent from the store")
+        if self.terminal.is_revoked(art):
+            raise TableUnavailable("postings generation has been revoked")
+
+        active = manifest.get("artifacts", {})
+        for dep in entry.get("dependencies", []):
+            actual = active.get(dep["kind"], {}).get("digest")
+            if actual != dep["digest"]:
+                raise PostingDataHeld(
+                    f"postings requires {dep['kind']} {dep['artifact_id']}; "
+                    f"its dependency is missing or a different generation, "
+                    f"so the question is held rather than answered"
+                )
+
+        path = self.terminal.current / entry["file"]
+        try:
+            text = path.read_text(encoding="utf-8")
+        except FileNotFoundError as e:
+            raise TableUnavailable("postings table file is missing") from e
+        if sha256_text(text) != entry.get("body_sha256"):
+            raise QueryError("postings mounted file failed its body hash check")
+        if text != art.get("body"):
+            raise QueryError("postings mounted file differs from its receipted artifact")
+        return PostingsTable(text), entry, active
+
+    def postings(self) -> Dict[str, Any]:
+        table, entry, _active = self._postings()
+        result = table.to_dict()
+        result.update(
+            {
+                "postings_artifact_id": entry["artifact_id"],
+                "postings_digest": entry["digest"],
+                "generation": entry["generation"],
+                "batch": entry["batch"],
+            }
+        )
+        return result
+
+    def handlers(
+        self,
+        post_id: str,
+        start: str,
+        end: str | None = None,
+    ) -> Dict[str, Any]:
+        """Who actually handled ``post_id`` in ``[start, end)``.
+
+        The result is derived only from the mounted, receipted postings table
+        and includes locker numbers resolved through the *same* mounted locker
+        dependency.  A missing dependency raises :class:`PostingDataHeld`.
+        """
+        table, entry, active = self._postings()
+        if not table.has_post(post_id):
+            raise QueryError(f"no post {post_id!r} in mounted postings history")
+
+        handlers = table.handlers_between(post_id, start, end)
+
+        locker_ids = sorted(
+            {lid for h in handlers for lid in h.get("locker_ids", [])}
+        )
+        locker_numbers: Dict[str, str] = {}
+        missing_lockers: List[str] = []
+        lockers_entry = active.get("lockers")
+        if locker_ids:
+            if lockers_entry is None:
+                raise PostingDataHeld("postings reference locker ids but no locker table is mounted")
+            locker_rows = self._table("lockers")
+            assert locker_rows is not None
+            by_id = {r.get("locker_id"): r for r in locker_rows["rows"]}
+            for lid in locker_ids:
+                row = by_id.get(lid)
+                if row is None:
+                    missing_lockers.append(lid)
+                else:
+                    locker_numbers[lid] = row.get("locker_number") or row.get("number")
+
+        for h in handlers:
+            h["locker_numbers"] = [
+                locker_numbers[lid] for lid in h.get("locker_ids", []) if lid in locker_numbers
+            ]
+
+        interval_end = (end if end not in (None, "") else start)
+        is_point = end in (None, "") or end == start
+        return {
+            "post_id": post_id,
+            "start": start,
+            "end": end,
+            "interval": (f"at {start}" if is_point else f"[{start}, {interval_end})"),
+            "handlers": handlers,
+            "person_ids": [h["person_id"] for h in handlers],
+            "locker_numbers": locker_numbers,
+            "missing_lockers": missing_lockers,
+            "diagnostics": table.diagnostics,
+            "postings_artifact_id": entry["artifact_id"],
+            "postings_digest": entry["digest"],
+            "generation": entry["generation"],
+            "lockers_artifact_id": lockers_entry["artifact_id"] if lockers_entry else None,
+        }

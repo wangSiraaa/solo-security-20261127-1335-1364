@@ -47,10 +47,12 @@ def cmd_issue(args: argparse.Namespace) -> int:
     contacts_spec = _parse_table_spec(args.contacts)
     lockers_spec = _parse_table_spec(args.lockers)
     duty_spec = _parse_table_spec(args.duty)
+    postings_spec = _parse_table_spec(getattr(args, "postings", None))
 
     contacts = None
     lockers = None
     duty = None
+    postings = None
 
     if contacts_spec:
         path, gen = contacts_spec
@@ -92,6 +94,24 @@ def cmd_issue(args: argparse.Namespace) -> int:
         # Desired tape order: independently useful contacts first, then the
         # duty dependency and duty itself.
         artifacts.append(duty)
+
+    if postings_spec:
+        # Position history is pinned to the exact locker generation it refers
+        # to; without that piece the receiver must hold the postings, not
+        # interpret a missing dependency as "no one handled the post".
+        if lockers is None:
+            raise SystemExit("issuing postings requires --lockers in the same issuance")
+        path, gen = postings_spec
+        postings = build_artifact(
+            batch=args.batch,
+            kind="postings",
+            generation=gen,
+            body=Path(path).read_text(encoding="utf-8"),
+            issued_at=now,
+            dependencies=[dependency_pin(lockers)],
+        )
+        seal_artifact(postings, sealer)
+        artifacts.append(postings)
 
     if args.order:
         rank = {kind: i for i, kind in enumerate(args.order.split(","))}
@@ -152,6 +172,10 @@ def cmd_query(args: argparse.Namespace) -> int:
         result = endpoint.duty_roster(args.date)
     elif args.query_kind == "person":
         result = endpoint.person(args.identifier, args.date)
+    elif args.query_kind == "postings":
+        result = endpoint.postings()
+    elif args.query_kind == "handlers":
+        result = endpoint.handlers(args.post_id, args.start, args.end)
     else:  # pragma: no cover - argparse enforces this
         raise SystemExit("unknown query")
     _print_json(result)
@@ -202,6 +226,79 @@ def cmd_history(args: argparse.Namespace) -> int:
 def cmd_tail_failed(args: argparse.Namespace) -> int:
     terminal = RecoveryTerminal(args.root, sealer=_sealer(args))
     _print_json(terminal.tail_failed(args.note))
+    return 0
+
+
+def cmd_seal(args: argparse.Namespace) -> int:
+    terminal = RecoveryTerminal(args.root, sealer=_sealer(args))
+    kinds = tuple(k.strip() for k in args.kinds.split(",") if k.strip())
+    _print_json(
+        terminal.seal_snapshot(
+            args.to,
+            kinds=kinds,
+            note=args.note,
+            sealed_by=args.sealed_by,
+        )
+    )
+    return 0
+
+
+def _load_private(path: str) -> Dict[str, Any]:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _private_desk(args: argparse.Namespace):
+    from .arbitration import ArbitrationDesk, Case, Reviewer
+
+    data = _load_private(args.private)
+    ledger = args.ledger or str(Path(args.root) / "arbitration-ledger.jsonl")
+    desk = ArbitrationDesk.from_private(data, ledger_path=ledger)
+    cases = [Case.from_mapping(c) for c in data.get("cases", [])]
+    return desk, cases
+
+
+def _attach_handlers(args: argparse.Namespace, cases: List[Any]) -> List[Any]:
+    """Resolve each case's handling people from the mounted postings history.
+
+    Only cases that carry ``post_id``/``start`` (and optional ``end``) are
+    resolved; explicit ``handlers`` in the private data are kept as-is.  A
+    missing locker dependency propagates as a held error rather than an empty
+    handling set.
+    """
+    endpoint = QueryEndpoint(
+        args.root,
+        terminal=RecoveryTerminal(args.root, sealer=_sealer(args)),
+    )
+    resolved: List[Any] = []
+    for case in cases:
+        if case.post_id and case.start and not case.handlers:
+            h = endpoint.handlers(case.post_id, case.start, case.end)
+            resolved.append(case.with_handlers(h["person_ids"]))
+        else:
+            resolved.append(case)
+    return resolved
+
+
+def cmd_arb_plan(args: argparse.Namespace) -> int:
+    desk, cases = _private_desk(args)
+    if args.resolve_handlers:
+        cases = _attach_handlers(args, cases)
+    _print_json(desk.plan(cases).to_dict())
+    return 0
+
+
+def cmd_arb_open(args: argparse.Namespace) -> int:
+    desk, cases = _private_desk(args)
+    if args.resolve_handlers:
+        cases = _attach_handlers(args, cases)
+    target = next((c for c in cases if c.case_id == args.case), None)
+    if target is None:
+        raise SystemExit(f"case {args.case!r} is not in the private filing sequence")
+    result = desk.open(target, cases, reviewer=args.reviewer)
+    if args.public:
+        _print_json(desk.public_receipt(result))
+    else:
+        _print_json(result)
     return 0
 
 
@@ -302,9 +399,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--contacts")
     sp.add_argument("--lockers")
     sp.add_argument("--duty")
+    sp.add_argument("--postings")
     sp.add_argument("--out", required=True)
     sp.add_argument("--now")
-    sp.add_argument("--order", default="contacts,lockers,duty")
+    sp.add_argument("--order", default="contacts,lockers,duty,postings")
     sp.set_defaults(func=cmd_issue)
 
     sp = sub.add_parser("feed", help="feed one tape segment or whole tape")
@@ -331,6 +429,11 @@ def build_parser() -> argparse.ArgumentParser:
     qp = qsub.add_parser("person")
     qp.add_argument("identifier")
     qp.add_argument("--date")
+    qp = qsub.add_parser("postings", help="mounted position-history timeline")
+    qh = qsub.add_parser("handlers", help="who handled a post in [start, end)")
+    qh.add_argument("post_id")
+    qh.add_argument("start")
+    qh.add_argument("end", nargs="?")
     q.set_defaults(func=cmd_query)
 
     sp = sub.add_parser("pin")
@@ -363,6 +466,40 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("tail-failed")
     sp.add_argument("--note", default="tail of recovery tape was unreadable")
     sp.set_defaults(func=cmd_tail_failed)
+
+    sp = sub.add_parser("seal", help="freeze the applicable mounted versions for a complaint")
+    sp.add_argument("--to", required=True)
+    sp.add_argument("--kinds", default="duty,lockers,postings")
+    sp.add_argument("--note", default="")
+    sp.add_argument("--sealed-by", default="review-desk")
+    sp.set_defaults(func=cmd_seal)
+
+    sp = sub.add_parser("arb-plan", help="private: plan review-seat assignment (no ledger writes)")
+    sp.add_argument("--private", required=True)
+    sp.add_argument("--ledger")
+    sp.add_argument(
+        "--resolve-handlers",
+        action="store_true",
+        help="fill case handlers from the mounted postings history",
+    )
+    sp.set_defaults(func=cmd_arb_plan)
+
+    sp = sub.add_parser("arb-open", help="private: open a named case (consumes one slot once)")
+    sp.add_argument("--private", required=True)
+    sp.add_argument("--ledger")
+    sp.add_argument("--case", required=True)
+    sp.add_argument("--reviewer")
+    sp.add_argument(
+        "--resolve-handlers",
+        action="store_true",
+        help="fill case handlers from the mounted postings history",
+    )
+    sp.add_argument(
+        "--public",
+        action="store_true",
+        help="print the applicant-facing receipt without recusal details",
+    )
+    sp.set_defaults(func=cmd_arb_open)
 
     sp = sub.add_parser("clear-tmp")
     sp.set_defaults(func=cmd_clear_tmp)

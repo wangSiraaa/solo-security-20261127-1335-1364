@@ -661,6 +661,24 @@ class RecoveryTerminal:
                     ),
                 )
 
+        # Postings history depends on the exact locker generation it pins.
+        # Mount it only as a complete group; if the locker dependency is
+        # missing a piece, or conflicts with the duty pair already chosen,
+        # hold the postings table back rather than misinterpret it.
+        postings_blocked: List[Dict[str, Any]] = []
+        selected_postings = self._choose_postings(
+            by_digest, selection, current_arts
+        )
+        if selected_postings is not None:
+            art, readiness = selected_postings
+            if readiness["ready"]:
+                for dep_obj in art["header"].get("dependencies", []):
+                    dep = Dependency.from_header(dep_obj)
+                    selection[dep.kind] = by_digest[dep.digest]
+                selection["postings"] = art
+            else:
+                postings_blocked.append(readiness)
+
         old_digests = {k: v.get("digest") for k, v in current_arts.items()}
         new_digests = {k: a["digest"] for k, a in selection.items()}
         switched = old_digests != new_digests
@@ -673,7 +691,48 @@ class RecoveryTerminal:
             "catalog_version": manifest.get("version"),
             "active": {k: v.get("digest") for k, v in manifest.get("artifacts", {}).items()},
             "blocked": blocked,
+            "postings_blocked": postings_blocked,
         }
+
+    def _choose_postings(
+        self,
+        by_digest: Dict[str, Dict[str, Any]],
+        selection: Dict[str, Dict[str, Any]],
+        current_arts: Dict[str, Any],
+    ) -> tuple[Dict[str, Any], Dict[str, Any]] | None:
+        """Pick the newest mountable postings table, if any.
+
+        A postings table is only mountable when its exact pinned locker
+        dependency resolves *and* does not contradict a locker generation
+        already selected for the duty pair.
+        """
+        postings = [a for a in by_digest.values() if a["header"]["kind"] == "postings"]
+        if not postings:
+            return None
+        current_posting = current_arts.get("postings", {}).get("digest")
+
+        def key(a: Dict[str, Any]) -> tuple:
+            h = a["header"]
+            return (
+                int(h["generation"]),
+                1 if a["digest"] == current_posting else 0,
+                h.get("issued_at", ""),
+                a["digest"],
+            )
+
+        chosen = max(postings, key=key)
+        readiness = self.readiness_for(chosen)
+        selected_lockers = selection.get("lockers", {}).get("digest")
+        if selected_lockers is not None:
+            for dep_obj in chosen["header"].get("dependencies", []):
+                dep = Dependency.from_header(dep_obj)
+                if dep.kind == "lockers" and dep.digest != selected_lockers:
+                    readiness = dict(readiness)
+                    readiness["ready"] = False
+                    readiness["reasons"] = list(readiness["reasons"]) + [
+                        "lockers generation conflicts with the active duty pair"
+                    ]
+        return chosen, readiness
 
     # ------------------------------------------------------------ copies/tmp
 
@@ -731,6 +790,55 @@ class RecoveryTerminal:
             copied_by=copied_by,
         )
 
+    def seal_snapshot(
+        self,
+        destination: str | os.PathLike[str],
+        *,
+        kinds: Sequence[str] = ("duty", "lockers", "postings"),
+        note: str = "",
+        sealed_by: str = "review-desk",
+    ) -> Dict[str, Any]:
+        """Freeze the applicable mounted versions for a disputed period.
+
+        Copies the currently *active* files for ``kinds`` into ``destination``
+        together with their receipted digests, then records the snapshot in the
+        append-only ledger.  Sealing never mutates or unmounts the source; it
+        only preserves what was actually mounted when the complaint arrived.
+        Kinds that are not active are recorded as absent, not as empty data.
+        """
+        manifest = self.current_manifest()
+        dest = Path(destination)
+        dest.mkdir(parents=True, exist_ok=True)
+        sealed: Dict[str, Any] = {}
+        for kind in kinds:
+            entry = manifest.get("artifacts", {}).get(kind)
+            if entry is None:
+                sealed[kind] = None
+                continue
+            source = self.current / entry["file"]
+            if not source.exists():
+                raise RecoveryError(f"active {kind} file is missing: {source}")
+            target = dest / f"{kind}.csv"
+            shutil.copy2(source, target)
+            digest = sha256_bytes(target.read_bytes())
+            sealed[kind] = {
+                "artifact_id": entry["artifact_id"],
+                "digest": entry["digest"],
+                "batch": entry["batch"],
+                "generation": entry["generation"],
+                "sealed_file": str(target),
+                "sealed_file_sha256": digest,
+                "body_sha256": entry["body_sha256"],
+            }
+        event = self._event(
+            "duty_snapshot_sealed",
+            destination=str(dest),
+            sealed={k: (v["digest"] if v else None) for k, v in sealed.items()},
+            note=note,
+            sealed_by=sealed_by,
+        )
+        return {"destination": str(dest), "sealed": sealed, "event": event}
+
     def tail_failed(self, note: str = "tail record unreadable") -> Dict[str, Any]:
         event = self._event("tail_failure_recorded", note=note)
         manifest = self.current_manifest()
@@ -752,11 +860,16 @@ class RecoveryTerminal:
         manifest = self.current_manifest()
         arts = self.verified_artifacts()
         readiness = []
+        postings_readiness = []
         for art in arts:
             if art["header"]["kind"] == "duty":
                 r = self.readiness_for(art)
                 r["revoked"] = self.is_revoked(art)
                 readiness.append(r)
+            elif art["header"]["kind"] == "postings":
+                r = self.readiness_for(art)
+                r["revoked"] = self.is_revoked(art)
+                postings_readiness.append(r)
         staged = []
         if self.staging.exists():
             for p in self.staging.glob("*.json"):
@@ -793,6 +906,7 @@ class RecoveryTerminal:
                 )
             ],
             "duty_readiness": readiness,
+            "postings_readiness": postings_readiness,
             "staged": staged,
             "pins": self.pins(),
             "revocations": self.revocation_targets(),

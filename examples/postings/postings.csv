@@ -1,0 +1,4 @@
+record_id,post_id,person_id,name,locker_id,start,end,action,target,note
+r1,REVIEW-A,A,甲,L1,2026-11-27T08:00:00+00:00,2026-11-27T10:00:00+00:00,,,morning duty
+r2,REVIEW-A,B,乙,L2,2026-11-27T10:00:00+00:00,,,,
+r3,REVIEW-A,B,乙,L2,2026-11-27T09:00:00+00:00,,supplement,r2,handover corrected to 09:00
