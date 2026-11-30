@@ -40,13 +40,62 @@
 ## 目录
 
 ```
-fwstack/            库代码（model/parser/analyzer/deliver/interpreter/cli）
+fwstack/            库代码（model/parser/analyzer/deliver/interpreter/cli
+                    contract/supervisor/monitor）
 examples/
   programs/         三份固件描述：基线 / 仅移动开放点的推迟版 / 宽区间版
   boards/           板卡描述：NANO、NANO_P（外设预留）、NANO_F（纯碎片）、MID（紧响应）
-  events_baseline.json  短事件列
+  events_baseline.json             短事件列
+  events_contract_positive.json    正单：封闭区到达、按预约等待后完成
+  events_contract_fault.json       故障列：低级样件可被抽掉最后写入证物
   demo.py           三幕端到端演示
-tests/              17 个单元测试
+tests/              38 个单元测试
+```
+
+## 进度合同与值班台（业务状态与板子健康分离）
+
+板子正常运行（中断照常返回、心跳照走）不等于每张样单都到位：低级样件可能
+永远到不了最后一个应写入的点；反过来，受理人在预约单里允许一次等待展示灯
+回执，中途暂停并不代表故障。`contract` / `supervisor` / `monitor` 三个模块
+把“板子活着”与“业务卡住”分开裁决：
+
+- **分析席 `contract`**：从装入模式、关键事件、程序开放点与有限等待上界
+  （最长封闭区间 W_L），为解释器将接到的每一张样单（high=回声 `echo`、
+  low=采样 `sample`）生成可执行的进度合同：受理 → 业务节点/开放点等待 →
+  最后写入点。一个监督周期给每张样单**两格采集预算**，受理与提交各受资一格，
+  中间 work 节点无预算（只能“未见”），等待不耗预算。
+- **值班台 `supervisor`**：独立持有展演当前允许的等待与可复位部位，消费合同
+  与现场回放事实。事实按时间戳投递，`tick(now)` 只看得见 now 之前的事实，
+  因此同一张单在两次进度确认之间会先呈现“允许等待/推进中”，越过固定期限
+  （板卡 deadline）仍缺最后写入点才判卡。它只处置卡住的那一项，把另一项继续
+  产生的样本交给另一名领件员（`echo_clerk` / `sample_clerk`）。
+- **两种证法 `monitor`**，值班台裁决逻辑共用：
+  - `firmware`：在固件业务节点记账，实际写点付采样预算（`FirmwareProbe` 挂在
+    解释器可选钩子上，`progress=None` 时回放行为完全不变）；
+  - `external`：独立监督台只核对取件序号、真实到达与提交证物，不改任何函数，
+    承担外部证物延迟与“未见”状态的判断义务。
+- **到期处置**：缺最后写入证物 → 停发该样单并请求**有限复位**（仅本展演，
+  相邻展演不动）；若该部位维修权限已被值班台锁定，则只能挂维修单，自行复位
+  会被驳回，更不能擅动旁边那场。
+
+```bash
+# 分析席出合同（每级中断一张样单，含里程碑/等待上界/固定期限/预算格）
+python3 -m fwstack.cli contract examples/programs/sampler.fw \
+    examples/boards/boards.fwboard:NANO --mode SAMPLE --out build/contract_snapshot.json
+
+# 正单：两次确认之间先“允许等待”，固定期限内完成，不触发复位
+python3 -m fwstack.cli supervise build/nano_sampler_shared.json \
+    examples/events_contract_positive.json --mode SAMPLE --method firmware
+
+# 故障：抽掉 low 最后写入证物、保留 high 回声 -> 到期停发 low 并请求有限复位
+python3 -m fwstack.cli supervise build/nano_sampler_shared.json \
+    examples/events_contract_fault.json --mode SAMPLE \
+    --method external --drop-evidence low
+
+# 同一故障但 low 部位维修权限锁定 -> 只能挂维修，不能自行复位、不波及 high
+python3 -m fwstack.cli supervise build/nano_sampler_shared.json \
+    examples/events_contract_fault.json --mode SAMPLE \
+    --drop-evidence low --lock-site low --json-out build/supervision_fault.json
 ```
 
 ## 快速上手
@@ -70,7 +119,7 @@ python3 -m fwstack.cli replay build/cfg.json examples/events_baseline.json --mod
 python3 examples/demo.py
 
 # 测试
-python3 -m unittest discover -s tests
+python3 -m unittest discover -s tests   # 38 个：17 原有 + 21 合同/值班台
 ```
 
 ## 三幕演示对应关系

@@ -10,6 +10,7 @@ import os
 from dataclasses import dataclass, field
 
 from .deliver import verify_fingerprints
+from .contract import ACCEPT, SUBMIT, WAIT, WORK
 from .model import HIGH, LOW, LEVELS, Function, Program
 from .parser import parse_board_file, parse_program_file
 
@@ -74,13 +75,16 @@ def _load_sources(cfg: dict, base_dir: str):
 
 class _VM:
     def __init__(self, prog: Program, board, cfg: dict, mode: str,
-                 events: list[Event]):
+                 events: list[Event], progress=None):
         self.prog = prog
         self.board = board
         self.cfg = cfg
         self.mode = mode
         self.model = cfg["stack_model"]
         self.events = sorted(events, key=lambda e: (e.at, -_PRIORITY[e.level]))
+        # progress(seq, level, kind, t, label, open_point)：固件业务节点记账钩子，
+        # None 时解释器行为与无合同回放完全一致。
+        self.progress = progress
         self.t = 0
         self.ctx = "fg"                                    # fg / low / high
         self.stacks: dict[str, list[Frame]] = {"fg": [], HIGH: [], LOW: []}
@@ -143,6 +147,11 @@ class _VM:
             self._run()
             self._leave_isr(choice)
 
+    def _emit(self, seq: int, level: str, kind: str, label: str,
+              open_point: str | None = None) -> None:
+        if self.progress is not None:
+            self.progress(seq, level, kind, self.t, label, open_point)
+
     def _enter_isr(self, level: str) -> None:
         ev = self.queued[level]
         self.queued[level] = None
@@ -153,6 +162,7 @@ class _VM:
         self._active_events.append(ev.seq)
         fn = self.prog.functions[self.prog.isrs[level].handler]
         self._push_frame(fn)                       # 处理函数从全关状态起步
+        self._emit(ev.seq, level, ACCEPT, f"{fn.name} 受理样单")
 
     def _leave_isr(self, level: str) -> None:
         seq = self._active_events.pop()
@@ -160,6 +170,8 @@ class _VM:
         rec.finished = self.t
         rec.response = self.t - rec.arrival
         rec.state = "served"
+        self._emit(seq, level, SUBMIT,
+                   f"{self.prog.functions[self.prog.isrs[level].handler].name} 最后写入点")
         # 处理函数帧已在 _run 退出时弹出；防御式清空残留
         self.stacks[level].clear()
         self.ctx = LOW if self.stacks[LOW] else "fg"
@@ -188,6 +200,10 @@ class _VM:
             if kind == "work":
                 self.t += st[1]
                 self._inject()                      # 时间推进后新事件可能已到达
+                if self.ctx != "fg" and self._active_events:
+                    # 业务节点经过：记账式实现要在此付采样预算写点
+                    self._emit(self._active_events[-1], self.ctx, WORK,
+                               f"{frame.func.name} 业务节点")
             elif kind == "call":
                 callee = self.prog.functions[st[1]]
                 if not self._eligible(callee):
@@ -203,11 +219,19 @@ class _VM:
                 frame.mask = frozenset(cur)
                 frame.in_region = False
                 if action == "on":
+                    if self.ctx != "fg" and self._active_events:
+                        self._emit(self._active_events[-1], self.ctx, WAIT,
+                                   f"{frame.func.name} 开放中断等待回执",
+                                   f"irq_on:{frame.func.name}:{frame.pc - 1}")
                     self._pump()                   # irq on 是开放中断点
             elif kind == "region":
                 region = st[1]
                 frame.in_region = True
                 frame.mask = frozenset(region.mask)
+                if self.ctx != "fg" and self._active_events:
+                    self._emit(self._active_events[-1], self.ctx, WAIT,
+                               f"区间 {region.name} 入口等待回执",
+                               f"region:{region.name}@{frame.func.name}:{frame.pc - 1}")
                 self._pump()                       # region 入口是开放中断点
                 self._run_region(region.body, frame)
                 frame.in_region = False
@@ -231,6 +255,10 @@ class _VM:
                     (cur.add if action == "on" else cur.discard)(lvl)
                 owner.mask = frozenset(cur)
                 if action == "on":
+                    if self.ctx != "fg" and self._active_events:
+                        self._emit(self._active_events[-1], self.ctx, WAIT,
+                                   f"{owner.func.name} 区间内开放中断",
+                                   f"irq_on:{owner.func.name}:region")
                     self._pump()
             elif kind == "region":
                 old = owner.mask
@@ -288,7 +316,8 @@ class _VM:
 
 
 def replay(cfg: dict, event_list: list[dict], mode: str | None = None,
-           base_dir: str = ".") -> ReplayResult:
+           base_dir: str = ".", progress=None,
+           drop_evidence: set[str] | None = None) -> ReplayResult:
     prog, board = _load_sources(cfg, base_dir)
     mode = mode or next(iter(cfg["modes"]))
     if mode not in cfg["modes"]:
@@ -309,4 +338,12 @@ def replay(cfg: dict, event_list: list[dict], mode: str | None = None,
             raise ReplayError(
                 f"{lvl} 事件 {n} 个超过交付承诺的每周期 {bound} 个；该事件列不在保证范围内"
             )
-    return _VM(prog, board, cfg, mode, events).run()
+    vm = _VM(prog, board, cfg, mode, events, progress=progress)
+    result = vm.run()
+    # 故障注入：抽掉指定等级的最后写入证物（提交点事实不到达值班台），
+    # 其余等级与受理事实原样保留，模拟同一块板上只坏一项的现场。
+    if drop_evidence:
+        for rec in result.records:
+            if rec.level in drop_evidence:
+                rec.state = "evidence_withheld"
+    return result

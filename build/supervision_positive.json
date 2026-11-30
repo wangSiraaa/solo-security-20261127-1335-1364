@@ -1,0 +1,83 @@
+{
+  "method": "firmware",
+  "mode": "SAMPLE",
+  "dropped_evidence": [],
+  "verdicts": [
+    {
+      "level": "high",
+      "ticket": "echo",
+      "seq": 2,
+      "state": "waiting_allowed",
+      "now": 1090,
+      "detail": "#2 在开放点等待展示灯回执，受理后已等 140us <= 允许上界 950us，暂停不是故障",
+      "clerk": "echo_clerk"
+    },
+    {
+      "level": "low",
+      "ticket": "sample",
+      "seq": 1,
+      "state": "running",
+      "now": 1090,
+      "detail": "#1 推进中；可见业务点 0 个，未见 0 个，未见不等于缺失",
+      "clerk": "sample_clerk"
+    },
+    {
+      "level": "high",
+      "ticket": "echo",
+      "seq": 2,
+      "state": "completed",
+      "now": 4001,
+      "detail": "#2 在固定期限 1400us 内完成最后写入点（提交于 1770us）",
+      "clerk": "echo_clerk"
+    },
+    {
+      "level": "low",
+      "ticket": "sample",
+      "seq": 1,
+      "state": "completed",
+      "now": 4001,
+      "detail": "#1 在固定期限 3000us 内完成最后写入点（提交于 1950us）",
+      "clerk": "sample_clerk"
+    }
+  ],
+  "stop_issue": [],
+  "locked_sites": [],
+  "reset_log": [],
+  "maintenance_tickets": [],
+  "clerks": {
+    "echo_clerk": [
+      {
+        "seq": 0,
+        "level": "high",
+        "kind": "submit",
+        "t": 1150,
+        "label": "hi_isr 最后写入点",
+        "open_point": null,
+        "visible": true,
+        "source": "firmware"
+      },
+      {
+        "seq": 2,
+        "level": "high",
+        "kind": "submit",
+        "t": 1770,
+        "label": "hi_isr 最后写入点",
+        "open_point": null,
+        "visible": true,
+        "source": "firmware"
+      }
+    ],
+    "sample_clerk": [
+      {
+        "seq": 1,
+        "level": "low",
+        "kind": "submit",
+        "t": 1950,
+        "label": "lo_isr 最后写入点",
+        "open_point": null,
+        "visible": true,
+        "source": "firmware"
+      }
+    ]
+  }
+}

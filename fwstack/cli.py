@@ -3,13 +3,22 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from .analyzer import analyze
+from .contract import build_contracts
 from .deliver import build_config, load_config, save_config, verify_fingerprints
 from .interpreter import ReplayError, replay
-from .model import ISOLATED, SHARED
+from .model import ISOLATED, SHARED, LEVELS
+from .monitor import EXTERNAL, FIRMWARE, run_external, run_firmware
 from .parser import parse_board_file, parse_program_file
+from .supervisor import (
+    COMPLETED,
+    STUCK_MAINTENANCE_ONLY,
+    STUCK_RESET_REQUESTED,
+    WAITING_ALLOWED,
+)
 
 
 def _print_analysis(result) -> None:
@@ -144,6 +153,125 @@ def _cmd_check(args) -> int:
     return 0
 
 
+def _print_contract(contracts) -> None:
+    print(f"进度合同（程序 {contracts.program} / 板卡 {contracts.board} / "
+          f"模式 {contracts.mode}）")
+    print("=" * 72)
+    print(f"监督周期 {contracts.supervision_period_us}us；每张样单采集预算 "
+          f"{contracts.total_budget_slots} 格（受理/提交各一，中间业务节点无预算=未见）")
+    for lvl in LEVELS:
+        tc = contracts.tickets[lvl]
+        print(f"\n[样单 {tc.ticket}({lvl})] 固定期限 {tc.term_us}us，"
+              f"允许等待 {tc.allowed_waits} 次，最坏响应上界 {tc.max_response_us}us")
+        for m in tc.milestones:
+            fund = "受资写点" if m.funded else "无预算/等待"
+            extra = f" 等待上界 {m.max_wait_us}us" if m.max_wait_us else ""
+            print(f"  {m.code} [{m.kind:6s}] {m.label}（{fund}）{extra}")
+
+
+def _cmd_contract(args) -> int:
+    prog = parse_program_file(args.program)
+    board = parse_board_file(*_split_board_ref(args.board))
+    result = analyze(prog, board)
+    contracts = build_contracts(result, args.mode)
+    _print_contract(contracts)
+    if args.out:
+        contracts.save(args.out)
+        print(f"\n已写出合同 {args.out}")
+    return 0
+
+
+def _print_desk(desk, now: int, latest: list | None = None) -> None:
+    print("-" * 72)
+    shown = latest if latest is not None else desk.verdicts
+    for v in shown:
+        tag = {
+            COMPLETED: "完成",
+            WAITING_ALLOWED: "允许等待",
+            STUCK_RESET_REQUESTED: "到期-请求有限复位",
+            STUCK_MAINTENANCE_ONLY: "到期-仅挂维修",
+        }.get(v.state, v.state)
+        print(f"[{v.ticket} #{v.seq} -> 领件员 {v.clerk}] {tag} @ {v.now}us")
+        print(f"    {v.detail}")
+    for lvl, clerk in desk.clerks.items():
+        print(f"领件员 {clerk.name} 已收 {len(clerk.received)} 份"
+              f"（{'本展演样本' if clerk.received else '尚无最后写入点'}）")
+    if desk.stop_issue:
+        print(f"已停发展演: {sorted(desk.stop_issue)}")
+    for note in desk.reset_log:
+        print(f"  ↺ {note}")
+    for note in desk.maintenance_tickets:
+        print(f"  🔧 {note}")
+
+
+def _cmd_supervise(args) -> int:
+    cfg = load_config(args.config)
+    with open(args.events, "r", encoding="utf-8") as fh:
+        events = json.load(fh)
+    prog = parse_program_file(
+        os.path.join(args.base_dir, cfg["program"]["path"])
+        if not os.path.isabs(cfg["program"]["path"]) else cfg["program"]["path"]
+    )
+    board = parse_board_file(
+        os.path.join(args.base_dir, cfg["board"]["path"])
+        if not os.path.isabs(cfg["board"]["path"]) else cfg["board"]["path"],
+        cfg["board"]["name"],
+    )
+    contracts = build_contracts(analyze(prog, board), args.mode or next(iter(cfg["modes"])))
+    drop = set(args.drop_evidence or [])
+    runner = run_firmware if args.method == FIRMWARE else run_external
+    try:
+        desk, rep = runner(cfg, contracts, events,
+                           contracts.mode, base_dir=args.base_dir,
+                           drop_evidence=drop)
+    except ReplayError as exc:
+        print(f"回放被拒绝: {exc}", file=sys.stderr)
+        return 3
+    if args.lock_site:
+        for lvl in args.lock_site:
+            site = desk.lock_site(lvl)
+            print(f"值班台已锁定部位 {site} 的维修权限")
+    # 第一次进度确认：落在最早受理与最早等待/提交之间，专门捕捉“按预约
+    # 等待展示灯回执”的中间态；没有等待点时也能看到推进中。
+    started = sorted(r.started for r in rep.records if r.started is not None)
+    finished = sorted(r.finished for r in rep.records if r.finished is not None)
+    if started and finished:
+        facts = desk.observer.facts if desk.observer is not None else []
+        wait_ts = sorted(f.t for f in facts if f.kind == "wait" and f.t >= started[0])
+        if wait_ts:
+            mid = wait_ts[0]            # 等待点已可见、提交未到：正好核对允许等待
+        else:
+            mid = started[0] + max(1, (finished[0] - started[0]) // 2)
+        latest = desk.tick(mid)
+        print(f"-- 进度确认 @ {mid}us（固定期限内，两次确认之间）--")
+        _print_desk(desk, mid, latest)
+    # 第二次确认走到所有固定期限之后，做终局裁决
+    end = max(r.arrival + contracts.tickets[r.level].term_us
+              for r in rep.records) + 1
+    print(f"-- 终局确认 @ {end}us（越过全部固定期限）--")
+    latest = desk.tick(end)
+    _print_desk(desk, end, latest)
+    print(f"\n监督方式={args.method}（模式 {contracts.mode}，"
+          f"故障注入抽证: {sorted(drop) or '无'}）")
+    if args.json_out:
+        data = {
+            "method": args.method,
+            "mode": contracts.mode,
+            "dropped_evidence": sorted(drop),
+            "verdicts": [v.__dict__ for v in desk.verdicts],
+            "stop_issue": sorted(desk.stop_issue),
+            "locked_sites": sorted(desk.locked_sites),
+            "reset_log": desk.reset_log,
+            "maintenance_tickets": desk.maintenance_tickets,
+            "clerks": {c.name: [f.__dict__ for f in c.received]
+                       for c in desk.clerks.values()},
+        }
+        with open(args.json_out, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=2)
+        print(f"值班台裁决已留档 {args.json_out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="fwstack",
@@ -176,6 +304,26 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("config")
     p.add_argument("--base-dir", default=".")
     p.set_defaults(func=_cmd_check)
+
+    p = sub.add_parser("contract", help="分析席为每级中断生成可执行进度合同")
+    p.add_argument("program")
+    p.add_argument("board")
+    p.add_argument("--mode", required=True)
+    p.add_argument("--out")
+    p.set_defaults(func=_cmd_contract)
+
+    p = sub.add_parser("supervise", help="值班台消费合同与回放事实，裁决等待/卡住/复位")
+    p.add_argument("config")
+    p.add_argument("events")
+    p.add_argument("--mode")
+    p.add_argument("--base-dir", default=".")
+    p.add_argument("--method", choices=[FIRMWARE, EXTERNAL], default=EXTERNAL)
+    p.add_argument("--drop-evidence", nargs="*", choices=LEVELS,
+                   help="抽掉指定等级的最后写入证物，模拟该展演卡住")
+    p.add_argument("--lock-site", nargs="*", choices=LEVELS,
+                   help="锁定指定展演部位的维修权限（只能挂维修，不能自行复位）")
+    p.add_argument("--json-out", help="把值班台裁决留档为 JSON")
+    p.set_defaults(func=_cmd_supervise)
 
     args = parser.parse_args(argv)
     return args.func(args)

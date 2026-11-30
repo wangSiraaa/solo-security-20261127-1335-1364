@@ -1,0 +1,80 @@
+{
+  "method": "external",
+  "mode": "SAMPLE",
+  "dropped_evidence": [
+    "low"
+  ],
+  "verdicts": [
+    {
+      "level": "low",
+      "ticket": "sample",
+      "seq": 0,
+      "state": "running",
+      "now": 1420,
+      "detail": "#0 推进中；可见业务点 0 个，未见 0 个，未见不等于缺失",
+      "clerk": "sample_clerk"
+    },
+    {
+      "level": "high",
+      "ticket": "echo",
+      "seq": 2,
+      "state": "running",
+      "now": 1420,
+      "detail": "#2 推进中；可见业务点 0 个，未见 0 个，未见不等于缺失",
+      "clerk": "echo_clerk"
+    },
+    {
+      "level": "low",
+      "ticket": "sample",
+      "seq": 0,
+      "state": "stuck_maintenance_only",
+      "now": 4001,
+      "detail": "#0 固定期限 3000us 到期仍缺最后写入点（缺证里程碑: M5），已停发 sample 样单；部位 sample_site 的维修权限已被值班台锁定，仅能挂维修单，不得擅动旁边那场展演",
+      "clerk": "sample_clerk"
+    },
+    {
+      "level": "high",
+      "ticket": "echo",
+      "seq": 2,
+      "state": "completed",
+      "now": 4001,
+      "detail": "#2 在固定期限 1400us 内完成最后写入点（提交于 2110us）",
+      "clerk": "echo_clerk"
+    }
+  ],
+  "stop_issue": [
+    "low"
+  ],
+  "locked_sites": [
+    "sample_site"
+  ],
+  "reset_log": [],
+  "maintenance_tickets": [
+    "MAINT[sample_site] ticket=#0 level=low at=4000us missing=M5"
+  ],
+  "clerks": {
+    "echo_clerk": [
+      {
+        "seq": 1,
+        "level": "high",
+        "kind": "submit",
+        "t": 1730,
+        "label": "high 最后写入点 #1",
+        "open_point": null,
+        "visible": true,
+        "source": "external"
+      },
+      {
+        "seq": 2,
+        "level": "high",
+        "kind": "submit",
+        "t": 2110,
+        "label": "high 最后写入点 #2",
+        "open_point": null,
+        "visible": true,
+        "source": "external"
+      }
+    ],
+    "sample_clerk": []
+  }
+}

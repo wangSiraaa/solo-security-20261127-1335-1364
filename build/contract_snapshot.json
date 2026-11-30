@@ -1,0 +1,116 @@
+{
+  "schema": "fwstack/contract/v1",
+  "program": "sampler",
+  "board": "NANO",
+  "mode": "SAMPLE",
+  "supervision_period_us": 20000,
+  "total_budget_slots": 2,
+  "tickets": {
+    "high": {
+      "ticket": "echo",
+      "level": "high",
+      "next_seq": 0,
+      "mode": "SAMPLE",
+      "issued_at": 0,
+      "term_us": 1400,
+      "budget_slots": 2,
+      "allowed_waits": 1,
+      "max_response_us": 1150,
+      "milestones": [
+        {
+          "code": "M0",
+          "label": "hi_isr 受理样单",
+          "kind": "accept",
+          "funded": true,
+          "open_point": null,
+          "max_wait_us": null
+        },
+        {
+          "code": "M1",
+          "label": "业务节点 hi_capture",
+          "kind": "work",
+          "funded": false,
+          "open_point": null,
+          "max_wait_us": null
+        },
+        {
+          "code": "M2",
+          "label": "hi_isr 开放中断等待回执",
+          "kind": "wait",
+          "funded": false,
+          "open_point": "irq_on:hi_isr:2",
+          "max_wait_us": 950
+        },
+        {
+          "code": "M3",
+          "label": "hi_isr 返回/最后写入点",
+          "kind": "submit",
+          "funded": true,
+          "open_point": null,
+          "max_wait_us": null
+        }
+      ]
+    },
+    "low": {
+      "ticket": "sample",
+      "level": "low",
+      "next_seq": 0,
+      "mode": "SAMPLE",
+      "issued_at": 0,
+      "term_us": 3000,
+      "budget_slots": 2,
+      "allowed_waits": 1,
+      "max_response_us": 1950,
+      "milestones": [
+        {
+          "code": "M0",
+          "label": "lo_isr 受理样单",
+          "kind": "accept",
+          "funded": true,
+          "open_point": null,
+          "max_wait_us": null
+        },
+        {
+          "code": "M1",
+          "label": "业务节点 lo_service",
+          "kind": "work",
+          "funded": false,
+          "open_point": null,
+          "max_wait_us": null
+        },
+        {
+          "code": "M2",
+          "label": "区间 lo_window 入口等待回执",
+          "kind": "wait",
+          "funded": false,
+          "open_point": "region:lo_window@lo_isr:2",
+          "max_wait_us": 950
+        },
+        {
+          "code": "M3",
+          "label": "业务节点 lo_feed",
+          "kind": "work",
+          "funded": false,
+          "open_point": null,
+          "max_wait_us": null
+        },
+        {
+          "code": "M4",
+          "label": "业务节点 lo_finish",
+          "kind": "work",
+          "funded": false,
+          "open_point": null,
+          "max_wait_us": null
+        },
+        {
+          "code": "M5",
+          "label": "lo_isr 返回/最后写入点",
+          "kind": "submit",
+          "funded": true,
+          "open_point": null,
+          "max_wait_us": null
+        }
+      ]
+    }
+  }
+}
