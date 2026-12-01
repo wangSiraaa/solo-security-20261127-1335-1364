@@ -56,14 +56,29 @@ def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
                             "POST /api/layouts/lock",
                             "GET /api/locks/<id>",
                             "GET /api/locks/<id>/canvas",
+                            "GET /api/proofs",
+                            "POST /api/proofs/items",
+                            "POST /api/proofs/transfers",
+                            "POST /api/proofs/trace",
+                            "GET /api/proofs/pending",
+                            "GET /api/proofs/claims/<id>",
                         ],
                     })
                     return
                 if path == "api/packages":
                     self._json(200, {"packages": studio.list_packages()})
                     return
+                if path == "api/proofs":
+                    self._json(200, {"items": studio.proofs.list_items()})
+                    return
+                if path == "api/proofs/pending":
+                    self._json(200, {"pending": studio.proofs.pending_traces()})
+                    return
 
                 parts = path.split("/")
+                if len(parts) == 4 and parts[:2] == ["api", "proofs"] and parts[2] == "claims":
+                    self._json(200, studio.proofs.recall_claim(parts[3]))
+                    return
                 if len(parts) == 4 and parts[:2] == ["api", "admissions"] and parts[3] == "verify":
                     self._json(200, studio.verify_admission(parts[2]))
                     return
@@ -118,6 +133,51 @@ def make_handler(studio: FontStudio) -> type[BaseHTTPRequestHandler]:
                         lock_id=body.get("lock_id"),
                     )
                     self._json(201, lock)
+                    return
+                if path == "api/proofs/items":
+                    body = self._read_json(64_000)
+                    if not isinstance(body, dict):
+                        raise StudioError("proof item body must be an object")
+                    item = studio.register_proof_sheet(
+                        body["item_id"],
+                        body["recipient"],
+                        lock_id=body["lock_id"],
+                        admission_id=body.get("admission_id"),
+                        pattern=body.get("pattern"),
+                        region=body.get("region"),
+                        expected_pattern=body.get("expected_pattern"),
+                    )
+                    self._json(201, item)
+                    return
+                if path == "api/proofs/transfers":
+                    body = self._read_json(64_000)
+                    if not isinstance(body, dict):
+                        raise StudioError("transfer body must be an object")
+                    transfer = studio.add_proof_transfer(
+                        body["item_id"],
+                        body["to_person"],
+                        body["occurred"],
+                        seq=int(body.get("seq", 0)),
+                        from_person=body.get("from_person"),
+                    )
+                    self._json(201, transfer)
+                    return
+                if path == "api/proofs/trace":
+                    body = self._read_json(64_000)
+                    if not isinstance(body, dict):
+                        raise StudioError("trace body must be an object")
+                    if "scan" not in body:
+                        raise StudioError("trace body needs a 'scan'")
+                    trace = studio.trace_scan(
+                        body["scan"],
+                        direction=body.get("direction", "ltr"),
+                        starts=body.get("starts"),
+                        row_starts=body.get("row_starts"),
+                        at=body.get("at"),
+                        at_seq=int(body.get("at_seq", 0)),
+                        note=body.get("note"),
+                    )
+                    self._json(201, trace)
                     return
                 self._json(404, {"error": "not_found", "path": self.path})
             except StaleAdmissionError as exc:

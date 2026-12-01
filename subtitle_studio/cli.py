@@ -165,6 +165,110 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _read_pattern(args: argparse.Namespace) -> Any:
+    if getattr(args, "pattern_file", None):
+        return json.loads(Path(args.pattern_file).read_text(encoding="utf-8"))
+    return args.pattern
+
+
+def cmd_proof_register(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    region = json.loads(args.region) if args.region else None
+    expected = _read_pattern(args) if getattr(args, "pattern", None) or getattr(args, "pattern_file", None) else None
+    item = studio.register_proof_sheet(
+        args.item_id,
+        args.recipient,
+        lock_id=args.lock_id,
+        admission_id=args.admission_id,
+        pattern=expected if region is None else None,
+        region=region,
+        expected_pattern=expected if region is not None else None,
+    )
+    if args.format == "json":
+        _print_json(item)
+    else:
+        print(f"registered {item['item_id']} for {item['recipient']}")
+        print(f"  delivered page: {item['lock_id']}  batch: {item['admission_id']}")
+        print(f"  delivered mark: {' / '.join(item['pattern'])}")
+        if item["template_mismatch"]:
+            print("  NOTE: ideal template differs from the delivered page; real page kept")
+    return 0
+
+
+def cmd_proof_transfer(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    transfer = studio.add_proof_transfer(
+        args.item_id,
+        args.to_person,
+        args.occurred,
+        seq=args.seq,
+        from_person=args.from_person,
+    )
+    if args.format == "json":
+        _print_json(transfer)
+    else:
+        print(f"{transfer['item_id']}: -> {transfer['to_person']} at {transfer['occurred']} (seq {transfer['seq']})")
+    return 0
+
+
+def cmd_proof_trace(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    if getattr(args, "scan_file", None):
+        scan = json.loads(Path(args.scan_file).read_text(encoding="utf-8"))
+    elif args.scan is not None:
+        scan = args.scan if len(args.scan) > 1 else args.scan[0]
+    else:
+        raise ValueError("provide a scan string or --scan-file")
+    starts = None if args.starts is None else [int(v) for v in args.starts]
+    row_starts = None if args.row_starts is None else [int(v) for v in args.row_starts]
+    trace = studio.trace_scan(
+        scan,
+        direction=args.direction,
+        starts=starts,
+        row_starts=row_starts,
+        at=args.at,
+        at_seq=args.at_seq,
+        note=args.note,
+    )
+    if args.format == "json":
+        _print_json(trace)
+    else:
+        print(f"trace {trace['trace_id']}: {trace['inquiry']['status']}")
+        print(f"  compatible recipients: {', '.join(trace['compatible_recipients']) or '(none)'}")
+        for c in trace["compatible"]:
+            print(f"    {c['recipient']}  page {c['lock_id']}  positions {c['positions']}")
+        if trace["inquiry"]["status"] == "named":
+            print(f"  inquiry target: {trace['inquiry']['target']}")
+        else:
+            print("  released to the pending file; no name list published")
+    return 0
+
+
+def cmd_proof_pending(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    rows = studio.proofs.pending_traces()
+    if args.format == "json":
+        _print_json(rows)
+    else:
+        for row in rows:
+            print(f"{row['trace_id']}\t{row['direction']}\t{'/'.join(row['scan'])}\t{', '.join(row['compatible_recipients']) or '-'}")
+        if not rows:
+            print("(no pending traces)")
+    return 0
+
+
+def cmd_proof_recall(args: argparse.Namespace) -> int:
+    studio = _studio(args)
+    claim = studio.proofs.recall_claim(args.claim_id)
+    if args.format == "json":
+        _print_json(claim)
+    else:
+        print(f"claim {claim['claim_id']} -> inquiry target {claim['target']}")
+        for page in claim["pages"]:
+            print(f"  {page['recipient']}: page {page['lock_id']}  batch {page['admission_id']}  positions {page['positions']}")
+    return 0
+
+
 def cmd_selftest(args: argparse.Namespace) -> int:
     from .acceptance import run_acceptance
 
@@ -245,6 +349,47 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8765)
     p_serve.set_defaults(func=cmd_serve)
+
+    p_reg = add_parser("proof-register", help="bind a signed proof item to a delivered page and batch")
+    p_reg.add_argument("item_id")
+    p_reg.add_argument("recipient")
+    p_reg.add_argument("--lock", dest="lock_id", required=True)
+    p_reg.add_argument("--admission", dest="admission_id", default=None)
+    p_reg.add_argument("--region", help="JSON {x0,y0,x1,y1} region of the delivered page")
+    p_reg.add_argument("--pattern", help="delivered/ideal mark as a string or JSON row list")
+    p_reg.add_argument("--pattern-file", dest="pattern_file", help="JSON file with a row list")
+    p_reg.add_argument("--format", choices=["text", "json"], default="text")
+    p_reg.set_defaults(func=cmd_proof_register)
+
+    p_tr = add_parser("proof-transfer", help="record a legal hand-off in the transfer ledger")
+    p_tr.add_argument("item_id")
+    p_tr.add_argument("to_person")
+    p_tr.add_argument("occurred", help="ISO-8601 time of the hand-off")
+    p_tr.add_argument("--seq", type=int, default=0, help="same-day order")
+    p_tr.add_argument("--from", dest="from_person", default=None)
+    p_tr.add_argument("--format", choices=["text", "json"], default="text")
+    p_tr.set_defaults(func=cmd_proof_transfer)
+
+    p_trace = add_parser("proof-trace", help="trace a cropped scan against delivered pages")
+    p_trace.add_argument("scan", nargs="?", help="scan rows: one string or whitespace-separated rows")
+    p_trace.add_argument("--scan-file", dest="scan_file", help="JSON file with the scan rows")
+    p_trace.add_argument("--direction", default="ltr")
+    p_trace.add_argument("--starts", nargs="*", type=int, default=None)
+    p_trace.add_argument("--row-starts", dest="row_starts", nargs="*", type=int, default=None)
+    p_trace.add_argument("--at", default=None, help="ISO-8601 disputed moment")
+    p_trace.add_argument("--at-seq", dest="at_seq", type=int, default=0)
+    p_trace.add_argument("--note", default=None)
+    p_trace.add_argument("--format", choices=["text", "json"], default="text")
+    p_trace.set_defaults(func=cmd_proof_trace)
+
+    p_pending = add_parser("proof-pending", help="list traces held as pending")
+    p_pending.add_argument("--format", choices=["text", "json"], default="text")
+    p_pending.set_defaults(func=cmd_proof_pending)
+
+    p_recall = add_parser("proof-recall", help="recall the page(s) a named claim rests on")
+    p_recall.add_argument("claim_id")
+    p_recall.add_argument("--format", choices=["text", "json"], default="text")
+    p_recall.set_defaults(func=cmd_proof_recall)
 
     p_test = add_parser("selftest", aliases=["acceptance"], help="run the built-in acceptance narrative")
     p_test.add_argument("--quiet", action="store_true")

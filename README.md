@@ -3,6 +3,10 @@
 这是一个**不读取系统字体、不执行包内代码**的声明式方格字模系统。虚拟画布默认
 `16 × 6 = 96` 格；所有消耗都用整数记录。
 
+> 除字模导入与排字幕外，本仓库还包含一套**样张追溯**业务（见文末
+> “样张追溯：点阵记号、裁片与借阅转交簿”），用于从边角被裁的试听印样中
+> 认定“哪几位获发人仍可能持有该样张”，并在借阅链不唯一时只存待查。
+
 ## 发行与承诺边界
 
 本实现选择 **“内容寻址的声明整包 + 新机沙箱排版”** 作为主发行方式，并在导入时额外
@@ -226,3 +230,85 @@ python3 -m unittest discover -s tests -v
 
 所有测试均使用仓库内 JSON 包和内置声明式替代字；不会读取 `/usr/share/fonts`、
 fontconfig 或任何系统字体。
+
+## 样张追溯：点阵记号、裁片与借阅转交簿
+
+字幕社向获准审稿的几位客户各发一份带点阵识别记号的试听印样。锁版出件时，
+印务把审稿人获配的记号排上页边。**真正交出的那页纸才是准绳**：窄行、字形替代
+或原有墨点若把记号格挤出了纸格，就不能拿理想模板登记。每份签收物因此同时绑定
+“实际交出的页”（一个 lock）、许可批次（一个 admission）与真正落纸的点阵。
+
+追溯在 `subtitle_studio/proofs.py` 中实现，`FontStudio.proofs` 暴露同一套能力：
+
+```python
+studio.register_proof_sheet(
+    "item_jia", "甲",
+    lock_id=lock_id,             # 真正交出的页
+    region=[0, 0, 4, 2],         # 页边 2×4 格；或直接给 pattern="1110/1000"
+    expected_pattern=["0000", "0000"],  # 理想模板仅供比对
+)
+# 交付页与理想模板不符时：template_mismatch=True，但保留真实点阵。
+```
+
+### 一张扫描只能有一个平移
+
+核查员拿到局部扫描，附阅读方向与可能的横向起始格集合；`?` 表示不可测。
+**同一张扫描的各格必须共用同一平移**，不允许逐格各挑偏移：
+
+```python
+from subtitle_studio import match_positions
+
+match_positions(["101"], ["11"], starts=[0, 1])   # -> []   无单一平移
+match_positions(["1001"], ["1?0"], starts=[0])    # -> [{x:0,y:0,direction:'ltr'}]
+match_positions(["1001"], ["10"], direction="rtl", starts=[3])
+```
+
+### 相容获发人、借阅链与核问对象
+
+```python
+studio.proofs.add_transfer("item_jia", "乙", "2026-01-01T10:00:00", seq=1, from_person="甲")
+trace = studio.trace_scan("10", direction="ltr", starts=[0], at="2026-01-01T12:00:00")
+```
+
+判定规则：
+
+- **只在所有仍相容的样张路径上，争议时刻的最后保管人都相同**，才向该人发核问单
+  （`inquiry.status == "named"`，`public_recipients == [target]`）；
+- 有路径不一致、无路径、或转交簿出现“并非当时持有人交出”的矛盾时，
+  `status == "pending"`，**只存待查、不公示名单**（`public_recipients is None`）；
+- 无任何相容页时 `status == "none"`。
+
+题设三例（两人分头保管，甲 `1001`、乙 `0011`）：
+
+| 场景 | 结果 |
+| --- | --- |
+| 来片 `10`，只认起点 0 | 仅甲相容，核问对象 = 甲 |
+| 只把乙的纸页换成 `1011` | 两条路径都相容，搁置指名、进入待查 |
+| 沿用最初两页，但甲在争议前已转给乙 | 页仍是甲那张，核问对象 = 乙（实际最后保管人） |
+
+### 找回当时认领的那页
+
+命中（`named`）的追溯会落成一份 claim。之后送来的别的稿样、残片与交接凭证，
+仍用同一套业务追查，并且可凭 claim 找回当时认定所依赖的那一页：
+
+```python
+claim = studio.proofs.recall_claim(trace["claim_id"])
+claim["target"]               # 核问对象
+claim["pages"][0]["lock_id"]  # 当时认领的那页纸
+claim["pages"][0]["admission_id"]
+```
+
+CLI：
+
+```bash
+python3 -m subtitle_studio --store /tmp/sub proof-register pjia 甲 \
+  --lock "$LOCK_ID" --region '{"x0":0,"y0":0,"x1":4,"y1":2}'
+python3 -m subtitle_studio --store /tmp/sub proof-transfer pjia 乙 2026-01-01T10:00:00 --seq 1 --from 甲
+python3 -m subtitle_studio --store /tmp/sub proof-trace 10 --starts 0 --at 2026-01-01T12:00:00
+python3 -m subtitle_studio --store /tmp/sub proof-pending
+python3 -m subtitle_studio --store /tmp/sub proof-recall claim_trace_0001
+```
+
+本地 API：`GET /api/proofs`、`POST /api/proofs/items`、`POST /api/proofs/transfers`、
+`POST /api/proofs/trace`、`GET /api/proofs/pending`、`GET /api/proofs/claims/<id>`。
+全部为虚构资料；不读取系统字体。

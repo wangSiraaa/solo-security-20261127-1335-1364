@@ -12,7 +12,8 @@ sys.path.insert(0, str(ROOT))
 
 from subtitle_studio import FontStudio, LayoutProfile  # noqa: E402
 from subtitle_studio.acceptance import run_acceptance  # noqa: E402
-from subtitle_studio.errors import PackageQuotaError, StaleAdmissionError  # noqa: E402
+from subtitle_studio.errors import PackageQuotaError, ProofError, StaleAdmissionError, StudioError  # noqa: E402
+from subtitle_studio.proofs import ProofRegistry, match_positions  # noqa: E402
 
 PACKAGES = ROOT / "packages"
 
@@ -129,6 +130,179 @@ class StudioTests(unittest.TestCase):
     def test_profile_rejects_bad_mode(self) -> None:
         with self.assertRaises(ValueError):
             LayoutProfile(text="x", mode="weird")
+
+
+class ProofTracingTests(unittest.TestCase):
+    ADM = "adm_test"
+
+    def _registry(self, jia: str = "1001", yi: str = "0011") -> ProofRegistry:
+        registry = ProofRegistry()
+        registry.add_item("item_jia", "甲", "lock_jia", self.ADM, jia)
+        registry.add_item("item_yi", "乙", "lock_yi", self.ADM, yi)
+        return registry
+
+    def test_single_translation_only(self) -> None:
+        # "11" cannot sit on "101" at one shared translation.
+        self.assertEqual(match_positions(["101"], ["11"], starts=[0, 1]), [])
+        # But it fits at x=0 on "110".
+        self.assertEqual(len(match_positions(["110"], ["11"], starts=[0])), 1)
+
+    def test_question_marks_are_unmeasurable(self) -> None:
+        positions = match_positions(["1001"], ["1?0"], starts=[0])
+        self.assertEqual(positions, [{"x": 0, "y": 0, "direction": "ltr"}])
+
+    def test_rtl_uses_trailing_leading_cell(self) -> None:
+        positions = match_positions(["1001"], ["10"], direction="rtl", starts=[3])
+        self.assertEqual(positions, [{"x": 3, "y": 0, "direction": "rtl"}])
+
+    def test_example_scan_names_jia(self) -> None:
+        trace = self._registry().trace("10", direction="ltr", starts=[0])
+        self.assertEqual(trace["inquiry"]["status"], "named")
+        self.assertEqual(trace["inquiry"]["target"], "甲")
+        self.assertEqual(trace["compatible_recipients"], ["甲"])
+        self.assertEqual(trace["inquiry"]["public_recipients"], ["甲"])
+
+    def test_ambiguous_pages_hold_pending(self) -> None:
+        trace = self._registry(yi="1011").trace("10", direction="ltr", starts=[0])
+        self.assertEqual(trace["inquiry"]["status"], "pending")
+        self.assertIsNone(trace["inquiry"]["target"])
+        self.assertIsNone(trace["inquiry"]["public_recipients"])
+        self.assertEqual(set(trace["compatible_recipients"]), {"甲", "乙"})
+
+    def test_transfer_moves_target_to_actual_holder(self) -> None:
+        registry = self._registry()
+        registry.add_transfer("item_jia", "乙", "2026-01-01T10:00:00", seq=1, from_person="甲")
+        trace = registry.trace("10", direction="ltr", starts=[0], at="2026-01-01T12:00:00")
+        self.assertEqual(trace["inquiry"]["status"], "named")
+        self.assertEqual(trace["inquiry"]["target"], "乙")
+        # The matching page is still 甲's own delivered sheet.
+        self.assertEqual(trace["compatible_recipients"], ["甲"])
+
+    def test_transfer_after_dispute_does_not_move_target(self) -> None:
+        registry = self._registry()
+        registry.add_transfer("item_jia", "乙", "2026-01-02T10:00:00", seq=1)
+        trace = registry.trace("10", direction="ltr", starts=[0], at="2026-01-01T12:00:00")
+        self.assertEqual(trace["inquiry"]["target"], "甲")
+
+    def test_same_day_order_is_respected(self) -> None:
+        registry = self._registry()
+        # Two hand-offs on the same day; only the one with earlier seq counts.
+        registry.add_transfer("item_jia", "乙", "2026-01-01T10:00:00", seq=5)
+        registry.add_transfer("item_jia", "丙", "2026-01-01T10:00:00", seq=2)
+        trace = registry.trace("10", direction="ltr", starts=[0], at="2026-01-01T10:00:00", at_seq=3)
+        # seq 2 (->丙) happened; seq 5 (->乙) did not yet.
+        self.assertEqual(trace["custody"]["item_jia"], "丙")
+
+    def test_incoherent_transfer_path_is_pending(self) -> None:
+        registry = self._registry()
+        # Claim the sheet was handed off by someone who never held it.
+        registry.add_transfer("item_jia", "丙", "2026-01-01T10:00:00", seq=1, from_person="丁")
+        trace = registry.trace("10", direction="ltr", starts=[0], at="2026-01-02T00:00:00")
+        self.assertEqual(trace["inquiry"]["status"], "pending")
+        self.assertIsNone(trace["inquiry"]["target"])
+
+    def test_no_compatible_pages(self) -> None:
+        trace = self._registry().trace("1111", direction="ltr", starts=[0])
+        self.assertEqual(trace['inquiry']['status'], "none")
+        self.assertEqual(trace["compatible_recipients"], [])
+        self.assertIsNone(trace["inquiry"]["public_recipients"])
+
+    def test_claim_recall_and_persistence(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            registry = ProofRegistry(d)
+            registry.add_item("item_jia", "甲", "lock_jia", self.ADM, "1001")
+            trace = registry.trace("10", direction="ltr", starts=[0], note="fragment-1")
+            self.assertIsNotNone(trace["claim_id"])
+
+            reopened = ProofRegistry(d)
+            claim = reopened.recall_claim(trace["claim_id"])
+            self.assertEqual(claim["target"], "甲")
+            self.assertEqual(claim["pages"][0]["lock_id"], "lock_jia")
+            self.assertEqual(claim["pages"][0]["admission_id"], self.ADM)
+            self.assertEqual(claim["note"], "fragment-1")
+            self.assertEqual(reopened.pending_traces(), [])
+
+    def test_pending_trace_is_not_claimable(self) -> None:
+        trace = self._registry(yi="1011").trace("10", direction="ltr", starts=[0])
+        self.assertIsNone(trace["claim_id"])
+        self.assertEqual(len(self._registry().pending_traces()), 0)
+
+    def test_invalid_scan_rejected(self) -> None:
+        with self.assertRaises(ProofError):
+            self._registry().trace("1x0", direction="ltr")
+
+    def test_unknown_transfer_item_rejected(self) -> None:
+        registry = ProofRegistry()
+        with self.assertRaises(ProofError):
+            registry.add_transfer("missing", "乙", "2026-01-01T00:00:00")
+
+
+class StudioProofIntegrationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.studio = FontStudio(store_dir=self.tmp.name)
+        self.receipt = self.studio.import_path(PACKAGES / "fangyuan.json")
+        self.lock = self.studio.lock_layout("启明学校", package_id="fangyuan", line_width=16)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_register_binds_real_page_and_batch(self) -> None:
+        item = self.studio.register_proof_sheet(
+            "item_a",
+            "甲",
+            lock_id=self.lock["lock_id"],
+            region=[0, 0, 4, 2],
+        )
+        self.assertEqual(item["admission_id"], self.lock["admission_id"])
+        self.assertEqual(item["package_hash"], self.lock["package_hash"])
+        # The delivered pattern equals the real locked cells, not a template.
+        matrix = self.lock["canvas"]["matrix"]
+        expected = ["".join(str(matrix[r][c]) for c in range(4)) for r in range(2)]
+        self.assertEqual(item["pattern"], expected)
+
+    def test_ideal_template_mismatch_is_flagged_not_substituted(self) -> None:
+        item = self.studio.register_proof_sheet(
+            "item_a",
+            "甲",
+            lock_id=self.lock["lock_id"],
+            region=[0, 0, 4, 2],
+            expected_pattern=["0000", "0000"],
+        )
+        self.assertTrue(item["template_mismatch"])
+        # Delivered page retained; the ideal template did not overwrite it.
+        matrix = self.lock["canvas"]["matrix"]
+        real = ["".join(str(matrix[r][c]) for c in range(4)) for r in range(2)]
+        self.assertEqual(item["pattern"], real)
+
+    def test_wrong_batch_binding_rejected(self) -> None:
+        with self.assertRaises(StudioError):
+            self.studio.register_proof_sheet(
+                "item_a",
+                "甲",
+                lock_id=self.lock["lock_id"],
+                admission_id="adm_not_real",
+                pattern="11",
+            )
+
+    def test_region_outside_page_rejected(self) -> None:
+        with self.assertRaises(StudioError):
+            self.studio.register_proof_sheet(
+                "item_a",
+                "甲",
+                lock_id=self.lock["lock_id"],
+                region=[0, 0, 999, 2],
+            )
+
+    def test_end_to_end_trace_and_recall(self) -> None:
+        self.studio.register_proof_sheet(
+            "item_a", "甲", lock_id=self.lock["lock_id"], region=[0, 0, 4, 2]
+        )
+        trace = self.studio.trace_scan(["11"], direction="ltr", starts=[0])
+        self.assertEqual(trace["inquiry"]["status"], "named")
+        self.assertEqual(trace["inquiry"]["target"], "甲")
+        claim = self.studio.proofs.recall_claim(trace["claim_id"])
+        self.assertEqual(claim["pages"][0]["lock_id"], self.lock["lock_id"])
 
 
 if __name__ == "__main__":

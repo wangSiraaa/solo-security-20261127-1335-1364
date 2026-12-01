@@ -12,6 +12,7 @@ from .engine import BUILTIN_FALLBACK_ID, BUILTIN_FALLBACK_OPS, execute_declarati
 from .errors import StaleAdmissionError, StudioError
 from .package import Package, load_package_file, parse_package_data
 from .profiles import ClassicPolicy, ImportLimits, LayoutProfile, MachinePolicy
+from .proofs import ProofRegistry, SignedItem, Transfer
 
 
 class FontStudio:
@@ -39,6 +40,8 @@ class FontStudio:
             (self.store_dir / "admissions").mkdir(parents=True, exist_ok=True)
             (self.store_dir / "locks").mkdir(parents=True, exist_ok=True)
             self._load_index()
+
+        self.proofs = ProofRegistry(self.store_dir / "proofs" if self.store_dir is not None else None)
 
     # ---------- storage helpers ----------
 
@@ -422,3 +425,134 @@ class FontStudio:
 
     read_virtual_canvas = read_canvas
     read_back_canvas = read_canvas
+
+    # ---------- proof-sheet tracing ----------
+
+    @staticmethod
+    def _extract_region(lock: dict[str, Any], region: Any) -> list[str]:
+        """Read the cells that really landed on the delivered page margin."""
+
+        matrix = lock["canvas"]["matrix"]
+        height = len(matrix)
+        width = len(matrix[0]) if height else 0
+
+        if isinstance(region, dict):
+            x0 = int(region.get("x0", region.get("x", 0)))
+            y0 = int(region.get("y0", region.get("y", 0)))
+            x1 = int(region.get("x1", x0 + int(region.get("w", region.get("width", 0)))))
+            y1 = int(region.get("y1", y0 + int(region.get("h", region.get("height", 0)))))
+        elif isinstance(region, (list, tuple)) and len(region) == 4:
+            x0, y0, x1, y1 = (int(v) for v in region)
+        else:
+            raise StudioError("region must be {x0,y0,x1,y1}/{w,h} or [x0,y0,x1,y1]")
+
+        if not (0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height):
+            raise StudioError(
+                f"region [{x0},{y0},{x1},{y1}] falls outside the delivered page "
+                f"{width}x{height}"
+            )
+        return [
+            "".join(str(matrix[row][col]) for col in range(x0, x1))
+            for row in range(y0, y1)
+        ]
+
+    def register_proof_sheet(
+        self,
+        item_id: str,
+        recipient: str,
+        *,
+        lock_id: str,
+        admission_id: str | None = None,
+        pattern: Any | None = None,
+        region: Any | None = None,
+        expected_pattern: Any | None = None,
+    ) -> dict[str, Any]:
+        """Bind a signed proof item to the page really handed over and its batch.
+
+        The delivered dot pattern is taken from the actual locked page (via
+        ``region``) or an explicit ``pattern`` captured from the physical
+        sheet.  It is never synthesised from an ideal template: if narrow
+        lines, glyph substitution or existing ink dots pushed the mark off the
+        paper grid, the real page wins.  ``expected_pattern`` is the ideal mark
+        for comparison only; a mismatch is recorded, never substituted in.
+        """
+
+        lock = self.get_lock(lock_id)
+        if admission_id is None:
+            admission_id = lock["admission_id"]
+        lock_admission = lock.get("admission_id")
+        if lock_admission != admission_id:
+            raise StudioError(
+                f"signed item must bind the delivered page {lock_id!r} to its own "
+                f"licence batch {lock_admission!r}, not {admission_id!r}"
+            )
+        if admission_id not in self._admissions:
+            adm_file = (
+                self.store_dir / "admissions" / f"{admission_id}.json"
+                if self.store_dir is not None
+                else None
+            )
+            if adm_file is None or not adm_file.exists():
+                raise StudioError(f"unknown licence batch {admission_id!r}")
+
+        if pattern is not None:
+            delivered = ProofRegistry.normalize_pattern(pattern)
+        elif region is not None:
+            delivered = tuple(self._extract_region(lock, region))
+        else:
+            raise StudioError("provide the delivered pattern or a region of the delivered page")
+
+        template_mismatch = False
+        template = None
+        if expected_pattern is not None:
+            template = ProofRegistry.normalize_pattern(expected_pattern)
+            template_mismatch = tuple(template) != tuple(delivered)
+
+        item = self.proofs.add_item(
+            item_id=item_id,
+            recipient=recipient,
+            lock_id=lock_id,
+            admission_id=admission_id,
+            pattern=delivered,
+        )
+        return {
+            **item.to_dict(),
+            "package_id": lock.get("package_id"),
+            "package_hash": lock.get("package_hash"),
+            "expected_pattern": template,
+            "template_mismatch": template_mismatch,
+        }
+
+    def add_proof_transfer(
+        self,
+        item_id: str,
+        to_person: str,
+        occurred: str,
+        *,
+        seq: int = 0,
+        from_person: str | None = None,
+    ) -> dict[str, Any]:
+        return self.proofs.add_transfer(
+            item_id, to_person, occurred, seq=seq, from_person=from_person
+        ).to_dict()
+
+    def trace_scan(
+        self,
+        scan: Any,
+        *,
+        direction: str = "ltr",
+        starts: Any | None = None,
+        row_starts: Any | None = None,
+        at: str | None = None,
+        at_seq: int = 0,
+        note: str | None = None,
+    ) -> dict[str, Any]:
+        return self.proofs.trace(
+            scan,
+            direction=direction,
+            starts=starts,
+            row_starts=row_starts,
+            at=at,
+            at_seq=at_seq,
+            note=note,
+        )

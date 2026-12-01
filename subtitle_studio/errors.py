@@ -59,3 +59,7 @@ class CycleDetected(GlyphRenderError):
 
 class LayoutOverflow(StudioError):
     """The locked profile has no feasible canvas area for the text."""
+
+
+class ProofError(StudioError):
+    """A proof-sheet tracing request is malformed or internally inconsistent."""

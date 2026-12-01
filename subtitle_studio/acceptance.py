@@ -7,6 +7,7 @@ import tempfile
 from typing import Any
 
 from .errors import StaleAdmissionError
+from .proofs import ProofRegistry
 from .studio import FontStudio
 
 
@@ -191,6 +192,53 @@ def run_acceptance(verbose: bool = True) -> dict[str, Any]:
         classic = studio.promised_chars("fangyuan", mode="classic")
         assert "梦" not in classic["promised_chars"]
         _step(checks, "live_preserves_actually_cheap_conditional_glyph", {})
+
+        # 7. Proof-sheet tracing: the delivered page, not the ideal template,
+        # binds a signed item.  A crop with one reading direction and start set
+        # names a recipient only when every still-compatible path agrees.
+        admission_id = fy["admission_id"]
+
+        def proof_case(jia_page: str, yi_page: str):
+            registry = ProofRegistry(None)
+            registry.add_item("item_jia", "甲", "lock_jia", admission_id, jia_page)
+            registry.add_item("item_yi", "乙", "lock_yi", admission_id, yi_page)
+            return registry
+
+        # (a) Two different delivered pages; scan "10" only fits 甲 at start 0.
+        ex1 = proof_case("1001", "0011").trace("10", direction="ltr", starts=[0])
+        assert ex1["inquiry"]["status"] == "named"
+        assert ex1["inquiry"]["target"] == "甲"
+        assert ex1["compatible_recipients"] == ["甲"]
+        _step(checks, "proof_scan_names_jia", {"target": ex1["inquiry"]["target"]})
+
+        # (b) Only 乙's page changes to 1011: both paths are compatible, so the
+        # inquiry is held pending and no name list is published.
+        ex2 = proof_case("1001", "1011").trace("10", direction="ltr", starts=[0])
+        assert ex2["inquiry"]["status"] == "pending"
+        assert ex2["inquiry"]["target"] is None
+        assert ex2["inquiry"]["public_recipients"] is None
+        assert set(ex2["compatible_recipients"]) == {"甲", "乙"}
+        _step(checks, "proof_ambiguous_path_held_pending", {"compatible": ex2["compatible_recipients"]})
+
+        # (c) Original pages again; 甲 already handed the sheet to 乙 before the
+        # disputed moment, so the inquiry must go to 乙 (last actual holder).
+        ex3_registry = proof_case("1001", "0011")
+        ex3_registry.add_transfer(
+            "item_jia", "乙", "2026-01-01T10:00:00", seq=1, from_person="甲"
+        )
+        ex3 = ex3_registry.trace(
+            "10", direction="ltr", starts=[0], at="2026-01-01T12:00:00"
+        )
+        assert ex3["inquiry"]["status"] == "named"
+        assert ex3["inquiry"]["target"] == "乙"
+        # The page that actually matched the crop is still 甲's delivered page.
+        assert ex3["compatible_recipients"] == ["甲"]
+        _step(checks, "proof_transfer_moves_inquiry_target", {"target": ex3["inquiry"]["target"]})
+
+        # (d) A named claim can be recalled to the exact page it rested on.
+        recalled = ex3_registry.recall_claim(ex3["claim_id"])
+        assert recalled["pages"][0]["lock_id"] == "lock_jia"
+        _step(checks, "proof_claim_recalls_the_page", {"page": recalled["pages"][0]["lock_id"]})
 
     return {"ok": True, "checks": checks}
 

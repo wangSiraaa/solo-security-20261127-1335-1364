@@ -15,6 +15,7 @@ from .studio import FontStudio
 FontImporter = FontStudio
 SubtitleCompositor = FontStudio
 from .profiles import LayoutProfile, MachinePolicy
+from .proofs import ProofRegistry, SignedItem, Transfer, match_positions
 
 __all__ = [
     "FontStudio",
@@ -22,6 +23,10 @@ __all__ = [
     "SubtitleCompositor",
     "LayoutProfile",
     "MachinePolicy",
+    "ProofRegistry",
+    "SignedItem",
+    "Transfer",
+    "match_positions",
     "StudioError",
     "PackageFormatError",
     "PackageQuotaError",
