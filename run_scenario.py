@@ -104,6 +104,12 @@ def main():
     print("[7] 新印样复核 / review new print holds new colour values")
     report["reissue_print"] = _reissue_print_check(rspec)
 
+    # ---- 8. illumination ledger (cumulative light commitment) ----------
+    print("[8] 光照承诺台账 / cumulative illumination ledger")
+    sh([sys.executable, "lighting.py", "--out", "out/lighting"])
+    lrep = load_json(os.path.join(OUT, "lighting", "lighting_report.json"))
+    report["lighting"] = lrep["summary"]
+
     save_json(os.path.join(OUT, "scenario_report.json"), report)
     _print_summary(report)
     return 0
@@ -238,6 +244,9 @@ def _print_summary(report):
     rp2 = report["reissue_print"]
     print("  new print protected detected:", rp2["protected_overlap_detected"],
           "| new-colour px:", rp2["new_colour_pixels"])
+    lc = report["lighting"]
+    print("  lighting ledger checks: %d/%d passed"
+          % (lc["checks_passed"], lc["checks_total"]))
 
 
 if __name__ == "__main__":

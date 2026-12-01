@@ -1,0 +1,174 @@
+{
+  "digest": "207ad41b7d6652a3d875dfbeb681d3ba2e5de35902aa3cd65d0600e8fed5db6c",
+  "format": "platedoc-session-sheet-v1",
+  "sessions": [
+    {
+      "amount_per_cell": 4,
+      "beats": 1,
+      "charge": {
+        "1,0": 4
+      },
+      "decision": "approved",
+      "dose_per_beat": 4,
+      "hall": "新馆",
+      "lit": [
+        {
+          "amount": 4,
+          "frame": [
+            0,
+            0
+          ],
+          "original": [
+            1,
+            0
+          ]
+        }
+      ],
+      "orientation_deg": 180,
+      "orientation_k": 2,
+      "piece_no": "OBJ-1",
+      "reason": null,
+      "session_id": "S-HALF-4"
+    },
+    {
+      "amount_per_cell": null,
+      "beats": null,
+      "charge": {
+        "0,0": 4
+      },
+      "decision": "rejected",
+      "dose_per_beat": null,
+      "hall": null,
+      "lit": [
+        {
+          "amount": 4,
+          "frame": [
+            0,
+            0
+          ],
+          "original": [
+            0,
+            0
+          ]
+        }
+      ],
+      "orientation_deg": 0,
+      "orientation_k": 0,
+      "piece_no": "OBJ-1",
+      "reason": "cumulative illumination would exceed the registered limit on 1 cell(s)",
+      "session_id": "S-NORM-4"
+    },
+    {
+      "amount_per_cell": null,
+      "beats": null,
+      "charge": {
+        "1,0": 7
+      },
+      "decision": "rejected",
+      "dose_per_beat": null,
+      "hall": null,
+      "lit": [
+        {
+          "amount": 7,
+          "frame": [
+            0,
+            0
+          ],
+          "original": [
+            1,
+            0
+          ]
+        }
+      ],
+      "orientation_deg": 180,
+      "orientation_k": 2,
+      "piece_no": "OBJ-1",
+      "reason": "cumulative illumination would exceed the registered limit on 1 cell(s)",
+      "session_id": "S-HALF-7"
+    },
+    {
+      "amount_per_cell": 4,
+      "beats": 1,
+      "charge": {
+        "0,0": 4
+      },
+      "decision": "approved",
+      "dose_per_beat": 4,
+      "hall": "新馆",
+      "lit": [
+        {
+          "amount": 4,
+          "frame": [
+            0,
+            0
+          ],
+          "original": [
+            0,
+            0
+          ]
+        }
+      ],
+      "orientation_deg": 0,
+      "orientation_k": 0,
+      "piece_no": "OBJ-2",
+      "reason": null,
+      "session_id": "S-OBJ2-A4"
+    },
+    {
+      "amount_per_cell": 2,
+      "beats": 1,
+      "charge": {
+        "0,0": 2
+      },
+      "decision": "approved",
+      "dose_per_beat": 2,
+      "hall": "甲馆",
+      "lit": [
+        {
+          "amount": 2,
+          "frame": [
+            0,
+            0
+          ],
+          "original": [
+            0,
+            0
+          ]
+        }
+      ],
+      "orientation_deg": 0,
+      "orientation_k": 0,
+      "piece_no": "OBJ-1",
+      "reason": null,
+      "session_id": "S-H1-A2"
+    },
+    {
+      "amount_per_cell": null,
+      "beats": null,
+      "charge": {
+        "0,0": 2
+      },
+      "decision": "rejected",
+      "dose_per_beat": null,
+      "hall": null,
+      "lit": [
+        {
+          "amount": 2,
+          "frame": [
+            0,
+            0
+          ],
+          "original": [
+            0,
+            0
+          ]
+        }
+      ],
+      "orientation_deg": 0,
+      "orientation_k": 0,
+      "piece_no": "OBJ-1",
+      "reason": "cumulative illumination would exceed the registered limit on 1 cell(s)",
+      "session_id": "S-H2-A2"
+    }
+  ]
+}

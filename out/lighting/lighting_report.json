@@ -1,0 +1,654 @@
+{
+  "checks": [
+    {
+      "check": "two physical objects registered independently",
+      "detail": "",
+      "ok": true
+    },
+    {
+      "check": "OBJ-1 received (label+pixels agree, range matches)",
+      "detail": true,
+      "ok": true
+    },
+    {
+      "check": "past session re-posted onto original grid at receipt",
+      "detail": "reposted=[{'session_id': 'S-OLD-4', 'cell': [0, 0], 'amount': 4}]",
+      "ok": true
+    },
+    {
+      "check": "ledger shows old A consumption 4/6, remaining 2",
+      "detail": "A: 4/6",
+      "ok": true
+    },
+    {
+      "check": "ledger does not set aside unlit scheduled quota",
+      "detail": "",
+      "ok": true
+    },
+    {
+      "check": "withdraw returns frozen quota; A settled unchanged",
+      "detail": "reserved 1 -> 0",
+      "ok": true
+    },
+    {
+      "check": "half-turn, left frame cell (=orig B), dose 4 -> APPROVED",
+      "detail": "charge={'1,0': 4}",
+      "ok": true
+    },
+    {
+      "check": "framing reverted to normal, left cell (=orig A), dose 4 -> REJECT",
+      "detail": "over_by=2",
+      "ok": true
+    },
+    {
+      "check": "half-turn, left cell (=orig B), dose 7 -> REJECT (B>6)",
+      "detail": "B this_session=7",
+      "ok": true
+    },
+    {
+      "check": "second copy (no history): orig A dose 4 -> APPROVED",
+      "detail": "charge={'0,0': 4}",
+      "ok": true
+    },
+    {
+      "check": "hall-1 freezes last remainder; hall-2 refused (no double-book)",
+      "detail": "h2 reason=cumulative illumination would exceed the registered limit on 1 cell(s)",
+      "ok": true
+    },
+    {
+      "check": "hall-1 settles actual A=2 as a true dose receipt",
+      "detail": "",
+      "ok": true
+    },
+    {
+      "check": "half-turn settles B=3 (scheduled 4); returns 1 to quota",
+      "detail": "returned={'1,0': 1}",
+      "ok": true
+    },
+    {
+      "check": "re-bag half-turn received; original cells keep their totals",
+      "detail": "A settled=6, B settled=3",
+      "ok": true
+    },
+    {
+      "check": "missing label -> withheld",
+      "detail": "",
+      "ok": true
+    },
+    {
+      "check": "label/pixel conflict -> withheld",
+      "detail": "",
+      "ok": true
+    },
+    {
+      "check": "pixel evidence insufficient -> withheld",
+      "detail": "",
+      "ok": true
+    },
+    {
+      "check": "session sheet retrievable with per-session digest",
+      "detail": "",
+      "ok": true
+    },
+    {
+      "check": "dose receipts carry per-cell true amounts",
+      "detail": "",
+      "ok": true
+    }
+  ],
+  "pieces": {
+    "obj1_rebag": {
+      "framing_id": "F2",
+      "label": {
+        "comp": 0,
+        "edition": 0,
+        "piece_no": "OBJ-1",
+        "reader": "HEAD-01"
+      },
+      "ledger": {
+        "cells": [
+          {
+            "available_to_schedule": 0,
+            "cell": [
+              0,
+              0
+            ],
+            "limit": 6,
+            "receipts": [
+              {
+                "amount": 4,
+                "hall": "旧馆",
+                "session_id": "S-OLD-4",
+                "ts": "2026-11-20T09:00"
+              },
+              {
+                "amount": 2,
+                "hall": "甲馆",
+                "session_id": "S-H1-A2",
+                "ts": "2026-12-01T14:00"
+              }
+            ],
+            "remaining": 0,
+            "reserved_not_charged": 0,
+            "settled": 6
+          },
+          {
+            "available_to_schedule": 3,
+            "cell": [
+              1,
+              0
+            ],
+            "limit": 6,
+            "receipts": [
+              {
+                "amount": 3,
+                "hall": "新馆",
+                "session_id": "S-HALF-SET",
+                "ts": "2026-12-01T15:00"
+              }
+            ],
+            "remaining": 3,
+            "reserved_not_charged": 0,
+            "settled": 3
+          }
+        ],
+        "grid": {
+          "cell_px": [
+            32,
+            32
+          ],
+          "cols": 2,
+          "rows": 1
+        },
+        "note": "remaining = limit - settled; scheduled-but-unlit quota is listed separately and is not charged on this statement",
+        "original_range": [
+          96,
+          0,
+          160,
+          32
+        ],
+        "piece_no": "OBJ-1",
+        "plate": {
+          "comp": 0,
+          "edition": 0
+        }
+      },
+      "note": "past lit receipts re-posted onto the original grid; framing changes do not move consumption",
+      "orientation_k": 2,
+      "piece_no": "OBJ-1",
+      "pixel": {
+        "affine": {
+          "A": [
+            [
+              -0.5,
+              -0.0
+            ],
+            [
+              -0.0,
+              -0.5
+            ]
+          ],
+          "max_residual_px": 0.0,
+          "n_corr": 1,
+          "scale_piece_to_orig": 0.5
+        },
+        "attribution": [
+          {
+            "comp": 0,
+            "edition": 0,
+            "localisation": {
+              "affine": {
+                "A": [
+                  [
+                    -0.5,
+                    -0.0
+                  ],
+                  [
+                    -0.0,
+                    -0.5
+                  ]
+                ],
+                "max_residual_px": 0.0,
+                "n_corr": 1,
+                "scale_piece_to_orig": 0.5
+              },
+              "bbox_original": [
+                96,
+                0,
+                160,
+                32
+              ],
+              "n_marks_used": 1
+            },
+            "n_marks": 1,
+            "tiles": [
+              1
+            ]
+          }
+        ],
+        "marks_valid": 1,
+        "orientation_k": 2,
+        "original_range": [
+          96,
+          0,
+          160,
+          32
+        ],
+        "verdict": "attributed"
+      },
+      "reasons": [],
+      "reposted_receipts": [],
+      "status": "received"
+    },
+    "obj1_receive": {
+      "framing_id": "F1",
+      "label": {
+        "comp": 0,
+        "edition": 0,
+        "piece_no": "OBJ-1",
+        "reader": "HEAD-01"
+      },
+      "ledger": {
+        "cells": [
+          {
+            "available_to_schedule": 2,
+            "cell": [
+              0,
+              0
+            ],
+            "limit": 6,
+            "receipts": [
+              {
+                "amount": 4,
+                "hall": "旧馆",
+                "session_id": "S-OLD-4",
+                "ts": "2026-11-20T09:00"
+              }
+            ],
+            "remaining": 2,
+            "reserved_not_charged": 0,
+            "settled": 4
+          },
+          {
+            "available_to_schedule": 6,
+            "cell": [
+              1,
+              0
+            ],
+            "limit": 6,
+            "receipts": [],
+            "remaining": 6,
+            "reserved_not_charged": 0,
+            "settled": 0
+          }
+        ],
+        "grid": {
+          "cell_px": [
+            32,
+            32
+          ],
+          "cols": 2,
+          "rows": 1
+        },
+        "note": "remaining = limit - settled; scheduled-but-unlit quota is listed separately and is not charged on this statement",
+        "original_range": [
+          96,
+          0,
+          160,
+          32
+        ],
+        "piece_no": "OBJ-1",
+        "plate": {
+          "comp": 0,
+          "edition": 0
+        }
+      },
+      "note": "past lit receipts re-posted onto the original grid; framing changes do not move consumption",
+      "orientation_k": 0,
+      "piece_no": "OBJ-1",
+      "pixel": {
+        "affine": {
+          "A": [
+            [
+              0.5,
+              -0.0
+            ],
+            [
+              -0.0,
+              0.5
+            ]
+          ],
+          "max_residual_px": 0.0,
+          "n_corr": 1,
+          "scale_piece_to_orig": 0.5
+        },
+        "attribution": [
+          {
+            "comp": 0,
+            "edition": 0,
+            "localisation": {
+              "affine": {
+                "A": [
+                  [
+                    0.5,
+                    -0.0
+                  ],
+                  [
+                    -0.0,
+                    0.5
+                  ]
+                ],
+                "max_residual_px": 0.0,
+                "n_corr": 1,
+                "scale_piece_to_orig": 0.5
+              },
+              "bbox_original": [
+                96,
+                0,
+                160,
+                32
+              ],
+              "n_marks_used": 1
+            },
+            "n_marks": 1,
+            "tiles": [
+              1
+            ]
+          }
+        ],
+        "marks_valid": 1,
+        "orientation_k": 0,
+        "original_range": [
+          96,
+          0,
+          160,
+          32
+        ],
+        "verdict": "attributed"
+      },
+      "reasons": [],
+      "reposted_receipts": [
+        {
+          "amount": 4,
+          "cell": [
+            0,
+            0
+          ],
+          "session_id": "S-OLD-4"
+        }
+      ],
+      "status": "received"
+    },
+    "withheld": {
+      "conflict": "withheld",
+      "missing_label": "withheld",
+      "no_mark": "withheld"
+    }
+  },
+  "sessions": {
+    "half_turn_4": {
+      "amount_per_cell": 4,
+      "beats": 1,
+      "charge": {
+        "1,0": 4
+      },
+      "committed": false,
+      "dose_per_beat": 4,
+      "framing_id": null,
+      "hall": "新馆",
+      "lit": [
+        {
+          "amount": 4,
+          "frame": [
+            0,
+            0
+          ],
+          "original": [
+            1,
+            0
+          ]
+        }
+      ],
+      "ok": true,
+      "orientation_deg": 180,
+      "orientation_k": 2,
+      "piece_no": "OBJ-1",
+      "session_id": "S-HALF-4"
+    },
+    "half_turn_7": {
+      "charge": {
+        "1,0": 7
+      },
+      "committed": false,
+      "lit": [
+        {
+          "amount": 7,
+          "frame": [
+            0,
+            0
+          ],
+          "original": [
+            1,
+            0
+          ]
+        }
+      ],
+      "ok": false,
+      "orientation_deg": 180,
+      "orientation_k": 2,
+      "piece_no": "OBJ-1",
+      "reason": "cumulative illumination would exceed the registered limit on 1 cell(s)",
+      "session_id": "S-HALF-7",
+      "violations": [
+        {
+          "available": 6,
+          "cell": [
+            1,
+            0
+          ],
+          "limit": 6,
+          "over_by": 1,
+          "reserved": 0,
+          "settled": 0,
+          "this_session": 7
+        }
+      ]
+    },
+    "hall1": {
+      "amount_per_cell": 2,
+      "beats": 1,
+      "charge": {
+        "0,0": 2
+      },
+      "committed": true,
+      "dose_per_beat": 2,
+      "framing_id": null,
+      "hall": "甲馆",
+      "ledger_after": {
+        "cells": [
+          {
+            "available_to_schedule": 0,
+            "cell": [
+              0,
+              0
+            ],
+            "limit": 6,
+            "receipts": [
+              {
+                "amount": 4,
+                "hall": "旧馆",
+                "session_id": "S-OLD-4",
+                "ts": "2026-11-20T09:00"
+              }
+            ],
+            "remaining": 2,
+            "reserved_not_charged": 2,
+            "settled": 4
+          },
+          {
+            "available_to_schedule": 6,
+            "cell": [
+              1,
+              0
+            ],
+            "limit": 6,
+            "receipts": [],
+            "remaining": 6,
+            "reserved_not_charged": 0,
+            "settled": 0
+          }
+        ],
+        "grid": {
+          "cell_px": [
+            32,
+            32
+          ],
+          "cols": 2,
+          "rows": 1
+        },
+        "note": "remaining = limit - settled; scheduled-but-unlit quota is listed separately and is not charged on this statement",
+        "original_range": [
+          96,
+          0,
+          160,
+          32
+        ],
+        "piece_no": "OBJ-1",
+        "plate": {
+          "comp": 0,
+          "edition": 0
+        }
+      },
+      "lit": [
+        {
+          "amount": 2,
+          "frame": [
+            0,
+            0
+          ],
+          "original": [
+            0,
+            0
+          ]
+        }
+      ],
+      "ok": true,
+      "orientation_deg": 0,
+      "orientation_k": 0,
+      "piece_no": "OBJ-1",
+      "reservation_id": "S-H1-A2",
+      "session_id": "S-H1-A2"
+    },
+    "hall2": {
+      "charge": {
+        "0,0": 2
+      },
+      "committed": false,
+      "lit": [
+        {
+          "amount": 2,
+          "frame": [
+            0,
+            0
+          ],
+          "original": [
+            0,
+            0
+          ]
+        }
+      ],
+      "ok": false,
+      "orientation_deg": 0,
+      "orientation_k": 0,
+      "piece_no": "OBJ-1",
+      "reason": "cumulative illumination would exceed the registered limit on 1 cell(s)",
+      "session_id": "S-H2-A2",
+      "violations": [
+        {
+          "available": 0,
+          "cell": [
+            0,
+            0
+          ],
+          "limit": 6,
+          "over_by": 2,
+          "reserved": 2,
+          "settled": 4,
+          "this_session": 2
+        }
+      ]
+    },
+    "normal_4": {
+      "charge": {
+        "0,0": 4
+      },
+      "committed": false,
+      "lit": [
+        {
+          "amount": 4,
+          "frame": [
+            0,
+            0
+          ],
+          "original": [
+            0,
+            0
+          ]
+        }
+      ],
+      "ok": false,
+      "orientation_deg": 0,
+      "orientation_k": 0,
+      "piece_no": "OBJ-1",
+      "reason": "cumulative illumination would exceed the registered limit on 1 cell(s)",
+      "session_id": "S-NORM-4",
+      "violations": [
+        {
+          "available": 2,
+          "cell": [
+            0,
+            0
+          ],
+          "limit": 6,
+          "over_by": 2,
+          "reserved": 0,
+          "settled": 4,
+          "this_session": 4
+        }
+      ]
+    },
+    "obj2_a4": {
+      "amount_per_cell": 4,
+      "beats": 1,
+      "charge": {
+        "0,0": 4
+      },
+      "committed": false,
+      "dose_per_beat": 4,
+      "framing_id": null,
+      "hall": "新馆",
+      "lit": [
+        {
+          "amount": 4,
+          "frame": [
+            0,
+            0
+          ],
+          "original": [
+            0,
+            0
+          ]
+        }
+      ],
+      "ok": true,
+      "orientation_deg": 0,
+      "orientation_k": 0,
+      "piece_no": "OBJ-2",
+      "session_id": "S-OBJ2-A4"
+    }
+  },
+  "summary": {
+    "checks_passed": 19,
+    "checks_total": 19
+  }
+}

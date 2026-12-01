@@ -1,0 +1,49 @@
+{
+  "format": "platedoc-dose-receipts-v1",
+  "receipts": [
+    {
+      "beats": 1,
+      "digest": "e757bcf4d9b53ab8868341bde73eb1ab0367f0cb385c8e0754d7856772733d70",
+      "dose_per_beat": 2,
+      "hall": "甲馆",
+      "orientation_k": 0,
+      "piece_no": "OBJ-1",
+      "receipts": [
+        {
+          "amount": 2,
+          "cell": [
+            0,
+            0
+          ]
+        }
+      ],
+      "returned": {
+        "0,0": 0
+      },
+      "session_id": "S-H1-A2",
+      "ts": "2026-12-01T14:00"
+    },
+    {
+      "beats": 1,
+      "digest": "ff0e63f6e4619be1274bc1191575ff93fd190ccebe7104e92b7c6a7f7c8f0f17",
+      "dose_per_beat": 4,
+      "hall": "新馆",
+      "orientation_k": 2,
+      "piece_no": "OBJ-1",
+      "receipts": [
+        {
+          "amount": 3,
+          "cell": [
+            1,
+            0
+          ]
+        }
+      ],
+      "returned": {
+        "1,0": 1
+      },
+      "session_id": "S-HALF-SET",
+      "ts": "2026-12-01T15:00"
+    }
+  ]
+}

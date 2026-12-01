@@ -1,0 +1,35 @@
+{
+  "format": "platedoc-readhead-list-v1",
+  "pieces": [
+    {
+      "label": {
+        "comp": 0,
+        "edition": 0,
+        "piece_no": "OBJ-1",
+        "reader": "HEAD-01"
+      },
+      "png": "obj1_framing_normal.png",
+      "sha256": "9189b5ac376e058257e7e94cd3a8b9ee1233f13dd51202cfc7b88edb78e1992a"
+    },
+    {
+      "label": {
+        "comp": 0,
+        "edition": 0,
+        "piece_no": "OBJ-1",
+        "reader": "HEAD-01"
+      },
+      "png": "obj1_framing_half.png",
+      "sha256": "ad00793ba2ac965ef510a1e23140209a8b1b236797bb13e3ccd1a4725e4a2d3e"
+    },
+    {
+      "label": {
+        "comp": 0,
+        "edition": 0,
+        "piece_no": "OBJ-1",
+        "reader": "HEAD-01"
+      },
+      "png": "obj1_no_mark.png",
+      "sha256": "465f0405f2805b58b332c993feef31d89efcf900a70ac37a4e78ac530e5d0bf4"
+    }
+  ]
+}

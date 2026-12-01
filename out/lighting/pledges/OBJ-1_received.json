@@ -1,0 +1,55 @@
+{
+  "cells": [
+    {
+      "available_to_schedule": 2,
+      "cell": [
+        0,
+        0
+      ],
+      "limit": 6,
+      "receipts": [
+        {
+          "amount": 4,
+          "hall": "旧馆",
+          "session_id": "S-OLD-4",
+          "ts": "2026-11-20T09:00"
+        }
+      ],
+      "remaining": 2,
+      "reserved_not_charged": 0,
+      "settled": 4
+    },
+    {
+      "available_to_schedule": 6,
+      "cell": [
+        1,
+        0
+      ],
+      "limit": 6,
+      "receipts": [],
+      "remaining": 6,
+      "reserved_not_charged": 0,
+      "settled": 0
+    }
+  ],
+  "grid": {
+    "cell_px": [
+      32,
+      32
+    ],
+    "cols": 2,
+    "rows": 1
+  },
+  "note": "remaining = limit - settled; scheduled-but-unlit quota is listed separately and is not charged on this statement",
+  "original_range": [
+    96,
+    0,
+    160,
+    32
+  ],
+  "piece_no": "OBJ-1",
+  "plate": {
+    "comp": 0,
+    "edition": 0
+  }
+}
