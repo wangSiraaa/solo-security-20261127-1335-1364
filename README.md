@@ -9,7 +9,22 @@
 - 掉电后从原子写入的持久 JSON / JSONL 日志继续；
 - 按机器号解释最后到底启动了第五代、第六代，还是已停用；
 - 三个逻辑班次后的第五代统一停用；
-- 同一起点的“一直健康”和“首次成功后又失败”回放。
+- 同一起点的“一直健康”和“首次成功后又失败”回放；
+- 底片柜双机联锁：按摘要登记的核验家族、只在实班签发的当班票、两张票家族毫无交集才开柜；
+- 借簿领片：登记领片时段与借主可达机位，开柜锁两站直到还片，整单最多排程且平手优先登记在前。
+
+## 底片柜：两种独立见证与借簿排程
+
+底片柜的机电联锁要两台机共同值守。这一层把“谁能真正开柜、替谁取片”叠加在槽更新控制器之上：
+
+- **核验家族按摘要登记**：`family-register` 把每种核验组件的获准摘要登记到相应家族名下。同一核心即使装在两个厂牌，摘要相同，因此只属于一个家族；把同一摘要登记到第二个家族会被拒绝。
+- **只在实班后签当班票**：`ticket-issue` 只为“本班 `last_boot` 为合格”的机位签票，票面可追索本次开机采用的包（`order_id` / `package_set_digest`）、通过自检的核验件及其家族。仅写入备用槽、从未开机的物料不产生当班票。
+- **找不到家族的回执暂缓采信**：当班票若列出未登记家族的核验件，会被 `interlock` 标为“暂缓采信”，不参与独立见证判定。
+- **两票家族毫无交集才开柜**：`interlock` 找到两张同班、可采信、家族互不相交的当班票才算具备独立见证。若两机同属一个家族（例如 B 切回仍使用 X 的旧槽，两站自检都正常），联锁仍闭合。
+- **借簿与机位**：`loan-add` 在借簿登记领片时段与借主可达机位。`loans-plan` 在开柜条件成立时让最多的整张领片单成功（时间窗不重叠的最大整单集合），件数打平先满足登记在前的借主；达不到条件的申请保留在借簿。一次开柜锁住两站，`loan-return` 归还底片后释放。
+- **原有单机试启不受影响**：`boot`、`install`、`commit` 等既有命令照常工作；`custody` 可查看家族、机位占用与借簿总览。
+
+实际命令与输出见 [`records/custody-demo.md`](records/custody-demo.md)。
 
 ## 先给结论：什么时候可以烧掉回旧版的桥？
 
@@ -31,7 +46,8 @@
 - [`records/acceptance-demo.md`](records/acceptance-demo.md)：正确切换、篡改组件中止、试启失败不接班、掉电续跑；
 - [`records/replay-healthy.md`](records/replay-healthy.md)：以后一直健康；
 - [`records/replay-flaky-wait.md`](records/replay-flaky-wait.md)：首次成功后失败，但暂不提前烧桥；
-- [`records/whatif-flaky-burn-early.md`](records/whatif-flaky-burn-early.md)：同样失败未来中首次成功后立即烧桥的反事实。
+- [`records/whatif-flaky-burn-early.md`](records/whatif-flaky-burn-early.md)：同样失败未来中首次成功后立即烧桥的反事实；
+- [`records/custody-demo.md`](records/custody-demo.md)：底片柜双机联锁、当班票、借簿取片还片与整单排程的实际命令与输出。
 
 ## 一键运行
 
@@ -188,6 +204,35 @@ python3 -m museum_update --state-dir /tmp/museum-lab operate M2 \
 ```
 
 机器已停用、最近开机失败/被阻止，或当前代次已被班点策略禁止时，操作会被拒绝。
+
+### 6. 底片柜联锁、借簿与取片还片
+
+```bash
+# 查看按摘要登记的核验家族
+python3 -m museum_update --state-dir /tmp/museum-lab family-list
+
+# 本班各机实际接班后签当班票（也可用 boot 自动触发）
+python3 -m museum_update --state-dir /tmp/museum-lab ticket-issue
+python3 -m museum_update --state-dir /tmp/museum-lab ticket-list
+
+# 判定两张当班票是否构成独立见证；具备独立见证时退出码 0，闭合时 3
+python3 -m museum_update --state-dir /tmp/museum-lab interlock
+
+# 借簿登记领片时段与借主可达机位
+python3 -m museum_update --state-dir /tmp/museum-lab loan-add \
+  --borrower staff-zhou --negative NEG-1042 --start 1 --end 2 --machines M1 M2
+
+# 批次排程：整单最多、平手优先登记在前；不合格的申请保留在借簿
+python3 -m museum_update --state-dir /tmp/museum-lab loans-plan
+
+# 归还底片，释放锁住的两站
+python3 -m museum_update --state-dir /tmp/museum-lab loan-return LOAN-0001
+
+# 保管总览：家族、机位占用、借簿
+python3 -m museum_update --state-dir /tmp/museum-lab custody
+```
+
+`boot` 成功接班时会自动为该机签发当班票并写入班次记录（事件 `duty_ticket`）；同一班内若重开另一槽（例如 B 切回旧槽），当班票会按最新接班的槽重建，若最新一次开机失败则作废，避免用过期票凑出“独立见证”。
 
 ## 掉电恢复
 

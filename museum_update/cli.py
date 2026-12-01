@@ -6,11 +6,12 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from . import controller
+from . import controller, custody
 from .errors import CtlError, PowerCut
 from .packages import verify_package
 from .report import (
     format_all_markdown,
+    format_custody_report,
     format_machine_report,
     format_overview,
     format_shift_records,
@@ -239,6 +240,206 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _load_json_optional(path: Optional[str]) -> Any:
+    if not path:
+        return None
+    p = Path(path)
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise CtlError(f"输入文件不存在: {p}") from exc
+    except json.JSONDecodeError as exc:
+        raise CtlError(f"输入 JSON 无效 {p}: {exc}") from exc
+
+
+def cmd_family_register(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    components = _load_json_optional(args.components)
+    if components is None:
+        raise CtlError("family-register 需要 --components JSON（含 name/brand/digest 的列表或对象）")
+    if isinstance(components, dict):
+        components = components.get("components", [components])
+    entry = custody.register_family(state, family=args.family, components=components)
+    store.save(state)
+    print(f"✅ 家族 {args.family} 已登记 {len(entry['components'])} 个核验件摘要：")
+    for digest, meta in sorted(entry["components"].items()):
+        print(f"   - {meta['name']} ({meta.get('brand','-')}) {digest}")
+    return 0
+
+
+def cmd_family_list(args: argparse.Namespace) -> int:
+    state = _load_state(_store(args))
+    if args.json:
+        _print_json(custody.custody_overview(state)["families"])
+    else:
+        families = custody.custody_overview(state)["families"]
+        if not families:
+            print("尚未登记任何核验家族。")
+        for family, digests in families.items():
+            print(f"- {family}: {len(digests)} 个摘要")
+            for digest in digests:
+                print(f"    {digest}")
+    return 0
+
+
+def cmd_ticket_issue(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    tickets = custody.issue_duty_tickets(state)
+    store.save(state)
+    if args.json:
+        _print_json(tickets)
+    else:
+        if not tickets:
+            print("本班没有实际接班的机位，未签任何当班票。")
+        for t in tickets:
+            print(
+                f"🎫 {t['ticket_id']} {t['machine']} {t['slot']}槽 第{t['generation']}代 "
+                f"班{t['shift']} 家族={t['families'] or '无'} "
+                f"未登记件={t['unregistered_components'] or '无'}"
+            )
+    return 0
+
+
+def cmd_ticket_list(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    custody.issue_duty_tickets(state)  # refresh to the latest takeover per machine
+    store.save(state)
+    if args.machine:
+        rows = state["machines"].get(args.machine, {}).get("duty_tickets", [])
+    else:
+        rows = [t for m in state["machines"].values() for t in m.get("duty_tickets", [])]
+    if args.json:
+        _print_json(rows)
+    else:
+        if not rows:
+            print("尚无当班票。")
+        for t in rows:
+            print(
+                f"- {t['ticket_id']} 班{t['shift']} {t['machine']} {t['slot']}槽 "
+                f"家族={t['families'] or '无'} 未登记件={t['unregistered_components'] or '无'}"
+            )
+    return 0
+
+
+def cmd_interlock(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    outcome = custody.evaluate_interlock(state)
+    store.save(state)
+    if args.json:
+        _print_json(outcome)
+    else:
+        verdict = "✅ 具备独立见证，可开柜" if outcome["independent"] else "⛔ 联锁保持闭合"
+        print(f"班{outcome['shift']} 联锁判定: {verdict} — {outcome['reason']}")
+        for t in outcome["witnesses"]:
+            print(f"  witness {t['machine']} {t['ticket_id']} 家族={t['families']}")
+        if outcome["withheld"]:
+            for w in outcome["withheld"]:
+                print(f"  暂缓采信 {w['ticket']} 未登记件={w['unregistered_components']}")
+    return 0 if outcome["independent"] else 3
+
+
+def cmd_loan_add(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    request = _load_json_optional(args.input) if args.input else None
+    if request is None:
+        request = {
+            "borrower": args.borrower,
+            "negative": args.negative,
+            "start": args.start,
+            "end": args.end,
+            "machines": args.machines,
+        }
+    loan = custody.register_loan(
+        state,
+        borrower=request.get("borrower", ""),
+        negative=request.get("negative", ""),
+        start=request.get("start", 0),
+        end=request.get("end", 0),
+        machines=request.get("machines", []),
+    )
+    store.save(state)
+    if args.json:
+        _print_json(loan)
+    else:
+        print(
+            f"📒 登记领片单 {loan['id']}: {loan['borrower']} 借 {loan['negative']} "
+            f"时段[{loan['start']},{loan['end']}) 可达机位={loan['machines']}（登记序号 {loan['seq']}）"
+        )
+    return 0
+
+
+def cmd_loan_list(args: argparse.Namespace) -> int:
+    state = _load_state(_store(args))
+    over = custody.custody_overview(state)
+    if args.json:
+        _print_json(over["loans"])
+    else:
+        if not over["loans"]:
+            print("借簿尚无领片记录。")
+        for l in over["loans"]:
+            stations = "-" if not l["stations"] else ",".join(l["stations"])
+            print(
+                f"- {l['id']} 借主={l['borrower']} 底片={l['negative']} "
+                f"时段[{l['window'][0]},{l['window'][1]}) 机位={','.join(l['machines'])} "
+                f"状态={l['status']} 锁定={stations}"
+            )
+    return 0
+
+
+def cmd_loans_plan(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    plan = custody.plan_batch(state)
+    store.save(state)
+    if args.json:
+        _print_json(plan)
+    else:
+        inter = plan["interlock"]
+        verdict = "具备独立见证" if inter["independent"] else "联锁闭合"
+        print(f"班{plan['shift']} 批次排程（联锁: {verdict}）")
+        if not plan["assignments"]:
+            if not inter["independent"]:
+                print(f"  未分配任何整单：{inter['reason']}")
+            else:
+                print("  本班没有可整单排程的领片申请。")
+        for a in plan["assignments"]:
+            tag = "🔒 已锁定" if a["locks_now"] else "🗓️ 已排期"
+            print(
+                f"  {tag} {a['loan']} 借主={a['borrower']} 底片={a['negative']} "
+                f"机位={a['stations']} 时段{a['window']} 独立见证={a['independent_witness']}"
+            )
+        if plan["deferred"]:
+            for d in plan["deferred"]:
+                print(f"  暂缓（保留在借簿）: {d['loan']} —— {d['reason']}")
+    return 0
+
+
+def cmd_loan_return(args: argparse.Namespace) -> int:
+    store = _store(args)
+    state = _load_state(store)
+    result = custody.return_loan(state, args.loan)
+    store.save(state)
+    if args.json:
+        _print_json(result)
+    else:
+        print(f"↩️ 已归还 {result['loan']}，释放机位: {', '.join(result['stations_released']) or '无'}")
+    return 0
+
+
+def cmd_custody(args: argparse.Namespace) -> int:
+    state = _load_state(_store(args))
+    if args.json:
+        _print_json(custody.custody_overview(state))
+    else:
+        print(format_custody_report(state))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="museum_update",
@@ -335,6 +536,56 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("report", help="输出全部 Markdown 记录")
     p.set_defaults(func=cmd_report)
+
+    # ---- 底片柜保管/联锁/借簿 工作流 -------------------------------------
+    p = sub.add_parser("family-register", help="按摘要登记一个核验家族")
+    p.add_argument("family")
+    p.add_argument("--components", required=True, help="JSON 文件：核验件列表（name/brand/digest）")
+    p.set_defaults(func=cmd_family_register)
+
+    p = sub.add_parser("family-list", aliases=["families"], help="列出已登记的核验家族")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_family_list)
+
+    p = sub.add_parser("ticket-issue", help="为本次实际接班的机位签当班票")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_ticket_issue)
+
+    p = sub.add_parser("ticket-list", aliases=["tickets"], help="列出已签当班票")
+    p.add_argument("machine", nargs="?")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_ticket_list)
+
+    p = sub.add_parser("interlock", help="判定两张当班票是否为独立见证")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_interlock)
+
+    p = sub.add_parser("loan-add", help="在借簿登记领片时段与可达机位")
+    p.add_argument("--borrower")
+    p.add_argument("--negative")
+    p.add_argument("--start", type=int)
+    p.add_argument("--end", type=int)
+    p.add_argument("--machines", nargs="+")
+    p.add_argument("--input", help="可修改的领片单 JSON")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_loan_add)
+
+    p = sub.add_parser("loan-list", aliases=["loans"], help="列出借簿领片记录")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_loan_list)
+
+    p = sub.add_parser("loans-plan", help="按批排程：整单最多、打平优先登记在前")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_loans_plan)
+
+    p = sub.add_parser("loan-return", help="归还底片并释放两站机位")
+    p.add_argument("loan")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_loan_return)
+
+    p = sub.add_parser("custody", help="底片柜保管总览：家族、借簿、机位占用")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_custody)
     return parser
 
 

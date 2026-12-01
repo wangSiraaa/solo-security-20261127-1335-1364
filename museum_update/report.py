@@ -175,6 +175,15 @@ def format_machine_report(state: Dict[str, Any], machine_id: str) -> str:
         for op in m["field_operations"]:
             lines.append(f"  - 班{op['shift']} {op['operator']}: {op['operation']}（{op['contract']}）")
 
+    if m.get("duty_tickets"):
+        lines.append("- 当班票:")
+        for t in m["duty_tickets"]:
+            unreg = f"；未登记件={t['unregistered_components']}" if t.get("unregistered_components") else ""
+            lines.append(
+                f"  - {t['ticket_id']} 班{t['shift']} {t['slot']}槽 第{t['generation']}代 "
+                f"包={t.get('order_id') or '-'} 家族={t['families'] or '无'}{unreg}"
+            )
+
     lines.append("")
     lines.append("## 历次试启动/恢复回执")
     if not m.get("receipts"):
@@ -194,10 +203,53 @@ def format_machine_report(state: Dict[str, Any], machine_id: str) -> str:
     return "\n".join(lines)
 
 
+def format_custody_report(state: Dict[str, Any]) -> str:
+    from . import custody
+
+    over = custody.custody_overview(state)
+    shift = over["shift"]
+    lines = [f"# 底片柜保管总览（第 {shift} 班）", ""]
+    lines.append("## 核验家族（按摘要登记）")
+    if not over["families"]:
+        lines.append("- 尚未登记")
+    for family, digests in over["families"].items():
+        lines.append(f"- **{family}**：{len(digests)} 个核验件摘要")
+        for digest in digests:
+            lines.append(f"  - `{digest}`")
+    lines.append("")
+    lines.append("## 机位占用")
+    if not over["occupancy"]:
+        lines.append("- 两站均空")
+    for machine_id, loan in over["occupancy"].items():
+        lines.append(f"- {machine_id} 被领片单 {loan} 占用")
+    lines.append("")
+    lines.append("## 借簿领片记录")
+    if not over["loans"]:
+        lines.append("- 无")
+    for l in over["loans"]:
+        stations = "-" if not l["stations"] else ",".join(l["stations"])
+        lines.append(
+            f"- {l['id']} 借主={l['borrower']} 底片={l['negative']} "
+            f"时段[{l['window'][0]},{l['window'][1]}) 可达机位={','.join(l['machines'])} "
+            f"状态={l['status']} 锁定={stations}"
+        )
+    lines.append("")
+    lines.append("## 本班联锁判定")
+    inter = custody.evaluate_interlock(state)
+    lines.append(f"- {'✅ 具备独立见证' if inter['independent'] else '⛔ 联锁闭合'}：{inter['reason']}")
+    for t in inter["witnesses"]:
+        lines.append(f"  - witness {t['machine']} {t['ticket_id']} 家族={t['families']}")
+    for w in inter["withheld"]:
+        lines.append(f"  - 暂缓采信 {w['ticket']} 未登记件={w['unregistered_components']}")
+    return "\n".join(lines)
+
+
 def format_all_markdown(state: Dict[str, Any]) -> str:
     parts = ["# 三台模拟机最终记录", "", "```text", format_overview(state), "```", ""]
     for mid in sorted(state["machines"]):
         parts.append(format_machine_report(state, mid))
+    parts.append(format_custody_report(state))
+    parts.append("")
     parts.append("## 全班次记录")
     parts.append("")
     parts.append("```text")

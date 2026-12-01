@@ -6,10 +6,44 @@ import shutil
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from . import custody
 from .errors import PowerCut, StateError, VerificationError
 from .packages import VerifiedPackage, verify_package
-from .security import sign_payload
+from .security import sha256_bytes, sign_payload
 from .store import Store, add_event, new_device_secret, utc_now
+
+
+# Simulated station verification components ("核验件").  Each boot slot carries
+# its own verification descriptor(s); the digest identifies the shared core, so
+# the same core installed under two brand names is one digest and one family.
+def _reader_digest(tag: str) -> str:
+    return sha256_bytes(b"verification-core/" + tag.encode("utf-8"))
+
+
+READER_LIBRARY: Dict[str, Dict[str, str]] = {
+    "X": {"name": "reader-xa", "brand": "brand-A", "digest": _reader_digest("family-X")},
+    "Y": {"name": "reader-yb", "brand": "brand-B", "digest": _reader_digest("family-Y")},
+}
+# A digest deliberately left unregistered so its receipt can be withheld.
+UNREGISTERED_READER = {
+    "name": "reader-zc",
+    "brand": "brand-C",
+    "digest": _reader_digest("family-Z-unregistered"),
+}
+# Which verification hardware each slot boots with.  M2's factory (gen-5) a slot
+# uses X, so "B 切回也使用 X 的旧槽" is modelled by booting that slot; its gen-6
+# b slot carries Y.
+SLOT_VERIFICATION = {
+    "M1": {"a": "X", "b": "X"},
+    "M2": {"a": "X", "b": "Y"},
+    "M3": {"a": "Y", "b": "Y"},
+}
+
+
+def _verification_descriptors(reader_key: str) -> List[Dict[str, str]]:
+    """Verification descriptor(s) for a reader key; unknown keys stay unregistered."""
+    spec = READER_LIBRARY.get(reader_key, UNREGISTERED_READER)
+    return [dict(spec)]
 
 
 DEADLINE_SHIFT = 3
@@ -166,10 +200,24 @@ def initialize_state(
         },
         "next_event_seq": 1,
         "next_receipt_seq": 1,
+        "next_family_seq": 1,
+        "next_loan_seq": 1,
         "machines": {},
         "orders": {},
+        "component_families": {},
+        "loans": [],
+        "occupancy": {},
         "created_at_shift": 0,
     }
+
+    # Register the verification families by digest.  Each family is recorded
+    # under its own name; the same digest may not appear in a second family.
+    for family, spec in READER_LIBRARY.items():
+        custody.register_family(
+            state,
+            family=family,
+            components=[{"name": spec["name"], "brand": spec["brand"], "digest": spec["digest"]}],
+        )
 
     for machine_id, label, serial in MACHINES:
         machine: Dict[str, Any] = {
@@ -218,6 +266,7 @@ def initialize_state(
             "order_id": "FACTORY-GEN5",
             "file_digests": gen5_digests,
             "set_digest": set_digest(gen5_digests),
+            "verification": _verification_descriptors(SLOT_VERIFICATION[machine_id]["a"]),
             "written_shift": None,
             "last_result": "pass",
         }
@@ -237,6 +286,7 @@ def initialize_state(
         "file_digests": copied,
         "set_digest": approved.set_digest,
         "components": approved.components,
+        "verification": _verification_descriptors(SLOT_VERIFICATION["M1"]["b"]),
         "written_shift": 0,
         "last_result": "pass",
     }
@@ -277,6 +327,8 @@ def initialize_state(
         receipt_id=receipt["receipt_id"],
         generation=6,
     )
+    # The seed's successful trial is a real shift-0 takeover, so sign its ticket.
+    custody.issue_duty_tickets(state, 0)
     store.save(state)
     return state
 
@@ -390,6 +442,7 @@ def install_order(
         "file_digests": copied,
         "set_digest": approved.set_digest,
         "components": approved.components,
+        "verification": _verification_descriptors(SLOT_VERIFICATION[machine_id].get(target_slot, "X")),
         "written_shift": state["clock"]["shift"],
         "last_result": None,
     }
@@ -453,6 +506,7 @@ def resume_pending(
                 "file_digests": copied,
                 "set_digest": approved.set_digest,
                 "components": approved.components,
+                "verification": _verification_descriptors(SLOT_VERIFICATION[mid].get("b", "X")),
                 "written_shift": state["clock"]["shift"],
                 "last_result": None,
             }
@@ -615,8 +669,27 @@ def boot_machine(
             machine["state"] = "gen6_committed"
         else:
             machine["state"] = "gen6_active_uncommitted" if generation >= 6 else "gen5_active"
+        # The updater signs a duty ticket only now that the machine actually took
+        # over this shift; a spare-slot write alone never earns one.
+        ticket = custody.issue_duty_tickets(state, shift)
+        ticket_for_machine = next((t for t in ticket if t["machine"] == machine_id), None)
+        add_event(
+            store,
+            state,
+            "duty_ticket",
+            "已在本班实际接班后签当班票，登记本次开机所采用的包、通过自检的核验件与家族。",
+            machine_id=machine_id,
+            ticket_id=ticket_for_machine["ticket_id"] if ticket_for_machine else None,
+            families=ticket_for_machine["families"] if ticket_for_machine else [],
+            unregistered_components=ticket_for_machine["unregistered_components"] if ticket_for_machine else [],
+        )
         store.save(state)
-        return {"blocked": False, "rolled_back": False, "receipt": receipt}
+        return {
+            "blocked": False,
+            "rolled_back": False,
+            "receipt": receipt,
+            "duty_ticket": ticket_for_machine,
+        }
 
     # Failed self-check.
     slot_info["status"] = "failed"

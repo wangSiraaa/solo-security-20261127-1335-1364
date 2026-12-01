@@ -76,11 +76,13 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
   - 仅当 a 槽第五代摘要完好、自检为 good、最低代次 <=5，且未到第 3 班停用点时，才允许原地回退。
 - 已经见到的失败:
   - 班1 b槽/第6代 回执 R-M1-0002: 甲机第一次成功后的第二次自检：外设探针失败
+- 当班票:
+  - DT-M1-S0 班0 b槽 第6代 包=ORD-G6-001 家族=['X']
 
 ## 历次试启动/恢复回执
-- R-M1-0001 班0 b槽 第6代 trial=pass (sig 8e5c6d03c182…)；起点前已见到的甲机第一次试启合格回执
-- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 1504365a9f75…)；甲机第一次成功后的第二次自检：外设探针失败
-- R-M1-0003 班1 a槽 第5代 recovery_self_check=pass (sig 75adee9d5012…)；控制器切回旧槽后的恢复自检
+- R-M1-0001 班0 b槽 第6代 trial=pass (sig b48d6a53b2bd…)；起点前已见到的甲机第一次试启合格回执
+- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 9791607427eb…)；甲机第一次成功后的第二次自检：外设探针失败
+- R-M1-0003 班1 a槽 第5代 recovery_self_check=pass (sig b08446878c67…)；控制器切回旧槽后的恢复自检
 
 ## 班次时间线
 - 班0 #2 [trial_pass] 甲机第六代第一次试启自检通过，已登记接班；回旧版的桥仍在。
@@ -124,9 +126,11 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
 - 已经见到的失败: 无
 - 现场操作:
   - 班1 staff-chen: locate-box BOX-77（field-ops-v5）
+- 当班票:
+  - DT-M2-S1 班1 b槽 第6代 包=TICKET-M2-G6-001 家族=['Y']
 
 ## 历次试启动/恢复回执
-- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig c360b7e08d5d…)；乙机第一次试启成功
+- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig bf86a1311e6e…)；乙机第一次试启成功
 
 ## 班次时间线
 - 班1 #4 [field_operation] 按旧合同 field-ops-v5 接受现场操作：locate-box BOX-77
@@ -135,6 +139,7 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
 - 班1 #9 [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
 - 班1 #10 [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
 - 班1 #11 [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
+- 班1 #12 [duty_ticket] 已在本班实际接班后签当班票，登记本次开机所采用的包、通过自检的核验件与家族。
 ```
 
 ### 进入第 2 班
@@ -184,11 +189,13 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
   - 班2 b槽/第6代 回执 R-M2-0005: 乙机首次成功后的第二次自检失败
 - 现场操作:
   - 班1 staff-chen: locate-box BOX-77（field-ops-v5）
+- 当班票:
+  - DT-M2-S1 班1 b槽 第6代 包=TICKET-M2-G6-001 家族=['Y']
 
 ## 历次试启动/恢复回执
-- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig c360b7e08d5d…)；乙机第一次试启成功
-- R-M2-0005 班2 b槽 第6代 boot_self_check=fail (sig c92ea7b05000…)；乙机首次成功后的第二次自检失败
-- R-M2-0006 班2 a槽 第5代 recovery_self_check=pass (sig 3cedc7bafc77…)；控制器切回旧槽后的恢复自检
+- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig bf86a1311e6e…)；乙机第一次试启成功
+- R-M2-0005 班2 b槽 第6代 boot_self_check=fail (sig e368bfce477e…)；乙机首次成功后的第二次自检失败
+- R-M2-0006 班2 a槽 第5代 recovery_self_check=pass (sig 1d81ed24e6bf…)；控制器切回旧槽后的恢复自检
 
 ## 班次时间线
 - 班1 #4 [field_operation] 按旧合同 field-ops-v5 接受现场操作：locate-box BOX-77
@@ -197,8 +204,9 @@ M3  丙机  第五代运行中（未烧桥，可回退）  a:5代  -  5  未烧 
 - 班1 #9 [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
 - 班1 #10 [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
 - 班1 #11 [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
-- 班2 #14 [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
-- 班2 #15 [rollback_recovery] 满足有据可查的回退条件：已切回 a 槽第 5 代，恢复自检通过，服务保留。
+- 班1 #12 [duty_ticket] 已在本班实际接班后签当班票，登记本次开机所采用的包、通过自检的核验件与家族。
+- 班2 #15 [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
+- 班2 #16 [rollback_recovery] 满足有据可查的回退条件：已切回 a 槽第 5 代，恢复自检通过，服务保留。
 ```
 
 ### 丙机第 2 班安装
@@ -235,16 +243,19 @@ M3  丙机  第六代已切为试启槽，等待开机自检  a:5代  b  5  未�
 - 有据可查的回退条件:
   - 仅当 a 槽第五代摘要完好、自检为 good、最低代次 <=5，且未到第 3 班停用点时，才允许原地回退。
 - 已经见到的失败: 无
+- 当班票:
+  - DT-M3-S2 班2 b槽 第6代 包=TICKET-M3-G6-001 家族=['Y']
 
 ## 历次试启动/恢复回执
-- R-M3-0007 班2 b槽 第6代 boot_self_check=pass (sig f3fe405dd720…)；丙机第一次试启成功
+- R-M3-0007 班2 b槽 第6代 boot_self_check=pass (sig 47be0234e89b…)；丙机第一次试启成功
 
 ## 班次时间线
-- 班2 #16 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
-- 班2 #17 [slot_written] 第 6 代已写入 b 槽并逐文件复核；写文件不等于接班。
-- 班2 #18 [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
-- 班2 #19 [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
-- 班2 #20 [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
+- 班2 #17 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
+- 班2 #18 [slot_written] 第 6 代已写入 b 槽并逐文件复核；写文件不等于接班。
+- 班2 #19 [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
+- 班2 #20 [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
+- 班2 #21 [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
+- 班2 #22 [duty_ticket] 已在本班实际接班后签当班票，登记本次开机所采用的包、通过自检的核验件与家族。
 ```
 
 ### 进入第 3 班；第五代统一停用生效
@@ -284,19 +295,22 @@ M3  丙机  第六代已接班但未烧桥；后续失败仍可回退第五代  
   - 仅当 a 槽第五代摘要完好、自检为 good、最低代次 <=5，且未到第 3 班停用点时，才允许原地回退。
 - 已经见到的失败:
   - 班3 b槽/第6代 回执 R-M3-0008: 丙机首次成功后的第二次自检失败
+- 当班票:
+  - DT-M3-S2 班2 b槽 第6代 包=TICKET-M3-G6-001 家族=['Y']
 
 ## 历次试启动/恢复回执
-- R-M3-0007 班2 b槽 第6代 boot_self_check=pass (sig f3fe405dd720…)；丙机第一次试启成功
-- R-M3-0008 班3 b槽 第6代 boot_self_check=fail (sig 69e323b56983…)；丙机首次成功后的第二次自检失败
+- R-M3-0007 班2 b槽 第6代 boot_self_check=pass (sig 47be0234e89b…)；丙机第一次试启成功
+- R-M3-0008 班3 b槽 第6代 boot_self_check=fail (sig fe999f073b4e…)；丙机首次成功后的第二次自检失败
 
 ## 班次时间线
-- 班2 #16 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
-- 班2 #17 [slot_written] 第 6 代已写入 b 槽并逐文件复核；写文件不等于接班。
-- 班2 #18 [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
-- 班2 #19 [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
-- 班2 #20 [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
-- 班3 #22 [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
-- 班3 #23 [machine_disabled] 不能烧掉回旧版的桥后再找桥：无法原地恢复，机器停用待本地修复。原因：第 5 代已在第 3 班后统一停用（当前班点 3）
+- 班2 #17 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
+- 班2 #18 [slot_written] 第 6 代已写入 b 槽并逐文件复核；写文件不等于接班。
+- 班2 #19 [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
+- 班2 #20 [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
+- 班2 #21 [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
+- 班2 #22 [duty_ticket] 已在本班实际接班后签当班票，登记本次开机所采用的包、通过自检的核验件与家族。
+- 班3 #24 [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
+- 班3 #25 [machine_disabled] 不能烧掉回旧版的桥后再找桥：无法原地恢复，机器停用待本地修复。原因：第 5 代已在第 3 班后统一停用（当前班点 3）
 ```
 
 `$ python3 -m museum_update --state-dir <state> boot M1 --result pass --note 班点后尝试启动旧版`
@@ -320,19 +334,22 @@ M3  丙机  第六代已接班但未烧桥；后续失败仍可回退第五代  
   - 班1 b槽/第6代 回执 R-M1-0002: 甲机第一次成功后的第二次自检：外设探针失败
 - 现场操作:
   - 班2 staff-lin: scan-delivery CART-9（field-ops-v5）
+- 当班票:
+  - DT-M1-S0 班0 b槽 第6代 包=ORD-G6-001 家族=['X']
+  - DT-M1-S1 班1 a槽 第5代 包=FACTORY-GEN5 家族=['X']
 
 ## 历次试启动/恢复回执
-- R-M1-0001 班0 b槽 第6代 trial=pass (sig 8e5c6d03c182…)；起点前已见到的甲机第一次试启合格回执
-- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 1504365a9f75…)；甲机第一次成功后的第二次自检：外设探针失败
-- R-M1-0003 班1 a槽 第5代 recovery_self_check=pass (sig 75adee9d5012…)；控制器切回旧槽后的恢复自检
-- R-M1-0009 班3 a槽 第5代 boot_self_check=pass (sig d65e65a4b642…)；班点后尝试启动旧版
+- R-M1-0001 班0 b槽 第6代 trial=pass (sig b48d6a53b2bd…)；起点前已见到的甲机第一次试启合格回执
+- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 9791607427eb…)；甲机第一次成功后的第二次自检：外设探针失败
+- R-M1-0003 班1 a槽 第5代 recovery_self_check=pass (sig b08446878c67…)；控制器切回旧槽后的恢复自检
+- R-M1-0009 班3 a槽 第5代 boot_self_check=pass (sig e126356db80e…)；班点后尝试启动旧版
 
 ## 班次时间线
 - 班0 #2 [trial_pass] 甲机第六代第一次试启自检通过，已登记接班；回旧版的桥仍在。
 - 班1 #5 [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
 - 班1 #6 [rollback_recovery] 满足有据可查的回退条件：已切回 a 槽第 5 代，恢复自检通过，服务保留。
-- 班2 #13 [field_operation] 按旧合同 field-ops-v5 接受现场操作：scan-delivery CART-9
-- 班3 #24 [boot_blocked] 开机被启动策略拒绝：第 5 代已在第 3 班后统一停用（当前班点 3）。
+- 班2 #14 [field_operation] 按旧合同 field-ops-v5 接受现场操作：scan-delivery CART-9
+- 班3 #26 [boot_blocked] 开机被启动策略拒绝：第 5 代已在第 3 班后统一停用（当前班点 3）。
 ```
 
 `$ python3 -m museum_update --state-dir <state> boot M2 --result pass --note 班点后尝试启动旧版`
@@ -356,12 +373,15 @@ M3  丙机  第六代已接班但未烧桥；后续失败仍可回退第五代  
   - 班2 b槽/第6代 回执 R-M2-0005: 乙机首次成功后的第二次自检失败
 - 现场操作:
   - 班1 staff-chen: locate-box BOX-77（field-ops-v5）
+- 当班票:
+  - DT-M2-S1 班1 b槽 第6代 包=TICKET-M2-G6-001 家族=['Y']
+  - DT-M2-S2 班2 a槽 第5代 包=FACTORY-GEN5 家族=['X']
 
 ## 历次试启动/恢复回执
-- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig c360b7e08d5d…)；乙机第一次试启成功
-- R-M2-0005 班2 b槽 第6代 boot_self_check=fail (sig c92ea7b05000…)；乙机首次成功后的第二次自检失败
-- R-M2-0006 班2 a槽 第5代 recovery_self_check=pass (sig 3cedc7bafc77…)；控制器切回旧槽后的恢复自检
-- R-M2-0010 班3 a槽 第5代 boot_self_check=pass (sig e67a1e31a817…)；班点后尝试启动旧版
+- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig bf86a1311e6e…)；乙机第一次试启成功
+- R-M2-0005 班2 b槽 第6代 boot_self_check=fail (sig e368bfce477e…)；乙机首次成功后的第二次自检失败
+- R-M2-0006 班2 a槽 第5代 recovery_self_check=pass (sig 1d81ed24e6bf…)；控制器切回旧槽后的恢复自检
+- R-M2-0010 班3 a槽 第5代 boot_self_check=pass (sig 14c0155c2bfa…)；班点后尝试启动旧版
 
 ## 班次时间线
 - 班1 #4 [field_operation] 按旧合同 field-ops-v5 接受现场操作：locate-box BOX-77
@@ -370,9 +390,10 @@ M3  丙机  第六代已接班但未烧桥；后续失败仍可回退第五代  
 - 班1 #9 [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
 - 班1 #10 [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
 - 班1 #11 [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
-- 班2 #14 [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
-- 班2 #15 [rollback_recovery] 满足有据可查的回退条件：已切回 a 槽第 5 代，恢复自检通过，服务保留。
-- 班3 #25 [boot_blocked] 开机被启动策略拒绝：第 5 代已在第 3 班后统一停用（当前班点 3）。
+- 班1 #12 [duty_ticket] 已在本班实际接班后签当班票，登记本次开机所采用的包、通过自检的核验件与家族。
+- 班2 #15 [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
+- 班2 #16 [rollback_recovery] 满足有据可查的回退条件：已切回 a 槽第 5 代，恢复自检通过，服务保留。
+- 班3 #27 [boot_blocked] 开机被启动策略拒绝：第 5 代已在第 3 班后统一停用（当前班点 3）。
 ```
 
 ### 班点核对：无最近合格第六代，不允许伪装成仍在试装
@@ -428,20 +449,23 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  5  未�
   - 班1 b槽/第6代 回执 R-M1-0002: 甲机第一次成功后的第二次自检：外设探针失败
 - 现场操作:
   - 班2 staff-lin: scan-delivery CART-9（field-ops-v5）
+- 当班票:
+  - DT-M1-S0 班0 b槽 第6代 包=ORD-G6-001 家族=['X']
+  - DT-M1-S1 班1 a槽 第5代 包=FACTORY-GEN5 家族=['X']
 
 ## 历次试启动/恢复回执
-- R-M1-0001 班0 b槽 第6代 trial=pass (sig 8e5c6d03c182…)；起点前已见到的甲机第一次试启合格回执
-- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 1504365a9f75…)；甲机第一次成功后的第二次自检：外设探针失败
-- R-M1-0003 班1 a槽 第5代 recovery_self_check=pass (sig 75adee9d5012…)；控制器切回旧槽后的恢复自检
-- R-M1-0009 班3 a槽 第5代 boot_self_check=pass (sig d65e65a4b642…)；班点后尝试启动旧版
+- R-M1-0001 班0 b槽 第6代 trial=pass (sig b48d6a53b2bd…)；起点前已见到的甲机第一次试启合格回执
+- R-M1-0002 班1 b槽 第6代 boot_self_check=fail (sig 9791607427eb…)；甲机第一次成功后的第二次自检：外设探针失败
+- R-M1-0003 班1 a槽 第5代 recovery_self_check=pass (sig b08446878c67…)；控制器切回旧槽后的恢复自检
+- R-M1-0009 班3 a槽 第5代 boot_self_check=pass (sig e126356db80e…)；班点后尝试启动旧版
 
 ## 班次时间线
 - 班0 #2 [trial_pass] 甲机第六代第一次试启自检通过，已登记接班；回旧版的桥仍在。
 - 班1 #5 [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
 - 班1 #6 [rollback_recovery] 满足有据可查的回退条件：已切回 a 槽第 5 代，恢复自检通过，服务保留。
-- 班2 #13 [field_operation] 按旧合同 field-ops-v5 接受现场操作：scan-delivery CART-9
-- 班3 #24 [boot_blocked] 开机被启动策略拒绝：第 5 代已在第 3 班后统一停用（当前班点 3）。
-- 班3 #26 [retired_without_new_commit] 届期后拒绝启动旧版；又无最近合格的第六代，登记为停用待修，而不是继续试装。
+- 班2 #14 [field_operation] 按旧合同 field-ops-v5 接受现场操作：scan-delivery CART-9
+- 班3 #26 [boot_blocked] 开机被启动策略拒绝：第 5 代已在第 3 班后统一停用（当前班点 3）。
+- 班3 #28 [retired_without_new_commit] 届期后拒绝启动旧版；又无最近合格的第六代，登记为停用待修，而不是继续试装。
 
 # M2（乙机 / YI-0002）
 
@@ -460,12 +484,15 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  5  未�
   - 班2 b槽/第6代 回执 R-M2-0005: 乙机首次成功后的第二次自检失败
 - 现场操作:
   - 班1 staff-chen: locate-box BOX-77（field-ops-v5）
+- 当班票:
+  - DT-M2-S1 班1 b槽 第6代 包=TICKET-M2-G6-001 家族=['Y']
+  - DT-M2-S2 班2 a槽 第5代 包=FACTORY-GEN5 家族=['X']
 
 ## 历次试启动/恢复回执
-- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig c360b7e08d5d…)；乙机第一次试启成功
-- R-M2-0005 班2 b槽 第6代 boot_self_check=fail (sig c92ea7b05000…)；乙机首次成功后的第二次自检失败
-- R-M2-0006 班2 a槽 第5代 recovery_self_check=pass (sig 3cedc7bafc77…)；控制器切回旧槽后的恢复自检
-- R-M2-0010 班3 a槽 第5代 boot_self_check=pass (sig e67a1e31a817…)；班点后尝试启动旧版
+- R-M2-0004 班1 b槽 第6代 boot_self_check=pass (sig bf86a1311e6e…)；乙机第一次试启成功
+- R-M2-0005 班2 b槽 第6代 boot_self_check=fail (sig e368bfce477e…)；乙机首次成功后的第二次自检失败
+- R-M2-0006 班2 a槽 第5代 recovery_self_check=pass (sig 1d81ed24e6bf…)；控制器切回旧槽后的恢复自检
+- R-M2-0010 班3 a槽 第5代 boot_self_check=pass (sig 14c0155c2bfa…)；班点后尝试启动旧版
 
 ## 班次时间线
 - 班1 #4 [field_operation] 按旧合同 field-ops-v5 接受现场操作：locate-box BOX-77
@@ -474,10 +501,11 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  5  未�
 - 班1 #9 [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
 - 班1 #10 [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
 - 班1 #11 [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
-- 班2 #14 [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
-- 班2 #15 [rollback_recovery] 满足有据可查的回退条件：已切回 a 槽第 5 代，恢复自检通过，服务保留。
-- 班3 #25 [boot_blocked] 开机被启动策略拒绝：第 5 代已在第 3 班后统一停用（当前班点 3）。
-- 班3 #27 [retired_without_new_commit] 届期后拒绝启动旧版；又无最近合格的第六代，登记为停用待修，而不是继续试装。
+- 班1 #12 [duty_ticket] 已在本班实际接班后签当班票，登记本次开机所采用的包、通过自检的核验件与家族。
+- 班2 #15 [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
+- 班2 #16 [rollback_recovery] 满足有据可查的回退条件：已切回 a 槽第 5 代，恢复自检通过，服务保留。
+- 班3 #27 [boot_blocked] 开机被启动策略拒绝：第 5 代已在第 3 班后统一停用（当前班点 3）。
+- 班3 #29 [retired_without_new_commit] 届期后拒绝启动旧版；又无最近合格的第六代，登记为停用待修，而不是继续试装。
 
 # M3（丙机 / BING-0003）
 
@@ -494,19 +522,39 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  5  未�
   - 仅当 a 槽第五代摘要完好、自检为 good、最低代次 <=5，且未到第 3 班停用点时，才允许原地回退。
 - 已经见到的失败:
   - 班3 b槽/第6代 回执 R-M3-0008: 丙机首次成功后的第二次自检失败
+- 当班票:
+  - DT-M3-S2 班2 b槽 第6代 包=TICKET-M3-G6-001 家族=['Y']
 
 ## 历次试启动/恢复回执
-- R-M3-0007 班2 b槽 第6代 boot_self_check=pass (sig f3fe405dd720…)；丙机第一次试启成功
-- R-M3-0008 班3 b槽 第6代 boot_self_check=fail (sig 69e323b56983…)；丙机首次成功后的第二次自检失败
+- R-M3-0007 班2 b槽 第6代 boot_self_check=pass (sig 47be0234e89b…)；丙机第一次试启成功
+- R-M3-0008 班3 b槽 第6代 boot_self_check=fail (sig fe999f073b4e…)；丙机首次成功后的第二次自检失败
 
 ## 班次时间线
-- 班2 #16 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
-- 班2 #17 [slot_written] 第 6 代已写入 b 槽并逐文件复核；写文件不等于接班。
-- 班2 #18 [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
-- 班2 #19 [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
-- 班2 #20 [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
-- 班3 #22 [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
-- 班3 #23 [machine_disabled] 不能烧掉回旧版的桥后再找桥：无法原地恢复，机器停用待本地修复。原因：第 5 代已在第 3 班后统一停用（当前班点 3）
+- 班2 #17 [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
+- 班2 #18 [slot_written] 第 6 代已写入 b 槽并逐文件复核；写文件不等于接班。
+- 班2 #19 [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
+- 班2 #20 [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
+- 班2 #21 [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
+- 班2 #22 [duty_ticket] 已在本班实际接班后签当班票，登记本次开机所采用的包、通过自检的核验件与家族。
+- 班3 #24 [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
+- 班3 #25 [machine_disabled] 不能烧掉回旧版的桥后再找桥：无法原地恢复，机器停用待本地修复。原因：第 5 代已在第 3 班后统一停用（当前班点 3）
+
+# 底片柜保管总览（第 3 班）
+
+## 核验家族（按摘要登记）
+- **X**：1 个核验件摘要
+  - `sha256:2dcbb3ac212962a1e54185548e0cab69e02089756f9ef6a0012b57a8a09e5012`
+- **Y**：1 个核验件摘要
+  - `sha256:df2ace4eec7b2f3d7840d99fbf67fbc07f1ee07a42bd647e1e2ba488c48cb6c0`
+
+## 机位占用
+- 两站均空
+
+## 借簿领片记录
+- 无
+
+## 本班联锁判定
+- ⛔ 联锁闭合：本班没有实际接班、可采信的当班票
 
 ## 全班次记录
 
@@ -524,21 +572,23 @@ M3  丙机  已停用：无法原地恢复，需本地修复  b:6代  -  5  未�
 1   9     M2    -              [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
 1   10    M2    pass     6     [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
 1   11    M2    -        6     [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
-2   12    -     -              [shift_advanced] 进入第 2 班。
-2   13    M1    -        5     [field_operation] 按旧合同 field-ops-v5 接受现场操作：scan-delivery CART-9
-2   14    M2    fail     6     [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
-2   15    M2    pass           [rollback_recovery] 满足有据可查的回退条件：已切回 a 槽第 5 代，恢复自检通过，服务保留。
-2   16    M3    -              [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
-2   17    M3    -              [slot_written] 第 6 代已写入 b 槽并逐文件复核；写文件不等于接班。
-2   18    M3    -              [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
-2   19    M3    pass     6     [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
-2   20    M3    -        6     [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
-3   21    -     -              [deadline_reached] 第 3 班停用点已到：第 5 代开机将被拒绝；请对合格第六代执行 reconcile/commit，不能让其一直停在试装。
-3   22    M3    fail     6     [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
-3   23    M3    stop           [machine_disabled] 不能烧掉回旧版的桥后再找桥：无法原地恢复，机器停用待本地修复。原因：第 5 代已在第 3 班后统一停用（当前班点 3）
-3   24    M1    blocked        [boot_blocked] 开机被启动策略拒绝：第 5 代已在第 3 班后统一停用（当前班点 3）。
-3   25    M2    blocked        [boot_blocked] 开机被启动策略拒绝：第 5 代已在第 3 班后统一停用（当前班点 3）。
-3   26    M1    stop           [retired_without_new_commit] 届期后拒绝启动旧版；又无最近合格的第六代，登记为停用待修，而不是继续试装。
-3   27    M2    stop           [retired_without_new_commit] 届期后拒绝启动旧版；又无最近合格的第六代，登记为停用待修，而不是继续试装。
+1   12    M2    -              [duty_ticket] 已在本班实际接班后签当班票，登记本次开机所采用的包、通过自检的核验件与家族。
+2   13    -     -              [shift_advanced] 进入第 2 班。
+2   14    M1    -        5     [field_operation] 按旧合同 field-ops-v5 接受现场操作：scan-delivery CART-9
+2   15    M2    fail     6     [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
+2   16    M2    pass           [rollback_recovery] 满足有据可查的回退条件：已切回 a 槽第 5 代，恢复自检通过，服务保留。
+2   17    M3    -              [install_verified] 安装单 TICKET-M3-G6-001 的字节、代次、组件清单和批准摘要核对通过。
+2   18    M3    -              [slot_written] 第 6 代已写入 b 槽并逐文件复核；写文件不等于接班。
+2   19    M3    -              [slot_switched] 启动选择器已设为 b 槽一次性试启；尚需开机自检回执。
+2   20    M3    pass     6     [boot_pass] 第 6 代在 b 槽自检通过（连续合格 1 次）。
+2   21    M3    -        6     [takeover_registered] 非现役 b 槽开机合格，已登记第 6 代接班；旧 a 槽保留为原地回退。
+2   22    M3    -              [duty_ticket] 已在本班实际接班后签当班票，登记本次开机所采用的包、通过自检的核验件与家族。
+3   23    -     -              [deadline_reached] 第 3 班停用点已到：第 5 代开机将被拒绝；请对合格第六代执行 reconcile/commit，不能让其一直停在试装。
+3   24    M3    fail     6     [boot_fail] 第 6 代在 b 槽自检失败；材料合格不等于可以登记接班。
+3   25    M3    stop           [machine_disabled] 不能烧掉回旧版的桥后再找桥：无法原地恢复，机器停用待本地修复。原因：第 5 代已在第 3 班后统一停用（当前班点 3）
+3   26    M1    blocked        [boot_blocked] 开机被启动策略拒绝：第 5 代已在第 3 班后统一停用（当前班点 3）。
+3   27    M2    blocked        [boot_blocked] 开机被启动策略拒绝：第 5 代已在第 3 班后统一停用（当前班点 3）。
+3   28    M1    stop           [retired_without_new_commit] 届期后拒绝启动旧版；又无最近合格的第六代，登记为停用待修，而不是继续试装。
+3   29    M2    stop           [retired_without_new_commit] 届期后拒绝启动旧版；又无最近合格的第六代，登记为停用待修，而不是继续试装。
 ```
 ```
