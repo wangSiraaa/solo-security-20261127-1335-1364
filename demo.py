@@ -171,6 +171,79 @@ def main() -> None:
     p2 = QueryEndpoint(mixed_state).person("p2", "2026-11-27")
     print("After exact A locker arrives, p2 =>", p2["locker_number"])
 
+    print_header("7. Motion delegation: two East proxies + one West direct floor a volume")
+    motion_state = demo_root / "motion-terminal"
+    motion_root = demo_root / "motion-files"
+    motion_root.mkdir(parents=True, exist_ok=True)
+    duty_body = (EXAMPLES / "motion" / "duty_branches.csv").read_text(encoding="utf-8")
+    locker_body = (EXAMPLES / "motion" / "lockers_branches.csv").read_text(encoding="utf-8")
+    contact_body = (EXAMPLES / "motion" / "contacts.csv").read_text(encoding="utf-8")
+    m_contacts = build_artifact(batch="B-MOTION", kind="contacts", generation=1,
+                                body=contact_body, issued_at=NOW)
+    m_lockers = build_artifact(batch="B-MOTION", kind="lockers", generation=1,
+                               body=locker_body, issued_at=NOW)
+    m_duty = build_artifact(batch="B-MOTION", kind="duty", generation=1,
+                            body=duty_body, issued_at=NOW,
+                            dependencies=[dependency_pin(m_lockers)])
+    for art in (m_contacts, m_lockers, m_duty):
+        seal_artifact(art, SEALER)
+    feed_artifacts(motion_state, [m_contacts, m_lockers, m_duty])
+
+    from duty_tape.casework import CaseStore
+
+    motion_term = make_terminal(motion_state)
+    store = CaseStore(motion_state, terminal=motion_term)
+    base_records = (EXAMPLES / "motion" / "delegation_base.csv").read_text(encoding="utf-8")
+    store.register_case(
+        motion_id="M-DEMO",
+        date="2026-12-01",
+        allow_retransfer=True,
+        records=base_records,
+        volume="V-101",
+        applicant="Reading Room",
+        thresholds="E=2,W=1",
+    )
+    view = store.window_view("M-DEMO")
+    print("Per-branch tallies:", view["branch_totals"])
+    print("Individual routes kept inside branch:",
+          store.personal_routes("M-DEMO"))
+    opened = store.open("M-DEMO", "V-101")
+    print("Volume opened for:", opened.get("ticket"))
+
+    print_header("8. Remove 乙's retransfer right: 甲's proxy stops at 乙, East loses one")
+    store.register_case(
+        motion_id="M-DEMO2",
+        date="2026-12-01",
+        allow_retransfer=False,
+        records=base_records,
+        volume="V-101",
+        applicant="Reading Room",
+        thresholds="E=2,W=1",
+    )
+    view2 = store.window_view("M-DEMO2")
+    print("East approve:", view2["branch_totals"]["E"]["approve"],
+          "(乙 still walks to 丙; 甲's proxy is stranded)")
+    print("Opened?", store.open("M-DEMO2", "V-101")["issued"])
+
+    print_header("9. 丙 turns direct vote into a delegation back to 乙: no-exit cycle")
+    cycle_records = (
+        "person_id,delegate,option\n"
+        "甲,乙,\n"
+        "乙,丙,\n"
+        "丙,乙,\n"
+    )
+    store.register_case(
+        motion_id="M-DEMO3",
+        date="2026-12-01",
+        allow_retransfer=True,
+        records=cycle_records,
+        volume="V-101",
+        applicant="Reading Room",
+        thresholds="E=2,W=1",
+    )
+    cycle = store.tally("M-DEMO3")
+    print("Unrealised reasons:", sorted({u["reason"] for u in cycle.unrealised}))
+
     print("\nAll demo assertions/queries completed. Run `python3 -m unittest discover -s tests -v`.")
 
 

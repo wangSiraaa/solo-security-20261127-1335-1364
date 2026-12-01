@@ -13,6 +13,7 @@ from .protocol import ProtocolError, build_artifact, dependency_pin, seal_artifa
 from .query import QueryEndpoint, QueryError
 from .receiver import RecoveryError, RecoveryTerminal
 from .sealer import ReceiptError, TestSealer, new_revocation
+from .casework import CaseError, CaseStore
 
 
 def _print_json(obj: Any) -> None:
@@ -148,6 +149,8 @@ def cmd_query(args: argparse.Namespace) -> int:
         result: Any = endpoint.abbreviation(args.identifier)
     elif args.query_kind == "locker":
         result = endpoint.locker_number(args.identifier)
+    elif args.query_kind == "branch":
+        result = endpoint.branch_of(args.identifier, args.date)
     elif args.query_kind == "duty":
         result = endpoint.duty_roster(args.date)
     elif args.query_kind == "person":
@@ -229,6 +232,93 @@ def cmd_revoke(args: argparse.Namespace) -> int:
     terminal = RecoveryTerminal(args.root, sealer=_sealer(args))
     rev = json.loads(Path(args.file).read_text(encoding="utf-8"))
     _print_json(terminal.revoke(rev))
+    return 0
+
+
+def _case_store(args: argparse.Namespace) -> CaseStore:
+    return CaseStore(args.root, terminal=RecoveryTerminal(args.root, sealer=_sealer(args)))
+
+
+def _read_arg(value: str | None) -> str:
+    """Read a CSV path or an inline (multiline) CSV string."""
+    if value is None:
+        return ""
+    p = Path(value)
+    if p.exists():
+        return p.read_text(encoding="utf-8")
+    return value
+
+
+def cmd_case_register(args: argparse.Namespace) -> int:
+    store = _case_store(args)
+    case = store.register_case(
+        motion_id=args.motion,
+        date=args.date,
+        allow_retransfer=args.allow_retransfer,
+        records=_read_arg(args.records),
+        branch_links=_read_arg(getattr(args, "branch_links", None)),
+        volume=args.volume,
+        applicant=args.applicant,
+        thresholds=args.threshold,
+        duty_digest=args.duty_digest,
+        lockers_digest=args.lockers_digest,
+    )
+    _print_json(case)
+    return 0
+
+
+def cmd_case_add_records(args: argparse.Namespace) -> int:
+    store = _case_store(args)
+    _print_json(store.add_records(args.motion, _read_arg(args.records)))
+    return 0
+
+
+def cmd_case_add_branch_links(args: argparse.Namespace) -> int:
+    store = _case_store(args)
+    _print_json(store.add_branch_links(args.motion, _read_arg(args.links)))
+    return 0
+
+
+def cmd_case_add_volume(args: argparse.Namespace) -> int:
+    store = _case_store(args)
+    _print_json(
+        store.add_volume(
+            args.motion,
+            volume=args.volume,
+            thresholds=args.threshold,
+            applicant=args.applicant,
+        )
+    )
+    return 0
+
+
+def cmd_case_tally(args: argparse.Namespace) -> int:
+    store = _case_store(args)
+    _print_json(store.tally(args.motion, frozen=args.frozen).to_dict())
+    return 0
+
+
+def cmd_case_settle(args: argparse.Namespace) -> int:
+    store = _case_store(args)
+    _print_json(store.settle(args.motion))
+    return 0
+
+
+def cmd_case_routes(args: argparse.Namespace) -> int:
+    store = _case_store(args)
+    _print_json(store.personal_routes(args.motion))
+    return 0
+
+
+def cmd_window_view(args: argparse.Namespace) -> int:
+    store = _case_store(args)
+    _print_json(store.window_view(args.motion))
+    return 0
+
+
+def cmd_window_open(args: argparse.Namespace) -> int:
+    store = _case_store(args)
+    _print_json(store.open(args.motion, args.volume))
     return 0
 
 
@@ -326,6 +416,9 @@ def build_parser() -> argparse.ArgumentParser:
     qa.add_argument("identifier")
     ql = qsub.add_parser("locker")
     ql.add_argument("identifier")
+    qb = qsub.add_parser("branch")
+    qb.add_argument("identifier")
+    qb.add_argument("--date")
     qd = qsub.add_parser("duty")
     qd.add_argument("date", nargs="?")
     qp = qsub.add_parser("person")
@@ -385,6 +478,63 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--port", type=int, default=8765)
     sp.set_defaults(func=cmd_serve)
 
+    # ---- motion delegation cases ("议案委托登记") -----------------------
+    cp = sub.add_parser("case", help="motion delegation registry and tally")
+    csub = cp.add_subparsers(dest="case_command", required=True)
+
+    cr = csub.add_parser("register", help="register a motion's delegation records")
+    cr.add_argument("--motion", required=True)
+    cr.add_argument("--date")
+    cr.add_argument("--allow-retransfer", action="store_true")
+    cr.add_argument("--records", required=True, help="CSV path or inline CSV")
+    cr.add_argument("--branch-links", help="CSV path or inline CSV")
+    cr.add_argument("--volume")
+    cr.add_argument("--applicant")
+    cr.add_argument("--threshold", help="BRANCH=N[,BRANCH=N...]")
+    cr.add_argument("--duty-digest")
+    cr.add_argument("--lockers-digest")
+    cr.set_defaults(func=cmd_case_register)
+
+    ca = csub.add_parser("add-records", help="authorise/add more ballot records")
+    ca.add_argument("--motion", required=True)
+    ca.add_argument("--records", required=True, help="CSV path or inline CSV")
+    ca.set_defaults(func=cmd_case_add_records)
+
+    cb = csub.add_parser("add-branch-links")
+    cb.add_argument("--motion", required=True)
+    cb.add_argument("--links", required=True, help="CSV path or inline CSV")
+    cb.set_defaults(func=cmd_case_add_branch_links)
+
+    cv = csub.add_parser("add-volume", help="sign an opening agreement for a volume")
+    cv.add_argument("--motion", required=True)
+    cv.add_argument("--volume", required=True)
+    cv.add_argument("--threshold", required=True, help="BRANCH=N[,BRANCH=N...]")
+    cv.add_argument("--applicant")
+    cv.set_defaults(func=cmd_case_add_volume)
+
+    ct = csub.add_parser("tally")
+    ct.add_argument("--motion", required=True)
+    ct.add_argument("--frozen", action="store_true", help="use the frozen settlement")
+    ct.set_defaults(func=cmd_case_tally)
+
+    cs = csub.add_parser("settle", help="freeze the tally under a settlement number")
+    cs.add_argument("--motion", required=True)
+    cs.set_defaults(func=cmd_case_settle)
+
+    cro = csub.add_parser("routes", help="personal delegation routes (branch internal)")
+    cro.add_argument("--motion", required=True)
+    cro.set_defaults(func=cmd_case_routes)
+
+    wp = sub.add_parser("window", help="reader window: tallies and volume delivery")
+    wsub = wp.add_subparsers(dest="window_command", required=True)
+    wv = wsub.add_parser("view")
+    wv.add_argument("--motion", required=True)
+    wv.set_defaults(func=cmd_window_view)
+    wo = wsub.add_parser("open")
+    wo.add_argument("--motion", required=True)
+    wo.add_argument("--volume", required=True)
+    wo.set_defaults(func=cmd_window_open)
+
     return p
 
 
@@ -393,7 +543,7 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except (RecoveryError, QueryError, ReceiptError, ProtocolError, OSError) as e:
+    except (RecoveryError, QueryError, ReceiptError, ProtocolError, CaseError, OSError) as e:
         _print_json({"error": str(e)})
         return 1
 

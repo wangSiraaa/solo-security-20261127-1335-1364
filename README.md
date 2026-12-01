@@ -129,3 +129,38 @@ OLD_DIGEST=$(./duty-tape --root /tmp/duty-old status |
 ```
 
 撤销令是后续效力控制和追加审计事件，不是历史橡皮擦：已复制到其他值班台的文件不会被本程序删除，`table_copied/external_copy_noticed` 事件也仍在哈希链账本中。
+
+## 议案委托登记与结票
+
+在恢复带之上，`case` 子命令把一份议案钉到**截止当刻已启用的值班表**（及其钉住的柜号表），登记每名有资格者的直投或委托，并逐馆结票；`window` 子命令是查阅窗口，只拿各原籍馆的赞/否/弃/未兑现数、议案与册次，并实际开卷。
+
+```bash
+# 登记：以当前启用值班表为截止册，附一份委托登记 CSV 与首册开放约定
+python3 -m duty_tape --root /tmp/mol-state case register \
+  --motion M-101 --date 2026-12-01 --allow-retransfer \
+  --records examples/motion/delegation_base.csv \
+  --volume V-101 --applicant 'Reading Room' --threshold E=2,W=1
+
+# 各馆结票（个人委托线路只在馆内用 case routes 查）
+python3 -m duty_tape --root /tmp/mol-state case tally --motion M-101
+python3 -m duty_tape --root /tmp/mol-state case routes --motion M-101
+
+# 冻结结票号；后续补授权不会改写已开案件
+python3 -m duty_tape --root /tmp/mol-state case settle --motion M-101
+
+# 查阅窗口视图与开卷（同批不同卷各按自己的门槛独立核）
+python3 -m duty_tape --root /tmp/mol-state window view --motion M-101
+python3 -m duty_tape --root /tmp/mol-state window open --motion M-101 --volume V-101
+```
+
+规则要点：
+
+- **资格**来自议案钉住的值班表行；同一人两班仍只有一票。同一人若在两馆任职，须有针对**本议案**的独立 `branch_links` 登记给出唯一原籍馆，否则整案**挂起**（“无凭据先停结”）。
+- 每名有资格者只有一份直投（赞/否/弃）或一条委托。同一人两份不同且均未撤销的记录算**争议**，该席既不作赞成也不作反对。内容完全相同的重复登记视为补授权，不算争议。
+- 委托可**多步传递**，但代票经过中途席继续前进，须议案明确 `allow_retransfer`；否则中途止步。本人发出的票第一步总能走。
+- **未兑现**：缺选择、去往无资格人、途中代票无转交声明、争议、以及没有直投出口的闭环。
+- 每票**保留起始馆籍**，到终点按终点直投选项入账；共享终点不会让原票被重复计入两次。
+- 查阅窗口**逐馆**核门槛（如东须 2、西须 1），任何缺失的开放约定都先补签才开卷；同批另一卷按那卷自己的门槛单独判定。
+- 登记时即记录 `duty_digest/lockers_digest`；之后另挂一张排班册不会把**已开案件**改绑到新册，新案可显式 `--duty-digest` 绑到新册。已开案件的结票按 `settle` 冻结的结票号对账。
+
+个人委托线路（`case routes`）留在馆内供本人质询，`window view` 只暴露汇总数。

@@ -151,17 +151,40 @@ class QueryEndpoint:
                     "date": row.get("date"),
                     "shift": row.get("shift"),
                     "person_id": person_id,
+                    "seat_id": row.get("seat_id") or f"{person_id}@{row.get('branch', locker_row.get('branch', ''))}",
                     "name": (contact or {}).get("name", row.get("name")),
                     "abbreviation": (contact or {}).get("abbr")
                     or (contact or {}).get("abbreviation"),
                     "locker_id": locker_id,
                     "locker_number": locker_row.get("locker_number")
                     or locker_row.get("number"),
+                    "branch": row.get("branch")
+                    or locker_row.get("branch")
+                    or locker_row.get("branch_id"),
                     "duty_artifact_id": duty["entry"]["artifact_id"],
                     "locker_artifact_id": lockers["entry"]["artifact_id"],
                 }
             )
         return out
+
+    def branch_of(self, person_id: str, date: str | None = None) -> Dict[str, Any]:
+        """Return the branch for a person from the safe duty+locker pair only."""
+        roster = self.duty_roster(date)
+        branches = sorted(
+            {
+                r["branch"]
+                for r in roster
+                if r.get("person_id") == person_id and r.get("branch")
+            }
+        )
+        if not branches:
+            raise QueryError(f"no branch registered for {person_id!r}")
+        return {
+            "person_id": person_id,
+            "date": date,
+            "branches": branches,
+            "branch": branches[0] if len(branches) == 1 else None,
+        }
 
     def person(self, name_or_id: str, date: str | None = None) -> Dict[str, Any]:
         """Return the independently safe abbreviation plus duty locker if safe."""
