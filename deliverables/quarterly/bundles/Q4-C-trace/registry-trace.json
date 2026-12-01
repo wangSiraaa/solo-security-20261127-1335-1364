@@ -1,0 +1,298 @@
+{
+  "case_id": "Q4-C",
+  "sealed_docs": [
+    {
+      "doc_id": "Q4-C-甲-1",
+      "subject": "甲",
+      "supersedes": null,
+      "witnessed_at": "2026-11-28T10:00:00Z",
+      "deadline": "2026-11-30T17:00:00Z"
+    },
+    {
+      "doc_id": "Q4-C-乙-1",
+      "subject": "乙",
+      "supersedes": null,
+      "witnessed_at": "2026-11-28T10:00:00Z",
+      "deadline": "2026-11-30T17:00:00Z"
+    },
+    {
+      "doc_id": "Q4-C-丙-1",
+      "subject": "丙",
+      "supersedes": null,
+      "witnessed_at": "2026-11-28T10:00:00Z",
+      "deadline": "2026-11-30T17:00:00Z"
+    },
+    {
+      "doc_id": "Q4-C-X-1",
+      "subject": "X",
+      "supersedes": null,
+      "witnessed_at": "2026-11-28T10:00:00Z",
+      "deadline": "2026-11-30T17:00:00Z"
+    },
+    {
+      "doc_id": "Q4-C-Y-1",
+      "subject": "Y",
+      "supersedes": null,
+      "witnessed_at": "2026-11-28T10:00:00Z",
+      "deadline": "2026-11-30T17:00:00Z"
+    },
+    {
+      "doc_id": "Q4-C-Z-1",
+      "subject": "Z",
+      "supersedes": null,
+      "witnessed_at": "2026-11-28T10:00:00Z",
+      "deadline": "2026-11-30T17:00:00Z"
+    }
+  ],
+  "effective_docs": {
+    "甲": "Q4-C-甲-1",
+    "乙": "Q4-C-乙-1",
+    "丙": "Q4-C-丙-1",
+    "X": "Q4-C-X-1",
+    "Y": "Q4-C-Y-1",
+    "Z": "Q4-C-Z-1"
+  },
+  "evidence_defects": {},
+  "restriction_sheets": [
+    {
+      "day": "2026-12-01",
+      "cabinet": {
+        "X": [
+          "甲",
+          "乙",
+          "丙"
+        ],
+        "Y": [
+          "甲",
+          "乙",
+          "丙"
+        ],
+        "Z": [
+          "甲",
+          "乙",
+          "丙"
+        ]
+      },
+      "report": {
+        "case_id": "Q4-C",
+        "season": "2026-Q4",
+        "status": "signed",
+        "is_perfect": true,
+        "defects": {},
+        "effective_docs": {
+          "甲": "Q4-C-甲-1",
+          "乙": "Q4-C-乙-1",
+          "丙": "Q4-C-丙-1",
+          "X": "Q4-C-X-1",
+          "Y": "Q4-C-Y-1",
+          "Z": "Q4-C-Z-1"
+        },
+        "objections": [],
+        "stable_matchings": [
+          {
+            "甲": "X",
+            "乙": "Y",
+            "丙": "Z"
+          },
+          {
+            "甲": "Y",
+            "乙": "X",
+            "丙": "Z"
+          }
+        ],
+        "feasible_matchings": [
+          {
+            "甲": "X",
+            "乙": "Y",
+            "丙": "Z"
+          },
+          {
+            "甲": "Y",
+            "乙": "X",
+            "丙": "Z"
+          }
+        ],
+        "chosen": {
+          "甲": "X",
+          "乙": "Y",
+          "丙": "Z"
+        },
+        "lex_key": [
+          0,
+          1,
+          2
+        ],
+        "note": "Lexicographically smallest stable full matching under cabinet constraints; all plates may be signed in one pass."
+      }
+    },
+    {
+      "day": "2026-12-08",
+      "cabinet": {
+        "X": [
+          "乙",
+          "丙"
+        ],
+        "Y": [
+          "甲",
+          "乙",
+          "丙"
+        ],
+        "Z": [
+          "甲",
+          "乙",
+          "丙"
+        ]
+      },
+      "report": {
+        "case_id": "Q4-C",
+        "season": "2026-Q4",
+        "status": "signed",
+        "is_perfect": true,
+        "defects": {},
+        "effective_docs": {
+          "甲": "Q4-C-甲-1",
+          "乙": "Q4-C-乙-1",
+          "丙": "Q4-C-丙-1",
+          "X": "Q4-C-X-1",
+          "Y": "Q4-C-Y-1",
+          "Z": "Q4-C-Z-1"
+        },
+        "objections": [],
+        "stable_matchings": [
+          {
+            "甲": "X",
+            "乙": "Y",
+            "丙": "Z"
+          },
+          {
+            "甲": "Y",
+            "乙": "X",
+            "丙": "Z"
+          }
+        ],
+        "feasible_matchings": [
+          {
+            "甲": "Y",
+            "乙": "X",
+            "丙": "Z"
+          }
+        ],
+        "chosen": {
+          "甲": "Y",
+          "乙": "X",
+          "丙": "Z"
+        },
+        "lex_key": [
+          1,
+          0,
+          2
+        ],
+        "note": "Lexicographically smallest stable full matching under cabinet constraints; all plates may be signed in one pass."
+      }
+    },
+    {
+      "day": "2026-12-22",
+      "cabinet": {
+        "X": [
+          "丙"
+        ],
+        "Y": [
+          "丙"
+        ],
+        "Z": [
+          "丙"
+        ]
+      },
+      "report": {
+        "case_id": "Q4-C",
+        "season": "2026-Q4",
+        "status": "held-no-feasible",
+        "is_perfect": true,
+        "defects": {},
+        "effective_docs": {
+          "甲": "Q4-C-甲-1",
+          "乙": "Q4-C-乙-1",
+          "丙": "Q4-C-丙-1",
+          "X": "Q4-C-X-1",
+          "Y": "Q4-C-Y-1",
+          "Z": "Q4-C-Z-1"
+        },
+        "objections": [],
+        "stable_matchings": [
+          {
+            "甲": "X",
+            "乙": "Y",
+            "丙": "Z"
+          },
+          {
+            "甲": "Y",
+            "乙": "X",
+            "丙": "Z"
+          }
+        ],
+        "feasible_matchings": [],
+        "chosen": null,
+        "lex_key": null,
+        "note": "No stable full matching satisfies today's cabinet constraints; case held in isolation, no partial key plates released. Cabinet limits placement only and does not remove objection standing."
+      }
+    }
+  ],
+  "plates": {
+    "Q4-C-day-2026-12-01-P1": {
+      "plate_id": "Q4-C-day-2026-12-01-P1",
+      "owner": "甲",
+      "seat": "X",
+      "status": "reclaimed",
+      "exchange_of": null,
+      "source_sheet": "day-2026-12-01"
+    },
+    "Q4-C-day-2026-12-01-P2": {
+      "plate_id": "Q4-C-day-2026-12-01-P2",
+      "owner": "乙",
+      "seat": "Y",
+      "status": "reclaimed",
+      "exchange_of": null,
+      "source_sheet": "day-2026-12-01"
+    },
+    "Q4-C-day-2026-12-01-P3": {
+      "plate_id": "Q4-C-day-2026-12-01-P3",
+      "owner": "丙",
+      "seat": "Z",
+      "status": "reclaimed",
+      "exchange_of": null,
+      "source_sheet": "day-2026-12-01"
+    },
+    "Q4-C-day-2026-12-08-P1": {
+      "plate_id": "Q4-C-day-2026-12-08-P1",
+      "owner": "甲",
+      "seat": "Y",
+      "status": "held",
+      "exchange_of": null,
+      "source_sheet": "day-2026-12-08"
+    },
+    "Q4-C-day-2026-12-08-P2": {
+      "plate_id": "Q4-C-day-2026-12-08-P2",
+      "owner": "乙",
+      "seat": "X",
+      "status": "held",
+      "exchange_of": null,
+      "source_sheet": "day-2026-12-08"
+    },
+    "Q4-C-day-2026-12-08-P3": {
+      "plate_id": "Q4-C-day-2026-12-08-P3",
+      "owner": "丙",
+      "seat": "Z",
+      "status": "exchanged",
+      "exchange_of": null,
+      "source_sheet": "day-2026-12-08"
+    },
+    "Q4-C-day-2026-12-15-X-丙": {
+      "plate_id": "Q4-C-day-2026-12-15-X-丙",
+      "owner": "丙",
+      "seat": "Z",
+      "status": "held",
+      "exchange_of": "Q4-C-day-2026-12-08-P3",
+      "source_sheet": "day-2026-12-15"
+    }
+  }
+}

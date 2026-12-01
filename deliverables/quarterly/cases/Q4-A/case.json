@@ -1,0 +1,110 @@
+{
+  "case_id": "Q4-A",
+  "season": "2026-Q4",
+  "owners": [
+    "甲",
+    "乙"
+  ],
+  "seats": [
+    "X",
+    "Y"
+  ],
+  "deadline": "2026-11-30T17:00:00Z",
+  "docs": [
+    {
+      "doc_id": "Q4-A-甲-1",
+      "season": "2026-Q4",
+      "subject": "甲",
+      "subject_kind": "owner",
+      "ranking": [
+        "X",
+        "Y"
+      ],
+      "witnessed": true,
+      "signed": true,
+      "witnessed_at": "2026-11-28T10:00:00Z",
+      "deadline": "2026-11-30T17:00:00Z",
+      "supersedes": null,
+      "supersedes_extra": []
+    },
+    {
+      "doc_id": "Q4-A-乙-1",
+      "season": "2026-Q4",
+      "subject": "乙",
+      "subject_kind": "owner",
+      "ranking": [
+        "Y",
+        "X"
+      ],
+      "witnessed": true,
+      "signed": true,
+      "witnessed_at": "2026-11-28T10:00:00Z",
+      "deadline": "2026-11-30T17:00:00Z",
+      "supersedes": null,
+      "supersedes_extra": []
+    },
+    {
+      "doc_id": "Q4-A-X-1",
+      "season": "2026-Q4",
+      "subject": "X",
+      "subject_kind": "seat",
+      "ranking": [
+        "乙",
+        "甲"
+      ],
+      "witnessed": true,
+      "signed": true,
+      "witnessed_at": "2026-11-28T10:00:00Z",
+      "deadline": "2026-11-30T17:00:00Z",
+      "supersedes": null,
+      "supersedes_extra": []
+    },
+    {
+      "doc_id": "Q4-A-Y-1",
+      "season": "2026-Q4",
+      "subject": "Y",
+      "subject_kind": "seat",
+      "ranking": [
+        "甲",
+        "乙"
+      ],
+      "witnessed": true,
+      "signed": true,
+      "witnessed_at": "2026-11-28T10:00:00Z",
+      "deadline": "2026-11-30T17:00:00Z",
+      "supersedes": null,
+      "supersedes_extra": []
+    }
+  ],
+  "proposed": {
+    "甲": "Y",
+    "乙": "X"
+  },
+  "cabinet": {
+    "X": [
+      "乙"
+    ],
+    "Y": [
+      "甲",
+      "乙"
+    ]
+  },
+  "plates": {
+    "Q4-A-day-2026-12-01-P1": {
+      "plate_id": "Q4-A-day-2026-12-01-P1",
+      "owner": "甲",
+      "seat": "Y",
+      "status": "held",
+      "exchange_of": null,
+      "source_sheet": "day-2026-12-01"
+    },
+    "Q4-A-day-2026-12-01-P2": {
+      "plate_id": "Q4-A-day-2026-12-01-P2",
+      "owner": "乙",
+      "seat": "X",
+      "status": "held",
+      "exchange_of": null,
+      "source_sheet": "day-2026-12-01"
+    }
+  }
+}

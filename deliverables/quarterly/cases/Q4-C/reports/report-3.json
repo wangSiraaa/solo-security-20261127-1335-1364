@@ -1,0 +1,32 @@
+{
+  "case_id": "Q4-C",
+  "season": "2026-Q4",
+  "status": "held-no-feasible",
+  "is_perfect": true,
+  "defects": {},
+  "effective_docs": {
+    "甲": "Q4-C-甲-1",
+    "乙": "Q4-C-乙-1",
+    "丙": "Q4-C-丙-1",
+    "X": "Q4-C-X-1",
+    "Y": "Q4-C-Y-1",
+    "Z": "Q4-C-Z-1"
+  },
+  "objections": [],
+  "stable_matchings": [
+    {
+      "甲": "X",
+      "乙": "Y",
+      "丙": "Z"
+    },
+    {
+      "甲": "Y",
+      "乙": "X",
+      "丙": "Z"
+    }
+  ],
+  "feasible_matchings": [],
+  "chosen": null,
+  "lex_key": null,
+  "note": "No stable full matching satisfies today's cabinet constraints; case held in isolation, no partial key plates released. Cabinet limits placement only and does not remove objection standing."
+}

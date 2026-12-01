@@ -1,9 +1,15 @@
-.PHONY: all demo build online review mutation verify clean
+.PHONY: all demo build online review mutation verify clean quarterly
 
 all: demo
 
 demo:
 	./run_demo.sh
+
+quarterly:
+	python3 -m unittest tests.test_quarterly -v
+	python3 scripts/quarterly_demo.py
+	python3 scripts/quarterly_external_review.py \
+		deliverables/quarterly/bundles/Q4-A2-review
 
 build:
 	./coop build
@@ -25,3 +31,4 @@ verify:
 clean:
 	rm -rf cabinet/private/keys cabinet/private/originals cabinet/private/witness-log
 	rm -rf deliverables/bundles/* deliverables/reader-originals/* deliverables/trust/*
+	rm -rf deliverables/quarterly

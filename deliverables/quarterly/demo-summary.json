@@ -1,0 +1,12 @@
+{
+  "S1": "signed",
+  "S2": "held-no-feasible",
+  "S3": "held-no-feasible",
+  "S4-external-review": "held-no-feasible",
+  "S5-day1": "signed",
+  "S5-day2": "signed",
+  "S5-day4": "held-no-feasible",
+  "S6": "suspended-evidence",
+  "S6-after-partial-cure": "suspended-evidence",
+  "S6-after-full-cure": "suspended-evidence"
+}

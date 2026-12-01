@@ -24,6 +24,14 @@
 - `deliverables/reviews/EXTERNAL_REVIEW.md`
 - `deliverables/reviews/external-review-summary.json`
 
+## 季度阅档安排（独立子系统）
+
+`make quarterly` 运行带证据核验与当日开柜约束的稳定婚配裁决：封件入案门槛
+（截止前见证、主体签认、严格列全、取代链可定夺）、阻挡对异议逐张引用当季
+志愿、在全部无异议全配中按档主号字典序选最早可签方案、无可行全配时隔离且
+绝不发一半钥牌，并支持陌生馆离线复查、当季多份限制单重开与换柜牌追溯。
+规则与场景说明见 [`deliverables/quarterly/README.md`](deliverables/quarterly/README.md)。
+
 ## 常用命令
 
 ```bash
