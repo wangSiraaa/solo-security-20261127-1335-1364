@@ -79,7 +79,12 @@ def analyse_piece(img, manifest, spec, piece_id=None, report=None):
         if A is not None:
             bbox = detect.piece_bbox_in_original(A, b, img.width, img.height)
             loc = {"bbox_original": bbox, "affine": info,
-                   "n_marks_used": info["n_corr"]}
+                   "n_marks_used": info["n_corr"],
+                   # full precision map (piece -> original) so callers can
+                   # invert it and report rotated piece-frame coordinates.
+                   "affine_raw": {"A": [[A[0][0], A[0][1]],
+                                        [A[1][0], A[1][1]]],
+                                  "b": [b[0], b[1]]}}
         confirmed.append({
             "comp": comp, "edition": edition,
             "n_marks": len(verified),

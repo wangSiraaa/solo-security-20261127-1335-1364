@@ -313,6 +313,14 @@ def main():
     test_masking_never_guesses()
     test_reissue_protected_values()
     test_strip_and_verify_via_entrypoints()
+
+    # pre-class claim / ticket subsystem (separate self-checking module)
+    import test_claims
+    test_claims._setup()
+    for name in sorted(n for n in dir(test_claims) if n.startswith("test_")):
+        getattr(test_claims, name)()
+    FAILED.extend(test_claims.FAILED)
+
     print("\n" + ("ALL TESTS PASSED" if not FAILED
                   else "FAILURES: %s" % FAILED))
     return 0 if not FAILED else 1
